@@ -39,6 +39,7 @@ document.addEventListener("DOMContentLoaded", function () {
         desc.value = desc.value.slice(0, lastPos) + tpl + desc.value.slice(lastPos);
         desc.focus();
         desc.selectionStart = desc.selectionEnd = lastPos + tpl.length;
+        dlg.close();
       });
     }
   }
