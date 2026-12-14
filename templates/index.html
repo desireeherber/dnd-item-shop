@@ -103,11 +103,13 @@
 
 <div class="item-list">
   <div class="item-row item-head">
-    <span class="col-name">Name</span>
-    <span class="col-cost">Kosten</span>
-    <span class="col-dur">Dauer</span>
-    <span class="col-mats">Materialien</span>
-    <span class="col-actions"></span>
+    <div class="row-main">
+      <span class="col-name">Name</span>
+      <span class="col-cost">Kosten</span>
+      <span class="col-dur">Dauer</span>
+      <span class="col-mats">Materialien</span>
+      <span class="col-actions"></span>
+    </div>
   </div>
   {% for item in items %}
     {% set masked = item.hidden and not is_admin %}
