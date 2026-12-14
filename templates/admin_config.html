@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Admin: Config{% endblock %}
+{% block content %}
+<h1>Konfiguration: globale Faktoren</h1>
+<p class="muted">
+  Hier kannst du einen Faktor auf die Grundwerte <strong>aller Items</strong> anwenden –
+  getrennt für Goldkosten und Herstellungsdauer. Beispiel: <code>2/3</code> senkt die
+  Kosten um ein Drittel. Es wird immer auf <strong>ganze Goldstücke bzw. ganze Stunden
+  aufgerundet</strong> (Arbeitszeit wird intern auf Gesamtstunden umgerechnet).
+</p>
+<form class="item-form" method="post" action="{{ url_for('admin_config') }}">
+  <fieldset>
+    <legend>Goldkosten-Faktor</legend>
+    <div class="inline-form">
+      <input type="number" name="gold_num" min="0" value="{{ gold_num }}" style="width: 6rem;"> /
+      <input type="number" name="gold_den" min="1" value="{{ gold_den }}" style="width: 6rem;">
+      <span class="muted">(z. B. 2/3 = minus 1/3)</span>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Herstellungsdauer-Faktor (in Stunden)</legend>
+    <div class="inline-form">
+      <input type="number" name="time_num" min="0" value="{{ time_num }}" style="width: 6rem;"> /
+      <input type="number" name="time_den" min="1" value="{{ time_den }}" style="width: 6rem;">
+      <span class="muted">(z. B. 1/2 = halbe Arbeitszeit)</span>
+    </div>
+  </fieldset>
+  <div class="filter-actions">
+    <button type="submit" name="apply" value="0">Faktoren speichern</button>
+    <button type="submit" name="apply" value="1" class="danger">Speichern &amp; auf ALLE Items anwenden</button>
+    <a class="btn-link" href="{{ url_for('admin_config') }}">Zurücksetzen</a>
+  </div>
+</form>
+{% endblock %}

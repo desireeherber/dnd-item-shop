@@ -338,6 +338,49 @@ body = r.data.decode()
 check("unvollstaendig markiert", "unvollständig" in body and "missing" in body)
 check("fehlende kosten markiert", "– fehlt" in body)
 
+# 38. Config-Seite: nur Admin
+r = ca.get("/admin/config")
+check("admin config seite", r.status_code == 200)
+r = c.get("/admin/config")
+check("spieler kein config-zugriff", r.status_code == 403)
+r = cm.get("/admin/config")
+check("verwalter kein config-zugriff", r.status_code == 403)
+
+# 39. Faktor speichern ohne Anwenden ändert nichts
+with app.app_context():
+    before = {r["id"]: (r["cost_gp"], r["craft_days"], r["craft_hours"])
+              for r in query("SELECT id, cost_gp, craft_days, craft_hours FROM items")}
+r = ca.post("/admin/config", data={"gold_num": "2", "gold_den": "3", "time_num": "2", "time_den": "3", "apply": "0"}, follow_redirects=True)
+with app.app_context():
+    after = {r["id"]: (r["cost_gp"], r["craft_days"], r["craft_hours"])
+             for r in query("SELECT id, cost_gp, craft_days, craft_hours FROM items")}
+check("speichern ohne apply aendert nichts", before == after)
+check("faktor gespeichert", b"noch nicht angewendet" in r.data)
+
+# 40. Ungültiger Nenner abgelehnt
+r = ca.post("/admin/config", data={"gold_num": "1", "gold_den": "0", "time_num": "1", "time_den": "1", "apply": "1"}, follow_redirects=True)
+check("nenner 0 abgelehnt", "Ungültiger Faktor".encode() in r.data)
+
+# 41. Faktor 2/3 anwenden: Gold und Stunden aufgerundet
+r = ca.post("/admin/config", data={"gold_num": "2", "gold_den": "3", "time_num": "2", "time_den": "3", "apply": "1"}, follow_redirects=True)
+check("apply meldung", "Faktoren angewendet" in r.data.decode())
+with app.app_context():
+    seed = query("SELECT * FROM items WHERE name = '+1 Waffe'")[0]
+    flame = query("SELECT * FROM items WHERE id = ?", (FLAME,))[0]
+    nackt = query("SELECT * FROM items WHERE name = 'Nackter Dolch'")[0]
+check("seed gold 300 -> 200", seed["cost_gp"] == 200)
+check("seed dauer 6h -> 4h", seed["craft_days"] == 0 and seed["craft_hours"] == 4)
+check("flamme gold 550 -> 367 (aufgerundet)", flame["cost_gp"] == 367)
+check("flamme dauer 28h -> 19h (aufgerundet)", flame["craft_days"] == 0 and flame["craft_hours"] == 19)
+check("item ohne kosten bleibt ohne kosten", nackt["cost_gp"] is None)
+
+# 42. Faktor 1/1 stellt Grundwerte wieder her (300/6 bzw. 500/28)
+r = ca.post("/admin/config", data={"gold_num": "3", "gold_den": "2", "time_num": "3", "time_den": "2", "apply": "1"}, follow_redirects=True)
+with app.app_context():
+    seed = query("SELECT * FROM items WHERE name = '+1 Waffe'")[0]
+check("rueckrechnung 200 -> 300", seed["cost_gp"] == 300)
+check("rueckrechnung 4h -> 6h", seed["craft_hours"] == 6)
+
 print()
 if failures:
     print("FAILURES:", failures)

@@ -1,3 +1,4 @@
+import math
 import os
 import secrets
 import sqlite3
@@ -110,6 +111,10 @@ def init_db():
             item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id, item_id)
         );
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL DEFAULT ''
+        );
         CREATE TABLE IF NOT EXISTS requests (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -141,6 +146,8 @@ def init_db():
         "INSERT OR IGNORE INTO users (username, password_hash, password_plain, is_admin) VALUES (?, ?, ?, 1)",
         ("dm", generate_password_hash(admin_pw), admin_pw),
     )
+    for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1")):
+        db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     if not query_one("SELECT id FROM items WHERE name = '+1 Waffe'"):
         rarity = query_one("SELECT id FROM rarities WHERE name = 'Ungewöhnlich'")
         db.execute(
@@ -827,6 +834,72 @@ def admin_request_status(req_id):
     db.commit()
     flash("Status aktualisiert.", "success")
     return redirect(url_for("admin_requests"))
+
+
+def get_factor(key):
+    row = query_one("SELECT value FROM settings WHERE key = ?", (key,))
+    val = row["value"] if row else "1/1"
+    try:
+        num, den = val.split("/")
+        return int(num), int(den)
+    except ValueError:
+        return 1, 1
+
+
+def apply_factors_to_all_items():
+    gold_num, gold_den = get_factor("gold_factor")
+    time_num, time_den = get_factor("time_factor")
+    db = get_db()
+    updated = 0
+    for r in query("SELECT id, cost_gp, craft_days, craft_hours FROM items"):
+        new_cost = None
+        if r["cost_gp"] is not None:
+            new_cost = math.ceil(r["cost_gp"] * gold_num / gold_den)
+        total_hours = math.ceil((r["craft_days"] or 0) * 24 + (r["craft_hours"] or 0))
+        new_total = math.ceil(total_hours * time_num / time_den)
+        days, hours = divmod(new_total, 24)
+        db.execute(
+            "UPDATE items SET cost_gp = ?, craft_days = ?, craft_hours = ? WHERE id = ?",
+            (new_cost, days, hours, r["id"]),
+        )
+        updated += 1
+    db.commit()
+    return updated
+
+
+@app.route("/admin/config", methods=["GET", "POST"])
+@admin_required
+def admin_config():
+    if request.method == "POST":
+        try:
+            gold_num = int(request.form.get("gold_num", "1"))
+            gold_den = int(request.form.get("gold_den", "1"))
+            time_num = int(request.form.get("time_num", "1"))
+            time_den = int(request.form.get("time_den", "1"))
+            if gold_den == 0 or time_den == 0 or min(gold_num, time_num) < 0:
+                raise ValueError
+        except ValueError:
+            flash("Ungültiger Faktor – Nenner darf nicht 0 sein, Zähler >= 0.", "error")
+            return redirect(url_for("admin_config"))
+        db = get_db()
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('gold_factor', ?)",
+                   (f"{gold_num}/{gold_den}",))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('time_factor', ?)",
+                   (f"{time_num}/{time_den}",))
+        db.commit()
+        if request.form.get("apply") == "1":
+            n = apply_factors_to_all_items()
+            flash(f"Faktoren angewendet auf {n} Item(s): Gold {gold_num}/{gold_den}, "
+                  f"Arbeitszeit {time_num}/{time_den} (immer aufgerundet).", "success")
+        else:
+            flash("Faktoren gespeichert (noch nicht angewendet).", "success")
+        return redirect(url_for("admin_config"))
+    gold = get_factor("gold_factor")
+    tf = get_factor("time_factor")
+    return render_template(
+        "admin_config.html", user=current_user(),
+        gold_num=gold[0], gold_den=gold[1], time_num=tf[0], time_den=tf[1],
+    )
 
 
 @app.route("/admin/users", methods=["GET", "POST"])
