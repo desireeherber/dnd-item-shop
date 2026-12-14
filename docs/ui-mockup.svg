@@ -86,7 +86,10 @@
   <text x="45" y="526" font-size="14" fill="#2e2a24" font-weight="bold">❓ Unbekanntes Item</text>
   <text x="560" y="526" font-size="12" fill="#7d7466">9999 GP</text>
   <text x="650" y="526" font-size="12" fill="#7d7466">3 T</text>
-  <text x="740" y="526" font-size="12" fill="#7d7466">Obsidian, Träne einer Göttin, …</text>
+  <!-- Materialien brechen um -> Zeile waechst in die Hoehe, naechste Zeile rueckt mit -->
+  <text x="740" y="518" font-size="12" fill="#7d7466">Obsidian, Träne einer Göttin,</text>
+  <text x="740" y="534" font-size="12" fill="#7d7466">Essenz eines Lichs</text>
   <rect x="1000" y="510" width="26" height="24" rx="6" fill="#8c6a3f"/>
   <text x="1007" y="527" font-size="13" fill="#ffffff">☆</text>
+  <line x1="30" y1="556" x2="1070" y2="556" stroke="#eae7df"/>
 </svg>
