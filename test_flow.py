@@ -642,6 +642,17 @@ check("nav enthaelt Items verwalten", "Items verwalten" in body)
 r = ca.get("/admin?item_hidden=yes")
 check("admin-uebersicht filter verdeckt", "Auge des Lichs" in r.data.decode())
 
+# 59. Alle nicht-unsichtbaren Items fuer Verwalter freigegeben (einmalig)
+with app.app_context():
+    from app import get_db
+    get_db().execute("UPDATE items SET released = 0")
+    get_db().execute("DELETE FROM settings WHERE key = 'release_visible_v1'")
+    get_db().commit()
+    init_db()
+    rows = query("SELECT invisible, released FROM items")
+check("sichtbare items released=1", all(r["released"] == 1 for r in rows if r["invisible"] == 0))
+check("unsichtbare items bleiben gesperrt", all(r["released"] == 0 for r in rows if r["invisible"] == 1))
+
 print()
 if failures:
     print("FAILURES:", failures)

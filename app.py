@@ -146,6 +146,9 @@ def init_db():
     if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
         db.execute("UPDATE items SET released = 1 WHERE released = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
+    if not query_one("SELECT value FROM settings WHERE key = 'release_visible_v1'"):
+        db.execute("UPDATE items SET released = 1 WHERE invisible = 0")
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('release_visible_v1', '1')")
     if "cost_gp_base" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN cost_gp_base INTEGER")
         db.execute("ALTER TABLE items ADD COLUMN craft_hours_base INTEGER")
