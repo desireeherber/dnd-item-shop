@@ -92,9 +92,10 @@ button:hover, .btn:hover { background: var(--accent-2); }
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
 
 .item-list { border: 1px solid #d8d2c4; border-radius: 10px; overflow: hidden; background: var(--panel); }
-.item-block { border-bottom: 1px solid var(--panel-2); background: var(--panel); }
+.item-block { display: flow-root; border-bottom: 1px solid var(--panel-2); background: var(--panel); }
 .item-block:last-child { border-bottom: none; }
 .item-block.masked { border-left: 3px dashed var(--danger); }
+.item-row { display: block; }
 .item-row.item-head { background: var(--panel-2); font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--panel-2); }
 .row-main { display: grid; grid-template-columns: minmax(180px, 2fr) 90px 90px minmax(140px, 1.5fr) auto; gap: 0.6rem; align-items: center; padding: 0.35rem 0.7rem; }
 .item-head .row-main { padding: 0.3rem 0.7rem; }
@@ -103,7 +104,8 @@ button:hover, .btn:hover { background: var(--accent-2); }
 .col-cost.missing, .col-dur.missing, .col-mats.missing { color: var(--danger); font-style: italic; }
 .col-actions { display: flex; gap: 0.4rem; align-items: center; justify-content: flex-end; }
 
-.desc-strip { border-top: 1px solid var(--panel-2); background: var(--panel-2); }
+.desc-strip { display: block; border-top: 1px solid var(--panel-2); border-bottom: 1px solid var(--panel-2); background: var(--panel-2); }
+.desc-strip:not([open]) { margin-bottom: -1px; }
 .desc-strip summary.strip {
   list-style: none;
   cursor: pointer;
@@ -121,11 +123,12 @@ button:hover, .btn:hover { background: var(--accent-2); }
 
 /* Panel liegt im normalen Fluss -> schiebt folgende Items nach unten, kein Überlappen */
 .desc-panel {
-  position: relative;
+  display: block;
+  position: static;
   padding: 0.3rem 0.7rem 0.6rem;
   font-size: 0.9rem;
   background: #faf7f0;
-  border-top: 1px solid var(--panel-2);
+  border-bottom: 1px solid var(--panel-2);
 }
 .desc-panel .item-img { max-width: 220px; margin: 0.2rem 0 0.4rem; display: block; border-radius: 8px; }
 

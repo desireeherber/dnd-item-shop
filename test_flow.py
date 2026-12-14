@@ -99,7 +99,10 @@ check("verdeckt zeigt materialien", "Essen" in body)
 check("unsichtbar nicht sichtbar", "Trank der unsichtbaren Tranke" not in body)
 check("beschreibung aufklappbar", "<details" in body)
 check("ausklapp-streifen nur mit pfeil (kein wort)", 'class="strip"' in body and "▾" in body and ">Beschreibung<" not in body)
-check("kein ueberlappen: panel im normalen fluss (position: relative)", "position: relative" in open("static/style.css").read().split(".desc-panel")[1][:200])
+css = open("static/style.css").read()
+check("kein ueberlappen: desc-panel im normalen fluss (static, block)", "position: static" in css.split(".desc-panel")[1][:200] and "display: block" in css.split(".desc-panel")[1][:200])
+check("kein ueberlappen: kein absolute/fixed in listen-css", "position: absolute" not in css and "position: fixed" not in css)
+check("item-block eigener block-kontext", "display: flow-root" in css)
 
 # 10. Admin sieht alles incl. Namen und DM-Notiz
 r = ca.get("/")
