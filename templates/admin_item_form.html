@@ -12,6 +12,18 @@
   </label>
   <button type="button" class="btn small" id="insert-table">▦ Tabelle einfügen</button>
   <button type="button" class="btn small" id="insert-link">🔗 Markierten Text verlinken</button>
+  <dialog id="table-dialog">
+    <form method="dialog">
+      <h3>Tabelle einfügen</h3>
+      <label>Zeilen <input type="number" id="tbl-rows" min="1" max="50" value="3"></label>
+      <label>Spalten <input type="number" id="tbl-cols" min="1" max="10" value="2"></label>
+      <label class="check"><input type="checkbox" id="tbl-header" checked> mit Kopfzeile</label>
+      <div class="filter-actions">
+        <button type="submit" class="btn small" id="tbl-ok">Einfügen</button>
+        <button type="submit" class="btn small danger" id="tbl-cancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="form-grid">
     <label>Seltenheit
