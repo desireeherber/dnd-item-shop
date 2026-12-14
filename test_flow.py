@@ -534,6 +534,35 @@ check("uncommon seeds mit rarity Ungewoehnlich", all(r["rarity"] == "Ungewöhnli
 r = c.get("/")
 check("englische itemnamen in liste", "Bag of Holding" in r.data.decode())
 
+# 53. Admin legt normalen Account an + bearbeitet Name/Passwort; Verwaltungs-Account bearbeiten
+r = ca.post("/admin/users", data={"action": "create", "username": "spieler2", "password": "pw2"}, follow_redirects=True)
+check("admin legt spieler-account an", b"spieler2" in r.data)
+cs2 = app.test_client()
+r = cs2.post("/login", data={"username": "spieler2", "password": "pw2"})
+check("neuer spieler kann sich einloggen", r.status_code == 302)
+with app.app_context():
+    uid = query("SELECT id FROM users WHERE username = 'spieler2'")[0]["id"]
+r = ca.post("/admin/users", data={"action": "edit", "user_id": str(uid), "username": "spielerX", "password": "pw3"}, follow_redirects=True)
+check("admin bearbeitet spieler (name+pw)", b"spielerX" in r.data)
+cs2b = app.test_client()
+r = cs2b.post("/login", data={"username": "spielerX", "password": "pw3"})
+check("login mit neuem namen+pw", r.status_code == 302)
+r = cs2b.post("/login", data={"username": "spieler2", "password": "pw2"})
+check("alte kombi abgelehnt", r.status_code == 200 and b"Login fehlgeschlagen" in r.data)
+# verwaltungs-account bearbeiten
+with app.app_context():
+    mid = query("SELECT id FROM users WHERE username = 'verteiler'")[0]["id"]
+r = ca.post("/admin/users", data={"action": "edit", "user_id": str(mid), "username": "verteiler", "password": "neu123"}, follow_redirects=True)
+check("verwaltungs-account pw geaendert", b"verteiler" in r.data)
+cm2 = app.test_client()
+r = cm2.post("/login", data={"username": "verteiler", "password": "neu123"})
+check("verwalter login mit neuem pw", r.status_code == 302)
+# eigener account nicht bearbeitbar
+with app.app_context():
+    dmid = query("SELECT id FROM users WHERE username = 'dm'")[0]["id"]
+r = ca.post("/admin/users", data={"action": "edit", "user_id": str(dmid), "username": "hack", "password": "x"}, follow_redirects=True)
+check("eigener admin-account nicht bearbeitbar", b"Eigenen Account" in r.data)
+
 print()
 if failures:
     print("FAILURES:", failures)

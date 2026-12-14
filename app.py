@@ -964,22 +964,53 @@ def admin_export_xlsx():
 @admin_required
 def admin_users():
     if request.method == "POST":
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-        if not username:
-            flash("Bitte einen Namen angeben.", "error")
-            return redirect(url_for("admin_users"))
-        if query_one("SELECT id FROM users WHERE username = ?", (username,)):
-            flash("Name bereits vergeben.", "error")
-            return redirect(url_for("admin_users"))
+        action = request.form.get("action", "create_manager")
         db = get_db()
-        db.execute(
-            "INSERT INTO users (username, password_hash, password_plain, is_manager) VALUES (?, ?, ?, 1)",
-            (username, generate_password_hash(password) if password else "", password),
-        )
-        db.commit()
-        flash(f"Verwaltungs-Account '{username}' angelegt.", "success")
-        return redirect(url_for("admin_users"))
+        if action in ("create", "create_manager"):
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            if not username:
+                flash("Bitte einen Namen angeben.", "error")
+                return redirect(url_for("admin_users"))
+            if query_one("SELECT id FROM users WHERE username = ?", (username,)):
+                flash("Name bereits vergeben.", "error")
+                return redirect(url_for("admin_users"))
+            db.execute(
+                "INSERT INTO users (username, password_hash, password_plain, is_manager) VALUES (?, ?, ?, ?)",
+                (username, generate_password_hash(password) if password else "", password,
+                 1 if action == "create_manager" else 0),
+            )
+            db.commit()
+            flash(f"Account '{username}' angelegt.", "success")
+            return redirect(url_for("admin_users"))
+        elif action == "edit":
+            uid = request.form.get("user_id", type=int)
+            row = query_one("SELECT * FROM users WHERE id = ?", (uid,))
+            if row is None:
+                abort(404)
+            if uid == session.get("user_id"):
+                flash("Eigenen Account hier nicht bearbeiten.", "error")
+                return redirect(url_for("admin_users"))
+            username = request.form.get("username", "").strip()
+            password = request.form.get("password", "")
+            if not username:
+                flash("Bitte einen Namen angeben.", "error")
+                return redirect(url_for("admin_users"))
+            if username != row["username"] and query_one(
+                "SELECT id FROM users WHERE username = ?", (username,)
+            ):
+                flash("Name bereits vergeben.", "error")
+                return redirect(url_for("admin_users"))
+            if password:
+                db.execute(
+                    "UPDATE users SET username = ?, password_hash = ?, password_plain = ? WHERE id = ?",
+                    (username, generate_password_hash(password), password, uid),
+                )
+            else:
+                db.execute("UPDATE users SET username = ? WHERE id = ?", (username, uid))
+            db.commit()
+            flash(f"Account '{username}' aktualisiert.", "success")
+            return redirect(url_for("admin_users"))
     users = query(
         "SELECT id, username, password_plain, is_admin, is_manager, created_at FROM users ORDER BY username"
     )

@@ -4,16 +4,23 @@
 <h1>Nutzerübersicht</h1>
 <p class="muted">Passwörter sind hier für den DM einsehbar (nur für eine vertraute, private Gruppe gedacht).</p>
 
-<h2>Verwaltungs-Account anlegen</h2>
+<h2>Account anlegen</h2>
 <p class="muted">Verwaltungs-Accounts dürfen freigegebene Items bearbeiten.</p>
 <form class="inline-form" method="post" action="{{ url_for('admin_users') }}">
-  <input type="text" name="username" placeholder="Nutzername" required>
+  <input type="hidden" name="action" value="create">
+  <input type="text" name="username" placeholder="Nutzername (Spieler)" required>
+  <input type="password" name="password" placeholder="Passwort (optional)">
+  <button type="submit" class="btn small">Als Spieler anlegen</button>
+</form>
+<form class="inline-form" method="post" action="{{ url_for('admin_users') }}" style="margin-top: 0.4rem;">
+  <input type="hidden" name="action" value="create_manager">
+  <input type="text" name="username" placeholder="Nutzername (Verwaltung)" required>
   <input type="password" name="password" placeholder="Passwort (optional)">
   <button type="submit" class="btn small">Als Verwaltungs-Account anlegen</button>
 </form>
 
 <table class="req-table">
-  <thead><tr><th>Nutzername</th><th>Passwort</th><th>Rolle</th><th>Registriert am</th></tr></thead>
+  <thead><tr><th>Nutzername</th><th>Passwort</th><th>Rolle</th><th>Registriert am</th><th>Bearbeiten</th></tr></thead>
   <tbody>
     {% for u in users %}
       <tr>
@@ -23,6 +30,17 @@
           {% if u.is_admin %}DM/Admin{% elif u.is_manager %}<span class="tag released-tag">Verwaltung</span>{% else %}Spieler{% endif %}
         </td>
         <td>{{ u.created_at }}</td>
+        <td>
+          {% if not u.is_admin or u.id != user['id'] %}
+            <form method="post" action="{{ url_for('admin_users') }}" class="inline-form">
+              <input type="hidden" name="action" value="edit">
+              <input type="hidden" name="user_id" value="{{ u.id }}">
+              <input type="text" name="username" value="{{ u.username }}" required style="width: 9rem;">
+              <input type="password" name="password" placeholder="neues Passwort (leer = bleibt)" style="width: 12rem;">
+              <button type="submit" class="btn small">Speichern</button>
+            </form>
+          {% endif %}
+        </td>
       </tr>
     {% else %}
       <tr><td colspan="4" class="muted">Keine Nutzer.</td></tr>
