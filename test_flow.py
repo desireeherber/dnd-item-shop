@@ -813,8 +813,8 @@ check("favorit bleibt verknüpft", len(wl) == 1)
 
 # 69. Neue T1-Seeds vorhanden, attunement korrekt, bestehende Eintraege unberuehrt
 with app.app_context():
-    new = query("SELECT name, attune_required FROM items WHERE name IN "
-                "('Amulet of the Drunkard','Clockwork Faefly','Mockingblade','Frozen Dagger','Headband of Intellect','Brawler\'s Ring')")
+    names69 = ["Amulet of the Drunkard", "Clockwork Faefly", "Mockingblade", "Frozen Dagger", "Headband of Intellect", "Brawler's Ring"]
+    new = query("SELECT name, attune_required FROM items WHERE name IN (%s)" % ",".join("?" * len(names69)), names69)
 d = {r["name"]: r["attune_required"] for r in new}
 check("neue seeds vorhanden", len(d) == 6)
 check("attunement-flags korrekt", d.get("Clockwork Faefly") == 1 and d.get("Mockingblade") == 1 and d.get("Frozen Dagger") == 1 and d.get("Headband of Intellect") == 1 and d.get("Amulet of the Drunkard") == 0 and d.get("Brawler's Ring") == 0)
