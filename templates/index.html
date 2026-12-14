@@ -159,6 +159,19 @@
             <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
             <p>{{ item.description or 'Keine Beschreibung hinterlegt.' }}</p>
             {% if is_admin and item.dm_note %}<p class="dm-note">🜏 DM-Notiz: {{ item.dm_note }}</p>{% endif %}
+            {% if user and (is_admin or user['is_manager']) %}
+              <div class="desc-actions">
+                {% if is_admin or item.released %}
+                  <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}">✏️ Bearbeiten</a>
+                {% endif %}
+                {% if is_admin %}
+                  <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}"
+                        onsubmit="return confirm('Item „{{ item.name }}“ wirklich löschen?');">
+                    <button type="submit" class="btn small danger">🗑 Löschen</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
           </div>
         </details>
       {% endif %}

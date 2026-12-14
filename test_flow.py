@@ -563,6 +563,18 @@ with app.app_context():
 r = ca.post("/admin/users", data={"action": "edit", "user_id": str(dmid), "username": "hack", "password": "x"}, follow_redirects=True)
 check("eigener admin-account nicht bearbeitbar", b"Eigenen Account" in r.data)
 
+# 54. Edit/Löschen-Buttons im aufgeklappten Panel (Admin + Verwalter)
+r = ca.get("/")
+body = r.data.decode()
+check("admin sieht edit+delete im panel", "✏️ Bearbeiten" in body and "🗑 Löschen" in body)
+check("delete mit confirm-popup", "return confirm(" in body)
+r = cm.get("/")
+body = r.data.decode()
+check("verwalter sieht edit bei freigegebenem item", "✏️ Bearbeiten" in body)
+check("verwalter sieht kein delete", "🗑 Löschen" not in body)
+r = c.get("/")
+check("spieler sieht keine edit/delete buttons", "✏️ Bearbeiten" not in r.data.decode() and "🗑 Löschen" not in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

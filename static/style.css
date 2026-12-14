@@ -154,6 +154,7 @@ button:hover, .btn:hover { background: var(--accent-2); }
   border-bottom: 1px solid var(--panel-2);
 }
 .desc-panel .item-img { max-width: 220px; margin: 0.2rem 0 0.4rem; display: block; border-radius: 8px; }
+.desc-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 
 /* Item + Streifen + Panel gehören sichtbar zusammen (Akzentleiste + gemeinsamer Ton) */
 .item-block:has(.desc-strip[open]) {
