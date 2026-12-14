@@ -747,6 +747,44 @@ check("javascript:-link wird nicht verlinkt", "javascript:alert" not in body.spl
 r = ca.get("/admin/items/new")
 check("formular hat link-button", 'id="insert-link"' in r.data.decode())
 
+# 67. Genau ein Hauptbild: neues Upload ersetzt altes (alte Datei wird gelöscht), Platzhalter nur ohne Upload
+png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+png2 = b"\x89PNG\r\n\x1a\n" + b"\xff" * 32
+import glob as _glob
+r = ca.post("/admin/items/new", data={
+    "name": "BildWechsel", "description": "", "rarity_id": "1", "category_select": "Weapon",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "",
+    "image_file": (io.BytesIO(png), "a.png"),
+}, content_type="multipart/form-data", follow_redirects=True)
+with app.app_context():
+    iid = query("SELECT id, image_file FROM items WHERE name = 'BildWechsel'")[0]
+first_file = iid["image_file"]
+check("erstes bild gespeichert", first_file.endswith(".png"))
+r = ca.post(f"/admin/items/{iid['id']}/edit", data={
+    "name": "BildWechsel", "description": "", "rarity_id": "1", "category_select": "Weapon",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "",
+    "image_file": (io.BytesIO(png2), "b.png"),
+}, content_type="multipart/form-data", follow_redirects=True)
+with app.app_context():
+    second = query("SELECT image_file FROM items WHERE id = ?", (iid["id"],))[0]["image_file"]
+import os as _os
+updir = _os.path.join(_os.path.dirname(_os.path.abspath("app.py")), "instance", "uploads")
+check("neues bild ersetzt altes", second != first_file)
+check("alte datei geloescht", not _os.path.exists(_os.path.join(updir, first_file)) and _os.path.exists(_os.path.join(updir, second)))
+r = c.get("/")
+check("liste zeigt hochgeladenes bild (kein platzhalter)", f"/uploads/{second}" in r.data.decode() and "/placeholder/" not in r.data.decode().split("BildWechsel")[1][:2500])
+# entfernen -> Platzhalter
+r = ca.post(f"/admin/items/{iid['id']}/edit", data={
+    "name": "BildWechsel", "description": "", "rarity_id": "1", "category_select": "Weapon",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "", "remove_image": "1",
+}, follow_redirects=True)
+r = c.get("/")
+seg = r.data.decode().split("BildWechsel")[1][:2500]
+check("nach entfernen wieder platzhalter", "/placeholder/" in seg)
+
 print()
 if failures:
     print("FAILURES:", failures)
