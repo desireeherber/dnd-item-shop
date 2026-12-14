@@ -12,6 +12,9 @@ Merkliste setzen können.
   beim Aufklappen angezeigt, nicht in der Listenansicht; ohne Bild gibt es einen
   generierten **Platzhalter pro Kategorie** (z. B. 🗡️ Waffe, 🧪 Trank)
 - **Zusatz-Filter**: nur Merkliste, mit/ohne Bild, für den DM Sichtbarkeit (sichtbar/verdeckt/unsichtbar)
+- **Forge-Tier (1–4)** pro Item (Tag 🔨 T1–T4 in der Liste); unter
+  „Admin: Config" einstellbar, **ab welchem Forge-Tier „Unsichtbar" erlaubt** ist –
+  darunter wird die Option entfernt und serverseitig auf sichtbar gesetzt
 - **Verdeckt / Unsichtbar**: verdeckte Items erscheinen Spielern als
   „Unbekanntes Item" (nur Materialliste + Kosten + Dauer), unsichtbare Items
   sieht nur der DM

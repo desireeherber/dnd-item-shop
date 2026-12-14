@@ -25,6 +25,17 @@
       <span class="muted">(z. B. 1/2 = halbe Arbeitszeit)</span>
     </div>
   </fieldset>
+  <fieldset>
+    <legend>„Unsichtbar" erlauben ab Forge-Tier</legend>
+    <div class="inline-form">
+      <select name="invisible_min_tier">
+        {% for t in [1, 2, 3, 4] %}
+          <option value="{{ t }}" {% if invisible_min_tier == t %}selected{% endif %}>Tier {{ t }}</option>
+        {% endfor %}
+      </select>
+      <span class="muted">Items mit niedrigerem Forge-Tier können nicht unsichtbar geschaltet werden.</span>
+    </div>
+  </fieldset>
   <div class="filter-actions">
     <button type="submit" name="apply" value="0">Faktoren speichern</button>
     <button type="submit" name="apply" value="1" class="danger">Speichern &amp; auf ALLE Items anwenden</button>

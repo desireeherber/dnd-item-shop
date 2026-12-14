@@ -102,6 +102,7 @@ def init_db():
             invisible INTEGER NOT NULL DEFAULT 0,
             image_file TEXT NOT NULL DEFAULT '',
             released INTEGER NOT NULL DEFAULT 0,
+            forge_tier INTEGER NOT NULL DEFAULT 1,
             cost_gp_base INTEGER,
             craft_hours_base INTEGER,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -132,6 +133,8 @@ def init_db():
         db.execute("ALTER TABLE users ADD COLUMN is_manager INTEGER NOT NULL DEFAULT 0")
     if "released" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN released INTEGER NOT NULL DEFAULT 0")
+    if "forge_tier" not in cols:
+        db.execute("ALTER TABLE items ADD COLUMN forge_tier INTEGER NOT NULL DEFAULT 1")
     if "cost_gp_base" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN cost_gp_base INTEGER")
         db.execute("ALTER TABLE items ADD COLUMN craft_hours_base INTEGER")
@@ -147,7 +150,7 @@ def init_db():
         "INSERT OR IGNORE INTO users (username, password_hash, password_plain, is_admin) VALUES (?, ?, ?, 1)",
         ("dm", generate_password_hash(admin_pw), admin_pw),
     )
-    for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1")):
+    for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1"), ("invisible_min_tier", "1")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     if not query_one("SELECT id FROM items WHERE name = '+1 Waffe'"):
         rarity = query_one("SELECT id FROM rarities WHERE name = 'Ungewöhnlich'")
@@ -564,9 +567,17 @@ def my_page():
     return render_template("me.html", user=user, items=enriched)
 
 
+def invisible_min_tier():
+    row = query_one("SELECT value FROM settings WHERE key = 'invisible_min_tier'")
+    try:
+        return max(1, min(4, int(row["value"] if row else "1")))
+    except (ValueError, TypeError):
+        return 1
+
+
 def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
                     existing_released=0, existing_hidden=0, existing_invisible=0,
-                    existing_dm_note=""):
+                    existing_dm_note="", existing_forge_tier=1):
     name = form.get("name", "").strip()
     if not name:
         raise ValueError("Name ist ein Pflichtfeld.")
@@ -594,11 +605,17 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
             material_names.append(m)
     if len(material_names) > MAX_MATERIALS:
         raise ValueError(f"Maximal {MAX_MATERIALS} Materialien erlaubt.")
+    forge_tier = form.get("forge_tier", type=int) or 1
+    if forge_tier not in (1, 2, 3, 4):
+        forge_tier = 1
+    invisible_allowed = forge_tier >= invisible_min_tier()
     return {
         "name": name,
         "description": form.get("description", "").strip(),
         "rarity_id": rarity_id,
         "category": form.get("category", "").strip(),
+        "forge_tier": forge_tier,
+        "invisible_allowed": invisible_allowed,
         "cost_gp": cost,
         "craft_days": days,
         "craft_hours": hours,
@@ -607,7 +624,8 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
         "image_url": form.get("image_url", "").strip(),
         "dm_note": form.get("dm_note", "").strip() if actor_is_admin else existing_dm_note,
         "hidden": (1 if form.get("hidden") else 0) if actor_is_admin else existing_hidden,
-        "invisible": (1 if form.get("invisible") else 0) if actor_is_admin else existing_invisible,
+        "invisible": ((1 if form.get("invisible") else 0) if (actor_is_admin and invisible_allowed)
+                        else (existing_invisible if not actor_is_admin else 0)),
         "released": (1 if form.get("released") else 0) if actor_is_admin else existing_released,
         "image_file": image_file,
         "material_names": material_names,
@@ -619,12 +637,12 @@ def save_item(data, item_id=None):
     if item_id is None:
         base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         cur = db.execute(
-            "INSERT INTO items (name, description, rarity_id, category, cost_gp, craft_days, "
+            "INSERT INTO items (name, description, rarity_id, category, forge_tier, cost_gp, craft_days, "
             "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file, released, "
             "cost_gp_base, craft_hours_base) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
-                data["name"], data["description"], data["rarity_id"], data["category"],
+                data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
@@ -638,12 +656,12 @@ def save_item(data, item_id=None):
             delete_upload(old["image_file"])
         base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         db.execute(
-            "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, cost_gp = ?, "
-            "craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
+            "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, forge_tier = ?, "
+            "cost_gp = ?, craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
             "dm_note = ?, hidden = ?, invisible = ?, image_file = ?, released = ?, "
             "cost_gp_base = ?, craft_hours_base = ? WHERE id = ?",
             (
-                data["name"], data["description"], data["rarity_id"], data["category"],
+                data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
@@ -694,7 +712,8 @@ def admin_item_new():
     return render_template(
         "admin_item_form.html", user=current_user(), item=None, is_admin=True,
         rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
-        MAX_MATERIALS=MAX_MATERIALS,
+        MAX_MATERIALS=MAX_MATERIALS, invisible_min_tier=invisible_min_tier(),
+        new_item_invisible_allowed=1 >= invisible_min_tier(),
     )
 
 
@@ -712,7 +731,7 @@ def admin_item_edit(item_id):
                 request.form, request.files, item["image_file"],
                 actor_is_admin=is_admin, existing_released=item["released"],
                 existing_hidden=item["hidden"], existing_invisible=item["invisible"],
-                existing_dm_note=item["dm_note"],
+                existing_dm_note=item["dm_note"], existing_forge_tier=item["forge_tier"],
             )
         except ValueError as e:
             flash(str(e), "error")
@@ -723,8 +742,10 @@ def admin_item_edit(item_id):
     d = dict(item)
     d["materials"] = item_materials(item_id)
     d["image_src"] = image_src_for(d)
+    d["invisible_allowed"] = d["forge_tier"] >= invisible_min_tier()
     return render_template(
         "admin_item_form.html", user=user, item=d, is_admin=is_admin,
+        invisible_min_tier=invisible_min_tier(),
         rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS,
     )
@@ -781,7 +802,10 @@ def admin_config():
             gold_den = int(request.form.get("gold_den", "1"))
             time_num = int(request.form.get("time_num", "1"))
             time_den = int(request.form.get("time_den", "1"))
+            inv_tier = int(request.form.get("invisible_min_tier", "1"))
             if gold_den == 0 or time_den == 0 or min(gold_num, time_num) < 0:
+                raise ValueError
+            if inv_tier not in (1, 2, 3, 4):
                 raise ValueError
         except ValueError:
             flash("Ungültiger Faktor – Nenner darf nicht 0 sein, Zähler >= 0.", "error")
@@ -791,6 +815,8 @@ def admin_config():
                    (f"{gold_num}/{gold_den}",))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('time_factor', ?)",
                    (f"{time_num}/{time_den}",))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invisible_min_tier', ?)",
+                   (str(inv_tier),))
         db.commit()
         if request.form.get("apply") == "1":
             n = apply_factors_to_all_items()
@@ -804,6 +830,7 @@ def admin_config():
     return render_template(
         "admin_config.html", user=current_user(),
         gold_num=gold[0], gold_den=gold[1], time_num=tf[0], time_den=tf[1],
+        invisible_min_tier=invisible_min_tier(),
     )
 
 

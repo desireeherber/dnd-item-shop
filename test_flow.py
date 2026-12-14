@@ -412,6 +412,37 @@ mats_css = css.split(".col-mats")[1][:200]
 check("materialien duerfen umbrechen (kein nowrap/hidden)", "nowrap" not in mats_css and "overflow: hidden" not in mats_css and "normal" in mats_css)
 check("variable zeilenhoehe: row-main align start + block-kontext", "align-items: start" in css and "display: flow-root" in css)
 
+# 46. Forge-Tier + Unsichtbar-Grenze: Schwelle auf Tier 3 setzen
+r = ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "3", "apply": "0"}, follow_redirects=True)
+check("config mit tier-schwelle", r.status_code == 200)
+# Item mit Tier 1 + invisible=on -> wird serverseitig auf sichtbar gezwungen
+r = ca.post("/admin/items/new", data={
+    "name": "Niedrig", "description": "", "rarity_id": "1", "category": "Waffe", "forge_tier": "1",
+    "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "", "invisible": "on",
+}, follow_redirects=True)
+with app.app_context():
+    low = query("SELECT id, forge_tier, invisible FROM items WHERE name = 'Niedrig'")[0]
+check("tier 1 gespeichert", low["forge_tier"] == 1)
+check("tier 1: unsichtbar entfernt (forced 0)", low["invisible"] == 0)
+# Formular fuer Tier-1-Item zeigt keine invisible-Checkbox
+r = ca.get(f"/admin/items/{low['id']}/edit")
+check("tier 1 formular: keine unsichtbar-box", b'name="invisible"' not in r.data)
+# Item mit Tier 4 -> unsichtbar erlaubt
+r = ca.post("/admin/items/new", data={
+    "name": "Hoch", "description": "", "rarity_id": "1", "category": "Waffe", "forge_tier": "4",
+    "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "", "invisible": "on",
+}, follow_redirects=True)
+with app.app_context():
+    high = query("SELECT id, forge_tier, invisible FROM items WHERE name = 'Hoch'")[0]
+check("tier 4: unsichtbar erlaubt", high["forge_tier"] == 4 and high["invisible"] == 1)
+r = ca.get(f"/admin/items/{high['id']}/edit")
+check("tier 4 formular: unsichtbar-box vorhanden", b'name="invisible"' in r.data)
+# Forge-Tier als Tag in der Liste
+r = ca.get("/")
+check("forge-tier tag in liste (admin sieht auch unsichtbare)", "🔨 T1" in r.data.decode() and "🔨 T4" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)
