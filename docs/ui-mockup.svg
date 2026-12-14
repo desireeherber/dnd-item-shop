@@ -3,7 +3,7 @@
   <!-- Topbar -->
   <rect width="1100" height="52" fill="#fbfaf7"/>
   <rect y="50" width="1100" height="2" fill="#8c6a3f"/>
-  <text x="20" y="33" font-size="18" fill="#c8862a" font-weight="bold">⚔️ D&amp;D Item-Shop</text>
+  <text x="20" y="33" font-size="18" fill="#c8862a" font-weight="bold">⚔️ Mithralschmiede Katalog</text>
   <text x="640" y="32" font-size="13" fill="#2e2a24">Shop</text>
   <text x="690" y="32" font-size="13" fill="#2e2a24">Meine Seite</text>
   <text x="790" y="32" font-size="13" fill="#2e2a24">Admin: Items</text>

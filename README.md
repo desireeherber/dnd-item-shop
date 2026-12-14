@@ -1,4 +1,4 @@
-# D&D Magischer-Item-Shop
+# Mithralschmiede Katalog
 
 Web-App für eine D&D-Gruppe: Der DM pflegt magische Items (Materialien, Kosten,
 Rarity, Herstellungsdauer …), die Spieler durchsuchen, filtern und auf eine

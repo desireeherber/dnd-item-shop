@@ -1,4 +1,4 @@
-# D&D Item-Shop auf einem Linux-Server installieren
+# Mithralschmiede Katalog auf einem Linux-Server installieren
 
 Diese Anleitung funktioniert auf jedem Linux-Server mit SSH-Zugang –
 z. B. einer **Oracle Cloud Always Free Ampere-VM** (ARM), einem Raspberry Pi

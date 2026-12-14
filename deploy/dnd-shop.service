@@ -1,5 +1,5 @@
 [Unit]
-Description=D&D Item Shop (Flask)
+Description=Mithralschmiede Katalog (Flask)
 After=network.target
 
 [Service]

@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}D&amp;D Item-Shop{% endblock %}</title>
+  <title>{% block title %}Mithralschmiede Katalog{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}">⚔️ D&amp;D Item-Shop</a>
+    <a class="brand" href="{{ url_for('index') }}">⚔️ Mithralschmiede Katalog</a>
     <nav>
       <a href="{{ url_for('index') }}">Shop</a>
       {% if user %}

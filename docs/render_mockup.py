@@ -57,7 +57,7 @@ def tag(x, y, label, bg, fg, w=None, dashed=False):
 # Topbar
 rect(0, 0, W, 66, PANEL, radius=0)
 d.rectangle([0, 64, W, 67], fill=BRONZE)
-text(30, 20, "D&D Item-Shop", 22, OCRE, True)
+text(30, 20, "Mithralschmiede Katalog", 22, OCRE, True)
 text(960, 24, "Shop", 15, TEXT)
 text(1020, 24, "Meine Seite", 15, TEXT)
 text(1130, 24, "Admin: Items", 15, TEXT)
