@@ -684,7 +684,10 @@ check("filter nur ungepruefte", "Flammenschwert" not in r.data.decode() and "+1 
 r = c.get("/?checked=yes")
 check("spieler: geprueft-param wird ignoriert", "Flammenschwert" in r.data.decode() and "+1 Waffe" in r.data.decode())
 r = ca.get("/")
-check("geprueft-tag in liste", "✔ geprüft" in r.data.decode())
+body = r.data.decode()
+check("staff sieht geprueft+ungeprueft explizit", "✔ geprüft" in body and "✖ ungeprüft" in body)
+r = c.get("/")
+check("spieler sehen keine geprueft/ungeprueft tags", "✔ geprüft" not in r.data.decode() and "✖ ungeprüft" not in r.data.decode())
 
 print()
 if failures:
