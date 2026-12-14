@@ -400,8 +400,15 @@ def index():
         visibility = "all"
     if visibility == "invisible" and not is_admin:
         visibility = "all"
-    sort = request.args.get("sort", "name")
-    order = request.args.get("order", "asc")
+    sort = request.args.get("sort", "name_asc")
+    order = request.args.get("order", "")
+    if sort.endswith("_asc") or sort.endswith("_desc"):
+        order = "desc" if sort.endswith("_desc") else "asc"
+        sort = sort.rsplit("_", 1)[0]
+    if not order:
+        order = "asc"
+    if sort not in ("name", "cost", "rarity", "duration"):
+        sort = "name"
     pin_heritage = request.args.get("pin_heritage", "1") == "1"
 
     sql = (

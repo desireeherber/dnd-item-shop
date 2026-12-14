@@ -142,6 +142,14 @@ check("suche nach material des verdeckten items", "Unbekanntes Item" in r.data.d
 r = c.get("/?sort=cost&order=desc")
 body = r.data.decode()
 check("sortierung kosten desc", body.find("Unbekanntes Item") < body.find("Flammenschwert"))
+r = c.get("/?sort=rarity_desc")
+body = r.data.decode()
+check("sortieren-dropdown mit rarity absteigend", "Seltenheit absteigend" in body)
+r = c.get("/?sort=name_asc")
+check("kombinierter sort param name_asc", "Alphabet aufsteigend" in r.data.decode())
+r = c.get("/")
+body0 = r.data.decode()
+check("label heisst Sortieren (nicht Richtung)", ">Sortieren" in body0 and "Richtung" not in body0)
 
 # 16. Merkliste
 FLAME = item_id_by_name("Flammenschwert")

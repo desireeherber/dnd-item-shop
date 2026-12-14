@@ -15,16 +15,14 @@
     </label>
     <label>Sortieren
       <select name="sort">
-        <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name</option>
-        <option value="cost" {% if filters.sort == 'cost' %}selected{% endif %}>Kosten</option>
-        <option value="rarity" {% if filters.sort == 'rarity' %}selected{% endif %}>Seltenheit</option>
-        <option value="duration" {% if filters.sort == 'duration' %}selected{% endif %}>Herstellungsdauer</option>
-      </select>
-    </label>
-    <label>Richtung
-      <select name="order">
-        <option value="asc" {% if filters.order == 'asc' %}selected{% endif %}>aufsteigend</option>
-        <option value="desc" {% if filters.order == 'desc' %}selected{% endif %}>absteigend</option>
+        <option value="name_asc" {% if filters.sort == 'name' and filters.order == 'asc' %}selected{% endif %}>Alphabet aufsteigend (A–Z)</option>
+        <option value="name_desc" {% if filters.sort == 'name' and filters.order == 'desc' %}selected{% endif %}>Alphabet absteigend (Z–A)</option>
+        <option value="rarity_asc" {% if filters.sort == 'rarity' and filters.order == 'asc' %}selected{% endif %}>Seltenheit aufsteigend</option>
+        <option value="rarity_desc" {% if filters.sort == 'rarity' and filters.order == 'desc' %}selected{% endif %}>Seltenheit absteigend</option>
+        <option value="cost_asc" {% if filters.sort == 'cost' and filters.order == 'asc' %}selected{% endif %}>Kosten aufsteigend</option>
+        <option value="cost_desc" {% if filters.sort == 'cost' and filters.order == 'desc' %}selected{% endif %}>Kosten absteigend</option>
+        <option value="duration_asc" {% if filters.sort == 'duration' and filters.order == 'asc' %}selected{% endif %}>Dauer aufsteigend</option>
+        <option value="duration_desc" {% if filters.sort == 'duration' and filters.order == 'desc' %}selected{% endif %}>Dauer absteigend</option>
       </select>
     </label>
     <label class="switch-label" title="Heritage Items immer ganz oben anzeigen">
