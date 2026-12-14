@@ -142,7 +142,7 @@
       </div>
       {% if not masked %}
         <details class="desc-strip">
-          <summary class="strip"><span class="arrow">▾</span> Beschreibung</summary>
+          <summary class="strip" title="Beschreibung ausklappen"><span class="arrow">▾</span></summary>
           <div class="desc-panel">
             <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
             <p>{{ item.description or 'Keine Beschreibung hinterlegt.' }}</p>

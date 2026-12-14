@@ -97,8 +97,9 @@ check("sichtbares item sichtbar", "Flammenschwert" in body)
 check("verdeckt als Platzhalter", "Unbekanntes Item" in body and "Auge des Lichs" not in body)
 check("verdeckt zeigt materialien", "Essen" in body)
 check("unsichtbar nicht sichtbar", "Trank der unsichtbaren Tranke" not in body)
-check("beschreibung aufklappbar", "<details" in body and "Beschreibung" in body)
-check("ausklapp-streifen mit pfeil zwischen zeilen", 'class="strip"' in body and "▾" in body and 'desc-strip' in body)
+check("beschreibung aufklappbar", "<details" in body)
+check("ausklapp-streifen nur mit pfeil (kein wort)", 'class="strip"' in body and "▾" in body and ">Beschreibung<" not in body)
+check("kein ueberlappen: panel im normalen fluss (position: relative)", "position: relative" in open("static/style.css").read().split(".desc-panel")[1][:200])
 
 # 10. Admin sieht alles incl. Namen und DM-Notiz
 r = ca.get("/")

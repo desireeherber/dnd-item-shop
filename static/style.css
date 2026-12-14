@@ -109,7 +109,6 @@ button:hover, .btn:hover { background: var(--accent-2); }
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
   padding: 0.12rem 0.7rem;
   font-size: 0.78rem;
   color: var(--accent-2);
@@ -117,10 +116,25 @@ button:hover, .btn:hover { background: var(--accent-2); }
 }
 .desc-strip summary.strip::-webkit-details-marker { display: none; }
 .desc-strip summary.strip:hover { background: #e0dcd2; }
-.desc-strip .arrow { display: inline-block; transition: transform 0.15s ease; font-size: 0.7rem; }
+.desc-strip .arrow { display: inline-block; transition: transform 0.15s ease; font-size: 0.8rem; line-height: 1; }
 .desc-strip[open] .arrow { transform: rotate(180deg); }
-.desc-panel { padding: 0.3rem 0.7rem 0.6rem; font-size: 0.9rem; background: var(--panel); }
+
+/* Panel liegt im normalen Fluss -> schiebt folgende Items nach unten, kein Überlappen */
+.desc-panel {
+  position: relative;
+  padding: 0.3rem 0.7rem 0.6rem;
+  font-size: 0.9rem;
+  background: #faf7f0;
+  border-top: 1px solid var(--panel-2);
+}
 .desc-panel .item-img { max-width: 220px; margin: 0.2rem 0 0.4rem; display: block; border-radius: 8px; }
+
+/* Item + Streifen + Panel gehören sichtbar zusammen (Akzentleiste + gemeinsamer Ton) */
+.item-block:has(.desc-strip[open]) {
+  background: #faf7f0;
+  box-shadow: inset 3px 0 0 var(--accent-2);
+}
+.item-block:has(.desc-strip[open]) .desc-strip { background: #efe9dc; }
 
 .item-card {
   background: var(--panel);
