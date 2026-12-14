@@ -621,6 +621,14 @@ with app.app_context():
     row = query("SELECT released FROM items WHERE id = ?", (FLAME,))[0]
 check("migration setzt bestehende items auf released=1", row["released"] == 1)
 
+# 58. Admin-Uebersicht /admin mit Edit+Delete+Filtern
+r = ca.get("/admin")
+body = r.data.decode()
+check("admin-uebersicht /admin mit edit+delete", "Bearbeiten" in body and "Löschen" in body and 'name="item_sort"' in body)
+check("nav enthaelt Items verwalten", "Items verwalten" in body)
+r = ca.get("/admin?item_hidden=yes")
+check("admin-uebersicht filter verdeckt", "Auge des Lichs" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)
