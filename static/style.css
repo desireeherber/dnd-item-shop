@@ -179,8 +179,12 @@ td.missing { color: var(--danger); font-style: italic; }
 .item-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
 .form-grid label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
-.checkbox-row { display: flex; flex-direction: column; gap: 0.3rem; }
-.checkbox-row .check { font-size: 0.95rem; color: var(--text); }
+.checkbox-row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: center; }
+.checkbox-row .check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--text); white-space: nowrap; }
+
+.req-table tbody tr:nth-child(even) { background: #f7f4ec; }
+.req-table tbody tr:hover { background: #f2ede3; }
+.item-form fieldset { padding: 0.6rem 0.8rem; }
 
 .req-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .req-table th, .req-table td { border: 1px solid #d8d2c4; padding: 0.5rem 0.6rem; text-align: left; vertical-align: top; }
