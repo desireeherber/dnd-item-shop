@@ -211,6 +211,7 @@ dialog#table-dialog form { position: relative; }
 .tag.invisible-tag { background: #efe0d4; color: #8c6a3f; }
 .tag.released-tag { background: #ddeadd; color: var(--ok); }
 .tag.missing-tag { background: #f5dede; color: var(--danger); border: 1px dashed var(--danger); }
+.tag.incomplete-tag { background: #dce8f5; color: #2a5d9f; border: 1px dashed #2a5d9f; }
 
 .props { list-style: none; margin: 0; padding: 0; font-size: 0.92rem; color: var(--muted); }
 .props strong { color: var(--text); }

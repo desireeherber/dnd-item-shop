@@ -135,14 +135,14 @@
           {% if masked %}❓ Unbekanntes Item{% else %}{{ item.name }}{% endif %}
           <span class="tags">
             {% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>
-            {% elif not masked %}<span class="tag missing-tag">keine Seltenheit</span>{% endif %}
+            {% elif not masked %}<span class="tag incomplete-tag">keine Seltenheit</span>{% endif %}
             {% if filters.is_staff and not item.checked %}
               <span class="tag missing-tag">✖ ungeprüft</span>
             {% endif %}
             {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
             {% if item.attune_required and not masked %}<span class="tag attune">Attunement</span>{% endif %}
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.materials %}
-            {% if incomplete and not masked %}<span class="tag missing-tag">unvollständig</span>{% endif %}
+            {% if incomplete and not masked %}<span class="tag incomplete-tag">unvollständig</span>{% endif %}
             {% if is_admin and item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
             {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           </span>
