@@ -1,61 +1,168 @@
-# Deployment auf Oracle Cloud Always Free (Ampere VM)
+# D&D Item-Shop auf einem Linux-Server installieren
 
-## 1. VM anlegen (Always Free)
-1. Oracle Cloud Console → Compute → Instances → Create Instance
-2. Image: **Ubuntu 24.04** (aarch64)
-3. Shape: **VM.Standard.A1.Flex** – bis zu 4 OCPUs und 24 GB RAM gratis wählbar
-4. SSH-Key hinterlegen, Instance erstellen
-5. In der **Security List** des Subnets zusätzlich Port **8080** (TCP) ingress öffnen
-   (Console → Networking → Virtual Cloud Networks → Subnet → Security List)
+Diese Anleitung funktioniert auf jedem Linux-Server mit SSH-Zugang –
+z. B. einer **Oracle Cloud Always Free Ampere-VM** (ARM), einem Raspberry Pi
+oder einem VPS. Getestet mit **Ubuntu 24.04**, auf Debian/others analog.
 
-## 2. Server einrichten
+---
+
+## 1. Voraussetzungen
+
+- Server mit Linux (Ubuntu 24.04 empfohlen) und SSH-Zugang
+- Root- oder sudo-Rechte
+- Das Projekt-Repository: `https://github.com/desireeherber/dnd-item-shop`
+  (Branch `vibe/dnd-item-shop-f4a558` bis der PR gemergt ist, danach `main`)
+
+## 2. Server vorbereiten
+
 ```bash
-ssh ubuntu@<oeffentliche-ip>
+# Einloggen
+ssh ubuntu@<server-ip>
 
-sudo apt update && sudo apt install -y python3-pip python3-venv git
+# System aktualisieren + Basis-Pakete installieren
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y python3 python3-pip python3-venv git ufw
+```
 
+## 3. Firewall öffnen
+
+```bash
+sudo ufw allow OpenSSH        # SSH nicht verlieren!
+sudo ufw allow 8080/tcp       # App-Port
+sudo ufw enable
+sudo ufw status
+```
+
+> **Oracle Cloud:** Zusätzlich in der Console die **Security List** des Subnets
+> öffnen: Ingress-Regel für TCP-Port **8080** von `0.0.0.0/0`.
+
+## 4. App herunterladen und einrichten
+
+```bash
 cd ~
-git clone <dein-repo-url> dnd-magic-item-shop
-cd dnd-magic-item-shop
+git clone https://github.com/desireeherber/dnd-item-shop.git
+cd dnd-item-shop
+git checkout vibe/dnd-item-shop-f4a558   # später: main, nach dem Merge
+
 python3 -m venv venv
 ./venv/bin/pip install -r requirements.txt
 ```
 
-## 3. Secret + Admin-Passwort setzen
-In `deploy/dnd-shop.service` eintragen:
-- `SECRET_KEY`: langer zufälliger String, z. B. `python3 -c "import secrets; print(secrets.token_hex(32))"`
-- `ADMIN_PASSWORD`: Passwort für den DM-Account (Benutzername `dm`)
+## 5. Secrets konfigurieren
 
-## 4. Dienst starten
+```bash
+# Zufälligen Secret-Key erzeugen und Admin-Passwort setzen
+python3 -c "import secrets; print(secrets.token_hex(32))"
+```
+
+Systemd-Service anpassen (`deploy/dnd-shop.service` anpassen oder direkt das
+fertige Service-File bearbeiten):
+
 ```bash
 sudo cp deploy/dnd-shop.service /etc/systemd/system/
+sudo nano /etc/systemd/system/dnd-shop.service
+```
+
+In der Datei eintragen:
+
+```ini
+Environment="SECRET_KEY=<der generierte hex-string>"
+Environment="ADMIN_PASSWORD=<dein-dm-passwort>"
+Environment="PORT=8080"
+```
+
+Pfade prüfen: `WorkingDirectory` und `ExecStart` müssen auf
+`/home/ubuntu/dnd-item-shop` zeigen (bei anderem Benutzer/Pfad anpassen).
+
+## 6. Dienst starten
+
+```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now dnd-shop
-sudo systemctl status dnd-shop
+sudo systemctl status dnd-shop        # sollte "active (running)" zeigen
+journalctl -u dnd-shop -f              # Live-Logs
 ```
 
-App erreichbar unter `http://<oeffentliche-ip>:8080`
+## 7. Im Browser aufrufen
 
-## 5. Optional: HTTPS mit eigenem Domainnamen (empfohlen)
-- Domain auf die öffentliche IP zeigen lassen (A-Record)
-- nginx + certbot installieren:
+- URL: **`http://<server-ip>:8080`** (z. B. `http://123.45.67.89:8080`)
+- Erster DM-Login: Benutzername **`dm`**, Passwort = `ADMIN_PASSWORD`
+- Spieler stöbern anonym; zum Merken/Anfragen nur Name registrieren
+
+Falls die Seite nicht lädt: `sudo ufw status`, Oracle-Security-List prüfen,
+`sudo systemctl status dnd-shop` und `journalctl -u dnd-shop -n 50`.
+
+## 8. Optional: Domain + HTTPS (empfohlen)
+
 ```bash
+# Domain per A-Record auf die Server-IP zeigen lassen, dann:
 sudo apt install -y nginx certbot python3-certbot-nginx
-sudo certbot --nginx -d deine-domain.de
+sudo nano /etc/nginx/sites-available/dnd-shop
 ```
-- nginx-Proxy auf Port 8080 konfigurieren, dann ist die App unter
-  `https://deine-domain.de` erreichbar.
 
-## 6. Updates einspielen
+Inhalt:
+
+```nginx
+server {
+    listen 80;
+    server_name deine-domain.de;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
 ```bash
-cd ~/dnd-magic-item-shop
+sudo ln -s /etc/nginx/sites-available/dnd-shop /etc/nginx/sites-enabled/
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d deine-domain.de    # HTTPS-Zertifikat holen
+```
+
+Danach ist die App unter **`https://deine-domain.de`** erreichbar.
+Port 8080 kann dann in der Firewall geschlossen werden (`sudo ufw delete allow 8080/tcp`),
+solange nur über nginx zugegriffen wird.
+
+## 9. Updates einspielen
+
+```bash
+cd ~/dnd-item-shop
 git pull
 ./venv/bin/pip install -r requirements.txt
 sudo systemctl restart dnd-shop
 ```
 
+## 10. Backups
+
+```bash
+# Datenbank + hochgeladene Bilder sichern
+mkdir -p ~/backups
+cp ~/dnd-item-shop/instance/shop.db ~/backups/shop-$(date +%F).db
+cp -r ~/dnd-item-shop/instance/uploads ~/backups/uploads-$(date +%F)
+```
+
+Cron für tägliches Backup:
+
+```bash
+crontab -e
+# täglich 03:00 Uhr:
+0 3 * * * cp /home/ubuntu/dnd-item-shop/instance/shop.db /home/ubuntu/backups/shop-$(date +\%F).db
+```
+
+## 11. Nützliche Befehle
+
+```bash
+sudo systemctl status dnd-shop     # Dienst-Status
+sudo systemctl restart dnd-shop    # Neustart
+journalctl -u dnd-shop -n 100       # letzte 100 Logzeilen
+./venv/bin/python test_flow.py     # Tests auf dem Server ausführen (im Projektverzeichnis)
+```
+
 ## Hinweise
-- Die Datenbank liegt in `instance/shop.db` (SQLite). Regelmäßig sichern, z. B.:
-  `cp ~/dnd-magic-item-shop/instance/shop.db ~/shop-backup-$(date +%F).db`
-- Erste Anmeldung als DM: Benutzername `dm`, Passwort aus `ADMIN_PASSWORD`.
-- Spieler registrieren sich selbst über „Registrieren".
+
+- Die Datenbank liegt in `instance/shop.db` (SQLite) – nicht ins Git committen.
+- Hochgeladene Bilder liegen in `instance/uploads/`.
+- Erstzugriff als DM: `dm` / `ADMIN_PASSWORD` – danach in der Admin-Nutzerübersicht einsehen/ändern.

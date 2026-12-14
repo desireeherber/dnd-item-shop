@@ -31,7 +31,9 @@ Merkliste setzen und beim DM anfragen können.
 
 ## Tech-Stack
 Python 3 + Flask + SQLite (keine externe Datenbank nötig). Läuft problemlos auf
-einer Oracle Cloud Always Free Ampere-VM – siehe `deploy/DEPLOYMENT.md`.
+einem Linux-Server / einer Oracle Cloud Always Free Ampere-VM – siehe die
+ausführliche Anleitung in `deploy/DEPLOYMENT.md` (Installation, Firewall,
+Browser-Zugriff, HTTPS, Backups).
 
 ## Lokal starten
 ```bash
