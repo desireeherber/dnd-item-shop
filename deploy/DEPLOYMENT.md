@@ -28,13 +28,13 @@ sudo apt install -y python3 python3-pip python3-venv git ufw
 
 ```bash
 sudo ufw allow OpenSSH        # SSH nicht verlieren!
-sudo ufw allow 8080/tcp       # App-Port
+sudo ufw allow 8471/tcp       # App-Port
 sudo ufw enable
 sudo ufw status
 ```
 
 > **Oracle Cloud:** Zusätzlich in der Console die **Security List** des Subnets
-> öffnen: Ingress-Regel für TCP-Port **8080** von `0.0.0.0/0`.
+> öffnen: Ingress-Regel für TCP-Port **8471** von `0.0.0.0/0`.
 
 ## 4. App herunterladen und einrichten
 
@@ -68,7 +68,7 @@ In der Datei eintragen:
 ```ini
 Environment="SECRET_KEY=<der generierte hex-string>"
 Environment="ADMIN_PASSWORD=<dein-dm-passwort>"
-Environment="PORT=8080"
+Environment="PORT=8471"
 ```
 
 Pfade prüfen: `WorkingDirectory` und `ExecStart` müssen auf
@@ -85,7 +85,7 @@ journalctl -u dnd-shop -f              # Live-Logs
 
 ## 7. Im Browser aufrufen
 
-- URL: **`http://<server-ip>:8080`** (z. B. `http://123.45.67.89:8080`)
+- URL: **`http://<server-ip>:8471`** (z. B. `http://123.45.67.89:8471`)
 - Erster DM-Login: Benutzername **`dm`**, Passwort = `ADMIN_PASSWORD`
 - Spieler stöbern anonym; zum Merken/Anfragen nur Name registrieren
 
@@ -108,7 +108,7 @@ server {
     server_name deine-domain.de;
 
     location / {
-        proxy_pass http://127.0.0.1:8080;
+        proxy_pass http://127.0.0.1:8471;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
     }
@@ -123,7 +123,7 @@ sudo certbot --nginx -d deine-domain.de    # HTTPS-Zertifikat holen
 ```
 
 Danach ist die App unter **`https://deine-domain.de`** erreichbar.
-Port 8080 kann dann in der Firewall geschlossen werden (`sudo ufw delete allow 8080/tcp`),
+Port 8471 kann dann in der Firewall geschlossen werden (`sudo ufw delete allow 8471/tcp`),
 solange nur über nginx zugegriffen wird.
 
 ## 9. Updates einspielen

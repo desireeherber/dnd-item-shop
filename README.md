@@ -38,7 +38,7 @@ Browser-Zugriff, HTTPS, Backups).
 ## Lokal starten
 ```bash
 pip install -r requirements.txt
-python3 app.py          # http://127.0.0.1:8080
+python3 app.py          # http://127.0.0.1:8471
 ```
 Erster DM-Account: `dm` / `dm12345` (über Umgebungsvariable `ADMIN_PASSWORD` änderbar).
 
