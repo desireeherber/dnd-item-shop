@@ -464,7 +464,9 @@ r = ca.get(f"/admin/items/{high['id']}/edit")
 check("tier 4 formular: unsichtbar-box vorhanden", b'name="invisible"' in r.data)
 # Forge-Tier als Tag in der Liste
 r = ca.get("/")
-check("forge-tier tag in liste (admin sieht auch unsichtbare)", "🔨 T1" in r.data.decode() and "🔨 T4" in r.data.decode())
+check("kein forge-tier tag mehr in liste", "🔨 T" not in r.data.decode())
+check("kein freigegeben-tag in liste", "freigegeben</span>" not in r.data.decode())
+check("geprueft-tag in liste", "✔ geprüft" in r.data.decode())
 
 # 47. Kategorie-Dropdown mit offiziellen 5.5e-Kategorien + eigene
 r = ca.get("/admin/items/new")
