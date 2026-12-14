@@ -276,8 +276,8 @@ def placeholder_svg(category):
     key = (category or "unbekannt").strip().lower()
     icon = PLACEHOLDER_ICONS.get(key, "✨")
     hue = (sum(ord(c) for c in key) * 37) % 360
-    color = f"hsl({hue}, 45%, 32%)"
-    color2 = f"hsl({(hue + 40) % 360}, 55%, 22%)"
+    color = f"hsl({hue}, 35%, 82%)"
+    color2 = f"hsl({(hue + 40) % 360}, 40%, 72%)"
     label = (category or "Unbekannt").strip()[:24] or "Unbekannt"
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">'
@@ -285,7 +285,7 @@ def placeholder_svg(category):
         f'<stop offset="0" stop-color="{color}"/><stop offset="1" stop-color="{color2}"/></linearGradient></defs>'
         f'<rect width="400" height="240" fill="url(#g)" rx="12"/>'
         f'<text x="200" y="130" font-size="72" text-anchor="middle">{icon}</text>'
-        f'<text x="200" y="200" font-size="20" fill="#e8e2f5" font-family="sans-serif" '
+        f'<text x="200" y="200" font-size="20" fill="#2e2a24" font-family="sans-serif" '
         f'text-anchor="middle">{label}</text></svg>'
     )
     return svg
