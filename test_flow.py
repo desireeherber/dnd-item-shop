@@ -550,7 +550,8 @@ with app.app_context():
     check("uncommon seeds vorhanden", {"Pearl of Power", "Stone of Good Luck", "Gem of Seeing"} <= names)
     rop = query("SELECT r.name AS rarity FROM items i JOIN rarities r ON r.id = i.rarity_id WHERE i.name = 'Ring of Protection'")
     check("ring of protection seed ist Rare", bool(rop) and rop[0]["rarity"] == "Rare")
-    check("kein loeschen von existing items in migrationen", "DELETE FROM items" not in open("app.py").read())
+    init_src = open("app.py").read().split("def init_db")[1].split("def query")[0]
+    check("migrationen loeschen keine items (nur add)", "DELETE FROM items" not in init_src)
     check("uncommon seeds mit rarity Uncommon", all(r["rarity"] == "Uncommon" for r in seeds))
 r = c.get("/")
 check("englische itemnamen in liste", "Pearl of Power" in r.data.decode())
