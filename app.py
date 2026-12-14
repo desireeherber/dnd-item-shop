@@ -141,6 +141,23 @@ def init_db():
         "INSERT OR IGNORE INTO users (username, password_hash, password_plain, is_admin) VALUES (?, ?, ?, 1)",
         ("dm", generate_password_hash(admin_pw), admin_pw),
     )
+    if not query_one("SELECT id FROM items WHERE name = '+1 Waffe'"):
+        rarity = query_one("SELECT id FROM rarities WHERE name = 'Ungewöhnlich'")
+        db.execute(
+            "INSERT INTO items (name, description, rarity_id, category, cost_gp, "
+            "craft_days, craft_hours, attune_required) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                "+1 Waffe",
+                "Eine magische Waffe mit +1 auf Angriffs- und Schadenswürfe. "
+                "Es werden keine besonderen Materialien benötigt – reine Verzauberungsarbeit.",
+                rarity["id"] if rarity else None,
+                "Waffe",
+                300,
+                0,
+                6,
+                0,
+            ),
+        )
     db.commit()
 
 

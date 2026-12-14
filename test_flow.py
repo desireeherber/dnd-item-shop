@@ -13,6 +13,11 @@ c = app.test_client()
 
 failures = []
 
+def item_id_by_name(name):
+    with app.app_context():
+        return query("SELECT id FROM items WHERE name = ?", (name,))[0]["id"]
+
+
 
 def check(label, cond):
     print(("PASS" if cond else "FAIL"), "-", label)
@@ -23,6 +28,18 @@ def check(label, cond):
 # 1. Index ohne Login
 r = c.get("/")
 check("index 200 ohne login", r.status_code == 200)
+
+# 0. Seed-Beispieleintrag +1 Waffe
+with app.app_context():
+    seed = query("SELECT i.*, r.name AS rarity_name FROM items i "
+                 "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name = '+1 Waffe'")[0]
+    seed_mats = query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id "
+                      "WHERE im.item_id = ?", (seed["id"],))
+check("seed +1 wahre vorhanden", seed["name"] == "+1 Waffe")
+check("seed kosten 300 gp", seed["cost_gp"] == 300)
+check("seed dauer 6h", seed["craft_days"] == 0 and seed["craft_hours"] == 6)
+check("seed keine materialien", len(seed_mats) == 0)
+check("seed rarity ungewoehnlich", seed["rarity_name"] == "Ungewöhnlich")
 
 # 2. Registrierung Spieler
 r = c.post("/register", data={"username": "aragorn", "password": "pw123"}, follow_redirects=True)
@@ -121,15 +138,16 @@ body = r.data.decode()
 check("sortierung kosten desc", body.find("Unbekanntes Item") < body.find("Flammenschwert"))
 
 # 16. Merkliste
-r = c.post("/wishlist/toggle/1", follow_redirects=True)
+FLAME = item_id_by_name("Flammenschwert")
+r = c.post(f"/wishlist/toggle/{FLAME}", follow_redirects=True)
 check("merkliste togglen", r.status_code == 200)
 r = c.get("/me")
 check("merkliste seite zeigt item", "Flammenschwert" in r.data.decode())
 
 # 17. Anfrage senden
-r = c.post("/request/1", data={"message": "Bitte für meinen Paladin!"}, follow_redirects=True)
+r = c.post(f"/request/{FLAME}", data={"message": "Bitte für meinen Paladin!"}, follow_redirects=True)
 check("anfrage senden", r.status_code == 200)
-r = c.post("/request/1", data={"message": "doppelt"}, follow_redirects=True)
+r = c.post(f"/request/{FLAME}", data={"message": "doppelt"}, follow_redirects=True)
 check("doppelte offene anfrage blockiert", b"bereits eine offene Anfrage" in r.data)
 
 # 18. Anfrage bearbeiten + stornieren
@@ -143,7 +161,7 @@ r = c.post(f"/request/{req_id}/cancel", follow_redirects=True)
 check("anfrage stornieren", b"Noch keine Anfragen" in r.data)
 
 # 19. Admin sieht Anfrage + setzt Status
-c.post("/request/1", data={"message": "Paladin-Anfrage"})
+c.post(f"/request/{FLAME}", data={"message": "Paladin-Anfrage"})
 r = ca.get("/admin/requests")
 check("admin sieht anfrage", b"Paladin-Anfrage" in r.data and b"aragorn" in r.data)
 m = re.search(rb'/admin/requests/(\d+)/status', r.data)
@@ -269,19 +287,19 @@ check("verwaltungs-login ohne passwort", r.status_code == 302)
 # 35. Verwaltungs-Account: /admin sichtbar, gesperrtes Item nicht bearbeitbar
 r = cm.get("/admin")
 check("verwalter sieht item-liste", r.status_code == 200)
-r = cm.get("/admin/items/1/edit")
+r = cm.get(f"/admin/items/{FLAME}/edit")
 check("verwalter: gesperrtes item nicht bearbeitbar (403)", r.status_code == 403)
-r = cm.post("/admin/items/1/edit", data={"name": "Hack", "description": "", "rarity_id": "", "category": "", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": ""})
+r = cm.post(f"/admin/items/{FLAME}/edit", data={"name": "Hack", "description": "", "rarity_id": "", "category": "", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": ""})
 check("verwalter: POST auf gesperrtes item (403)", r.status_code == 403)
 r = cm.get("/admin/users")
 check("verwalter: kein zugriff auf nutzerverwaltung", r.status_code == 403)
 r = cm.get("/admin/items/new")
 check("verwalter: kein neues item", r.status_code == 403)
-r = cm.post("/admin/items/1/delete")
+r = cm.post(f"/admin/items/{FLAME}/delete")
 check("verwalter: kein löschen", r.status_code == 403)
 
 # 36. Admin gibt Item 1 frei -> Verwalter darf bearbeiten (inkl. versteckte Flags bleiben)
-r = ca.post("/admin/items/1/edit", data={
+r = ca.post(f"/admin/items/{FLAME}/edit", data={
     "name": "Flammenschwert", "description": "Eine Klinge aus lebendigem Feuer.",
     "rarity_id": "5", "category": "Waffe", "cost_gp": "500",
     "craft_days": "1", "craft_hours": "4", "attune_required": "on",
@@ -289,9 +307,9 @@ r = ca.post("/admin/items/1/edit", data={
     "material_0": "Mithril", "material_1": "Feuerherz eines Phoenix", "material_2": "",
 }, follow_redirects=True)
 check("admin gibt item frei", b"freigegeben" in r.data)
-r = cm.get("/admin/items/1/edit")
+r = cm.get(f"/admin/items/{FLAME}/edit")
 check("verwalter: freigegebenes item bearbeitbar", r.status_code == 200)
-r = cm.post("/admin/items/1/edit", data={
+r = cm.post(f"/admin/items/{FLAME}/edit", data={
     "name": "Flammenschwert+", "description": "Aktualisiert vom Verwalter.",
     "rarity_id": "5", "category": "Waffe", "cost_gp": "550",
     "craft_days": "1", "craft_hours": "4", "attune_required": "on",
@@ -300,7 +318,7 @@ r = cm.post("/admin/items/1/edit", data={
 }, follow_redirects=True)
 check("verwalter: bearbeiten ok", r.status_code == 200)
 with app.app_context():
-    row = query("SELECT name, hidden, invisible, released, dm_note FROM items WHERE id = 1")[0]
+    row = query("SELECT name, hidden, invisible, released, dm_note FROM items WHERE id = ?", (FLAME,))[0]
 check("verwalter: name geändert", row["name"] == "Flammenschwert+")
 check("verwalter: hidden/invisible/dm_note/released unverändert",
       row["hidden"] == 0 and row["invisible"] == 0 and row["released"] == 1
