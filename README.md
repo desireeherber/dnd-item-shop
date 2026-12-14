@@ -8,7 +8,9 @@ Merkliste setzen können.
 - **Shop** mit Freitextsuche (Name, Beschreibung, Materialien) und Filtern:
   Seltenheit, Materialien (ODER/UND umschaltbar, max. 3 pro Item), Kategorie,
   Kostenbereich, Einstimmung – plus Sortierung nach Name/Kosten/Seltenheit/Dauer
-- **Aufklappbare Beschreibung** pro Item – das **Bild** (Upload oder URL) wird erst
+- **Aufklappbare Beschreibung** pro Item – inkl. **Tabellen** via Pipe-Syntax
+  (`| Sp1 | Sp2 |` + Trennzeile `| --- | --- |`); Button „▦ Tabelle einfügen"
+  im Formular; wird sicher escaped und als HTML-Tabelle gerendert – das **Bild** (Upload oder URL) wird erst
   beim Aufklappen angezeigt, nicht in der Listenansicht; ohne Bild gibt es einen
   generierten **Platzhalter pro Kategorie** (z. B. 🗡️ Waffe, 🧪 Trank)
 - **Zusatz-Filter**: nur Merkliste, mit/ohne Bild, für den DM Sichtbarkeit (sichtbar/verdeckt/unsichtbar)

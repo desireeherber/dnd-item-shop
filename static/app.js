@@ -9,6 +9,18 @@ document.addEventListener("DOMContentLoaded", function () {
     sync();
   }
 
+  var insBtn = document.getElementById("insert-table");
+  var desc = document.getElementById("description");
+  if (insBtn && desc) {
+    insBtn.addEventListener("click", function () {
+      var tpl = "\n| Spalte 1 | Spalte 2 |\n| --- | --- |\n| Zelle | Zelle |\n";
+      var start = desc.selectionStart, end = desc.selectionEnd;
+      desc.value = desc.value.slice(0, start) + tpl + desc.value.slice(end);
+      desc.focus();
+      desc.selectionStart = desc.selectionEnd = start + tpl.length;
+    });
+  }
+
   var form = document.getElementById("filter-form");
   if (!form) return;
 

@@ -7,9 +7,10 @@
     <input type="text" name="name" required value="{{ item.name if item else '' }}">
   </label>
 
-  <label>Beschreibung
-    <textarea name="description" rows="5">{{ item.description if item else '' }}</textarea>
+  <label>Beschreibung (Pipe-Tabelle möglich: | Sp1 | Sp2 |)
+    <textarea name="description" rows="5" id="description">{{ item.description if item else '' }}</textarea>
   </label>
+  <button type="button" class="btn small" id="insert-table">▦ Tabelle einfügen</button>
 
   <div class="form-grid">
     <label>Seltenheit

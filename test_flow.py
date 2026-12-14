@@ -711,6 +711,27 @@ css = open("static/style.css").read()
 tag_css = css.split(".tag {")[1].split("}")[0]
 check("tags nicht umbrechbar (nowrap)", "nowrap" in tag_css)
 
+# 65. Tabellen in Beschreibungen (Pipe-Syntax -> HTML-Tabelle, escapen)
+tbl = "Effekt:| Schaden |\n| --- | --- |\n| Feuer | 2W6 |"
+r = ca.post("/admin/items/new", data={
+    "name": "TabellenItem", "description": tbl, "rarity_id": "1", "category_select": "Weapon",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/")
+body = r.data.decode()
+check("tabelle wird als html-table gerendert", '<table class="desc-table">' in body and "<th>Effekt:</th>" in body and "<td>2W6</td>" in body)
+check("kein rohes HTML injizierbar", "<script>" not in body)
+r = ca.post("/admin/items/new", data={
+    "name": "XSSItem", "description": "<script>alert(1)</script>", "rarity_id": "1",
+    "category_select": "Weapon", "forge_tier": "1", "cost_gp": "1", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/")
+check("script-tags werden escaped", "<script>alert(1)</script>" not in r.data.decode() and "&lt;script&gt;" in r.data.decode())
+r = ca.get("/admin/items/new")
+check("formular hat tabellen-button", 'id="insert-table"' in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

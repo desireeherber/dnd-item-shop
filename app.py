@@ -1,3 +1,4 @@
+import html as html_module
 import io
 import math
 import os
@@ -53,6 +54,35 @@ OFFICIAL_CATEGORIES = [
     "Shield", "Staff", "Wand", "Weapon", "Wondrous Item", "Heritage Item",
 ]
 HERITAGE_CATEGORY = "Heritage Item"
+
+
+@app.template_filter("desc_html")
+def desc_html(text):
+    """Escape description, then render pipe-table blocks as HTML tables."""
+    out = []
+    in_table = False
+    first_row = False
+    for line in (text or "").split("\n"):
+        s = line.strip()
+        if "|" in s and len([c for c in s.strip("|").split("|") if True]) >= 1 and s.count("|") >= 1 and (s.startswith("|") or s.count("|") >= 2 or s.endswith("|")):
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if all(set(c) <= set("-: ") and c for c in cells):
+                continue
+            if not in_table:
+                out.append('<table class="desc-table">')
+                in_table = True
+                first_row = True
+            tag = "th" if first_row else "td"
+            first_row = False
+            out.append("<tr>" + "".join(f"<{tag}>{html_module.escape(c)}</{tag}>" for c in cells) + "</tr>")
+        else:
+            if in_table:
+                out.append("</table>")
+                in_table = False
+            out.append(html_module.escape(line))
+    if in_table:
+        out.append("</table>")
+    return "\n".join(out)
 
 
 def get_db():

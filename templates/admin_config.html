@@ -74,7 +74,7 @@
       <tr>
         <td><details class="desc-strip">
           <summary class="strip" title="Beschreibung ausklappen">{{ item.name }}</summary>
-          <div class="desc-panel">{{ item.description or 'Keine Beschreibung hinterlegt.' }}</div>
+          <div class="desc-panel">{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</div>
         </details></td>
         <td class="{% if not item.rarity_name %}missing{% endif %}">{{ item.rarity_name or '–' }}</td>
         <td>🔨 T{{ item.forge_tier }}</td>
