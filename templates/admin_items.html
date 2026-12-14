@@ -12,6 +12,7 @@
     <option value="name" {% if item_sort == 'name' %}selected{% endif %}>Alphabetisch (A–Z)</option>
     <option value="rarity" {% if item_sort == 'rarity' %}selected{% endif %}>Nach Seltenheit</option>
     <option value="hidden" {% if item_sort == 'hidden' %}selected{% endif %}>Verdeckte zuerst</option>
+    <option value="checked" {% if item_sort == 'checked' %}selected{% endif %}>Geprüfte zuerst</option>
   </select>
   <select name="item_rarity">
     <option value="">Alle Seltenheiten</option>
@@ -43,7 +44,7 @@
           {% if item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
           {% if item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
-          {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>{% endif %}
+          {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>{% else %}<span class="tag missing-tag">✖ ungeprüft</span>{% endif %}
         </td>
         <td class="row-actions">
           {% if is_admin or item.released %}

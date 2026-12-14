@@ -689,6 +689,18 @@ check("staff sieht geprueft+ungeprueft explizit", "✔ geprüft" in body and "�
 r = c.get("/")
 check("spieler sehen keine geprueft/ungeprueft tags", "✔ geprüft" not in r.data.decode() and "✖ ungeprüft" not in r.data.decode())
 
+# 62. /admin: geprüft/ungeprüft angezeigt + Sortierung dafür
+r = ca.get("/admin")
+body = r.data.decode()
+check("admin-liste zeigt geprueft/ungeprueft", "✔ geprüft" in body and "✖ ungeprüft" in body)
+check("admin-liste hat sortieroption checked", 'value="checked"' in body)
+r = cm.get("/admin")
+check("verwalter sieht geprueft/ungeprueft in /admin", "✖ ungeprüft" in r.data.decode())
+r = ca.get("/admin?item_sort=checked")
+import re as _re4
+cells = _re4.findall(r'<td>([^<]*(?:✔|✖)[^<]*)</td>', r.data.decode())
+check("sortierung geprüfte zuerst", cells and "✔" in cells[0])
+
 print()
 if failures:
     print("FAILURES:", failures)

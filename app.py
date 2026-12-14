@@ -820,6 +820,7 @@ def admin_items():
         "name": "i.name COLLATE NOCASE ASC",
         "rarity": "r.sort_order ASC, i.name COLLATE NOCASE",
         "hidden": "i.hidden DESC, i.name COLLATE NOCASE",
+        "checked": "i.checked DESC, i.name COLLATE NOCASE",
     }
     sql_items += " ORDER BY " + sort_items.get(item_sort, sort_items["name"])
     items = query(sql_items, args_items)
@@ -990,6 +991,7 @@ def admin_config():
         "name": "i.name COLLATE NOCASE ASC",
         "rarity": "r.sort_order ASC, i.name COLLATE NOCASE",
         "hidden": "i.hidden DESC, i.name COLLATE NOCASE",
+        "checked": "i.checked DESC, i.name COLLATE NOCASE",
     }
     sql_items += " ORDER BY " + sort_items.get(item_sort, sort_items["name"])
     items = query(sql_items, args_items)
