@@ -466,7 +466,6 @@ check("tier 4 formular: unsichtbar-box vorhanden", b'name="invisible"' in r.data
 r = ca.get("/")
 check("kein forge-tier tag mehr in liste", "🔨 T" not in r.data.decode())
 check("kein freigegeben-tag in liste", "freigegeben</span>" not in r.data.decode())
-check("geprueft-tag in liste", "✔ geprüft" in r.data.decode())
 
 # 47. Kategorie-Dropdown mit offiziellen 5.5e-Kategorien + eigene
 r = ca.get("/admin/items/new")
@@ -684,6 +683,8 @@ r = ca.get("/?checked=no")
 check("filter nur ungepruefte", "Flammenschwert" not in r.data.decode() and "+1 Waffe" in r.data.decode())
 r = c.get("/?checked=yes")
 check("spieler: geprueft-param wird ignoriert", "Flammenschwert" in r.data.decode() and "+1 Waffe" in r.data.decode())
+r = ca.get("/")
+check("geprueft-tag in liste", "✔ geprüft" in r.data.decode())
 
 print()
 if failures:
