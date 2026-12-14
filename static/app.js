@@ -9,16 +9,38 @@ document.addEventListener("DOMContentLoaded", function () {
     sync();
   }
 
-  var insBtn = document.getElementById("insert-table");
   var desc = document.getElementById("description");
-  if (insBtn && desc) {
+  var insBtn = document.getElementById("insert-table");
+  var dlg = document.getElementById("table-dialog");
+  if (insBtn && desc && dlg) {
+    var lastPos = 0;
+    var track = function () { lastPos = desc.selectionStart; };
+    desc.addEventListener("click", track);
+    desc.addEventListener("keyup", track);
+    desc.addEventListener("select", track);
     insBtn.addEventListener("click", function () {
-      var tpl = "\n| Spalte 1 | Spalte 2 |\n| --- | --- |\n| Zelle | Zelle |\n";
-      var start = desc.selectionStart, end = desc.selectionEnd;
-      desc.value = desc.value.slice(0, start) + tpl + desc.value.slice(end);
-      desc.focus();
-      desc.selectionStart = desc.selectionEnd = start + tpl.length;
+      lastPos = desc.selectionStart;
+      if (dlg.showModal) { dlg.showModal(); }
     });
+    var okBtn = document.getElementById("tbl-ok");
+    if (okBtn) {
+      okBtn.addEventListener("click", function () {
+        var rows = Math.max(1, Math.min(50, parseInt(document.getElementById("tbl-rows").value, 10) || 3));
+        var cols = Math.max(1, Math.min(10, parseInt(document.getElementById("tbl-cols").value, 10) || 2));
+        var header = document.getElementById("tbl-header").checked;
+        var line = function (n) {
+          var cells = [];
+          for (var i = 0; i < cols; i++) { cells.push((header && n === 0 ? "Spalte " : "Zelle ") + (i + 1)); }
+          return "| " + cells.join(" | ") + " |";
+        };
+        var sep = "| " + Array.from({ length: cols }, function () { return "---"; }).join(" | ") + " |";
+        var tpl = "\n" + line(0) + "\n" + sep + "\n";
+        for (var r = 1; r < rows; r++) { tpl += line(r) + "\n"; }
+        desc.value = desc.value.slice(0, lastPos) + tpl + desc.value.slice(lastPos);
+        desc.focus();
+        desc.selectionStart = desc.selectionEnd = lastPos + tpl.length;
+      });
+    }
   }
 
   var linkBtn = document.getElementById("insert-link");
