@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Admin: Nutzer{% endblock %}
+{% block content %}
+<h1>Nutzerübersicht</h1>
+<p class="muted">Passwörter sind hier für den DM einsehbar (nur für eine vertraute, private Gruppe gedacht).</p>
+<table class="req-table">
+  <thead><tr><th>Nutzername</th><th>Passwort</th><th>Rolle</th><th>Registriert am</th></tr></thead>
+  <tbody>
+    {% for u in users %}
+      <tr>
+        <td>{{ u.username }}</td>
+        <td>{% if u.password_plain %}<code>{{ u.password_plain }}</code>{% else %}<span class="muted">keins gesetzt</span>{% endif %}</td>
+        <td>{% if u.is_admin %}DM/Admin{% else %}Spieler{% endif %}</td>
+        <td>{{ u.created_at }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">Keine Nutzer.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

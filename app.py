@@ -65,7 +65,8 @@ def init_db():
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL UNIQUE,
-            password_hash TEXT NOT NULL,
+            password_hash TEXT NOT NULL DEFAULT '',
+            password_plain TEXT NOT NULL DEFAULT '',
             is_admin INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
@@ -121,14 +122,18 @@ def init_db():
     cols = [r["name"] for r in db.execute("PRAGMA table_info(items)").fetchall()]
     if "image_file" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN image_file TEXT NOT NULL DEFAULT ''")
+    ucols = [r["name"] for r in db.execute("PRAGMA table_info(users)").fetchall()]
+    if "password_plain" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN password_plain TEXT NOT NULL DEFAULT ''")
     for i, name in enumerate(OFFICIAL_RARITIES, start=1):
         db.execute(
             "INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)",
             (name, i),
         )
+    admin_pw = os.environ.get("ADMIN_PASSWORD", "dm12345")
     db.execute(
-        "INSERT OR IGNORE INTO users (username, password_hash, is_admin) VALUES (?, ?, 1)",
-        ("dm", generate_password_hash(os.environ.get("ADMIN_PASSWORD", "dm12345"))),
+        "INSERT OR IGNORE INTO users (username, password_hash, password_plain, is_admin) VALUES (?, ?, ?, 1)",
+        ("dm", generate_password_hash(admin_pw), admin_pw),
     )
     db.commit()
 
@@ -434,16 +439,16 @@ def register():
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
-        if not username or not password:
-            flash("Name und Passwort erforderlich.", "error")
+        if not username:
+            flash("Bitte einen Namen angeben.", "error")
             return redirect(url_for("register"))
         if query_one("SELECT id FROM users WHERE username = ?", (username,)):
             flash("Name bereits vergeben.", "error")
             return redirect(url_for("register"))
         db = get_db()
         db.execute(
-            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-            (username, generate_password_hash(password)),
+            "INSERT INTO users (username, password_hash, password_plain) VALUES (?, ?, ?)",
+            (username, generate_password_hash(password) if password else "", password),
         )
         db.commit()
         flash("Account erstellt – bitte einloggen.", "success")
@@ -457,7 +462,10 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         row = query_one("SELECT * FROM users WHERE username = ?", (username,))
-        if row and check_password_hash(row["password_hash"], password):
+        ok = row is not None and (
+            not row["password_hash"] or check_password_hash(row["password_hash"], password)
+        )
+        if ok:
             session.clear()
             session["user_id"] = row["id"]
             nxt = request.args.get("next") or request.form.get("next") or ""
@@ -765,6 +773,15 @@ def admin_request_status(req_id):
     db.commit()
     flash("Status aktualisiert.", "success")
     return redirect(url_for("admin_requests"))
+
+
+@app.route("/admin/users")
+@admin_required
+def admin_users():
+    users = query("SELECT id, username, password_plain, is_admin, created_at FROM users ORDER BY username")
+    return render_template(
+        "admin_users.html", user=current_user(), users=[dict(u) for u in users],
+    )
 
 
 @app.route("/admin/rarities", methods=["GET", "POST"])

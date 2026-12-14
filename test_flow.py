@@ -227,6 +227,38 @@ check("admin filter verdeckt", "Auge des Lichs" in r.data.decode() and "Flammens
 r = ca.get("/?visibility=invisible")
 check("admin filter unsichtbar", "Trank der unsichtbaren Tranke" in r.data.decode() and "Flammenschwert" not in r.data.decode())
 
+# 31. Anonym: Shop durchsuchbar, Hinweis da, keine Merkliste/Anfrage-Buttons
+anon = app.test_client()
+r = anon.get("/")
+body = r.data.decode()
+check("anonym shop sichtbar", "Flammenschwert" in body)
+check("anonym hinweis auf registrierung", "anonym" in body.lower() and "Registrieren" in body)
+check("anonym keine aktions-buttons", "auf Merkliste" not in body and "Anfrage senden" not in body)
+check("anonym filter/suche nutzbar", anon.get("/?q=Mithril").status_code == 200)
+r = anon.get("/me", follow_redirects=True)
+check("anonym /me redirectet zu login", b"Login" in r.data)
+
+# 32. Registrierung ohne Passwort + Login nur mit Name
+c2 = app.test_client()
+r = c2.post("/register", data={"username": "gast", "password": ""}, follow_redirects=True)
+check("registrierung ohne passwort", r.status_code == 200 and b"Account erstellt" in r.data)
+r = c2.post("/login", data={"username": "gast", "password": ""})
+check("login ohne passwort funktioniert", r.status_code == 302)
+r = c2.post("/login", data={"username": "gast", "password": "irgendwas"})
+check("login ohne passwort auch mit text", r.status_code == 302)
+c2.get("/logout")
+r = c2.post("/login", data={"username": "aragorn", "password": "falsch"})
+check("falsches passwort bei gesetztem passwort abgelehnt", r.status_code == 200 and b"Login fehlgeschlagen" in r.data)
+
+# 33. Admin sieht Nutzer + Passwörter
+r = ca.get("/admin/users")
+body = r.data.decode()
+check("admin nutzerseite", r.status_code == 200)
+check("admin sieht nutzerliste", "aragorn" in body and "gast" in body)
+check("admin sieht passwort im klartext", "pw123" in body)
+check("admin sieht 'keins gesetzt'", "keins gesetzt" in body)
+check("admin sieht eigene rolle", "DM/Admin" in body)
+
 print()
 if failures:
     print("FAILURES:", failures)

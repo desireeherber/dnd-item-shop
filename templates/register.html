@@ -4,7 +4,8 @@
 <h1>Registrieren</h1>
 <form class="auth-form" method="post">
   <label>Spielername <input type="text" name="username" required autofocus></label>
-  <label>Passwort <input type="password" name="password" required></label>
+  <label>Passwort (optional – leer lassen für login nur mit Name)
+    <input type="password" name="password"></label>
   <button type="submit">Account erstellen</button>
 </form>
 <p>Schon registriert? <a href="{{ url_for('login') }}">Login</a></p>
