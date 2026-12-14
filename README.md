@@ -17,8 +17,12 @@ Merkliste setzen und beim DM anfragen können.
   sieht nur der DM
 - **Merkliste** und **Anfragen an den DM** (bearbeitbar/stornierbar durch den
   Spieler, Status offen/angenommen/abgelehnt durch den DM)
+- **Öffentlicher Shop**: Suchen, Filtern und Stöbern funktionieren **ohne Anmeldung**;
+  nur Merkliste und Anfragen brauchen einen Nutzernamen
+- **Registrierung nur mit Name** – Passwort optional (leer lassen = Login nur mit Name)
 - **Admin-Oberfläche**: Items anlegen/bearbeiten/löschen, eigene Rarity-Stufen
-  pflegen, Anfragen einsehen und beantworten
+  pflegen, Anfragen einsehen und beantworten, **Nutzerübersicht mit einsehbaren
+  Passwörtern** (nur für vertraute private Gruppen gedacht)
 - DM-Notiz pro Item (nur für den DM sichtbar)
 
 ## Tech-Stack
