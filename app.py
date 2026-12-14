@@ -1,19 +1,24 @@
 import os
 import secrets
 import sqlite3
+import uuid
 from functools import wraps
 
 from flask import (
-    Flask, abort, flash, g, redirect, render_template, request,
-    session, url_for,
+    Flask, Response, abort, flash, g, redirect, render_template, request,
+    send_from_directory, session, url_for,
 )
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
+UPLOAD_DIR = os.path.join(INSTANCE_DIR, "uploads")
 os.makedirs(INSTANCE_DIR, exist_ok=True)
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 DATABASE = os.path.join(INSTANCE_DIR, "shop.db")
+ALLOWED_IMAGE_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
 
 app = Flask(__name__)
 
@@ -89,6 +94,7 @@ def init_db():
             dm_note TEXT NOT NULL DEFAULT '',
             hidden INTEGER NOT NULL DEFAULT 0,
             invisible INTEGER NOT NULL DEFAULT 0,
+            image_file TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         CREATE TABLE IF NOT EXISTS item_materials (
@@ -112,6 +118,9 @@ def init_db():
         );
         """
     )
+    cols = [r["name"] for r in db.execute("PRAGMA table_info(items)").fetchall()]
+    if "image_file" not in cols:
+        db.execute("ALTER TABLE items ADD COLUMN image_file TEXT NOT NULL DEFAULT ''")
     for i, name in enumerate(OFFICIAL_RARITIES, start=1):
         db.execute(
             "INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)",
@@ -192,6 +201,67 @@ def duration_hours(item):
     return (item["craft_days"] or 0) * 24 + (item["craft_hours"] or 0)
 
 
+@app.route("/uploads/<path:filename>")
+def serve_upload(filename):
+    return send_from_directory(UPLOAD_DIR, filename)
+
+
+PLACEHOLDER_ICONS = {
+    "waffe": "🗡️", "rüstung": "🛡️", "tamer": "🐾", "trank": "🧪",
+    "ring": "💍", "amulett": "📿", "stab": "🪄", "zauberstab": "🪄",
+    "schriftrolle": "📜", "wunderliches objekt": "🏺", "kleinigkeit": "🎲",
+}
+
+
+def placeholder_svg(category):
+    key = (category or "unbekannt").strip().lower()
+    icon = PLACEHOLDER_ICONS.get(key, "✨")
+    hue = (sum(ord(c) for c in key) * 37) % 360
+    color = f"hsl({hue}, 45%, 32%)"
+    color2 = f"hsl({(hue + 40) % 360}, 55%, 22%)"
+    label = (category or "Unbekannt").strip()[:24] or "Unbekannt"
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="240" viewBox="0 0 400 240">'
+        f'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+        f'<stop offset="0" stop-color="{color}"/><stop offset="1" stop-color="{color2}"/></linearGradient></defs>'
+        f'<rect width="400" height="240" fill="url(#g)" rx="12"/>'
+        f'<text x="200" y="130" font-size="72" text-anchor="middle">{icon}</text>'
+        f'<text x="200" y="200" font-size="20" fill="#e8e2f5" font-family="sans-serif" '
+        f'text-anchor="middle">{label}</text></svg>'
+    )
+    return svg
+
+
+@app.route("/placeholder/<path:category>")
+def placeholder(category):
+    return Response(placeholder_svg(category), mimetype="image/svg+xml")
+
+
+def image_src_for(item):
+    if item["image_file"]:
+        return url_for("serve_upload", filename=item["image_file"])
+    if item["image_url"]:
+        return item["image_url"]
+    return url_for("placeholder", category=item["category"] or "unbekannt")
+
+
+def save_upload(file_storage):
+    filename = secure_filename(file_storage.filename or "")
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext not in ALLOWED_IMAGE_EXT:
+        raise ValueError("Nur Bilder erlaubt (png, jpg, jpeg, gif, webp).")
+    name = f"{uuid.uuid4().hex}.{ext}"
+    file_storage.save(os.path.join(UPLOAD_DIR, name))
+    return name
+
+
+def delete_upload(filename):
+    if filename:
+        path = os.path.join(UPLOAD_DIR, filename)
+        if os.path.exists(path):
+            os.remove(path)
+
+
 def all_rarities():
     return query("SELECT * FROM rarities ORDER BY sort_order, name")
 
@@ -235,6 +305,13 @@ def index():
     min_cost = request.args.get("min_cost", type=int)
     max_cost = request.args.get("max_cost", type=int)
     attune = request.args.get("attune", "any")
+    image = request.args.get("image", "any")
+    if image not in ("any", "with", "without"):
+        image = "any"
+    only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
+    visibility = request.args.get("visibility", "all")
+    if visibility not in ("all", "visible", "hidden", "invisible"):
+        visibility = "all"
     sort = request.args.get("sort", "name")
     order = request.args.get("order", "asc")
 
@@ -294,6 +371,19 @@ def index():
         sql += " AND i.attune_required = 1"
     elif attune == "no":
         sql += " AND i.attune_required = 0"
+    if image == "with":
+        sql += " AND (i.image_file != '' OR i.image_url != '')"
+    elif image == "without":
+        sql += " AND i.image_file = '' AND i.image_url = ''"
+    if only_wishlist:
+        sql += " AND EXISTS (SELECT 1 FROM wishlist w WHERE w.user_id = ? AND w.item_id = i.id)"
+        args.append(user["id"])
+    if is_admin and visibility == "hidden":
+        sql += " AND i.hidden = 1"
+    elif is_admin and visibility == "invisible":
+        sql += " AND i.invisible = 1"
+    elif is_admin and visibility == "visible":
+        sql += " AND i.hidden = 0 AND i.invisible = 0"
 
     sort_map = {
         "name": "i.name COLLATE NOCASE",
@@ -310,6 +400,7 @@ def index():
         d = dict(it)
         d["materials"] = item_materials(it["id"])
         d["duration_text"] = duration_text(it)
+        d["image_src"] = image_src_for(d)
         enriched.append(d)
 
     wishlisted = set()
@@ -332,6 +423,7 @@ def index():
             q=q, rarity=rarity_ids, category=categories, material=materials,
             mat_logic=mat_logic, min_cost=request.args.get("min_cost", ""),
             max_cost=request.args.get("max_cost", ""), attune=attune,
+            image=image, only_wishlist=only_wishlist, visibility=visibility,
             sort=sort, order=order,
         ),
     )
@@ -489,10 +581,20 @@ def my_page():
     )
 
 
-def parse_item_form(form):
+def parse_item_form(form, files, existing_image_file=""):
     name = form.get("name", "").strip()
     if not name:
         raise ValueError("Name ist ein Pflichtfeld.")
+    image_file = existing_image_file
+    upload = files.get("image_file")
+    if upload and upload.filename:
+        image_file = save_upload(upload)
+    if form.get("remove_image"):
+        if image_file and image_file != existing_image_file:
+            delete_upload(image_file)
+        elif existing_image_file:
+            delete_upload(existing_image_file)
+        image_file = ""
     rarity_id = form.get("rarity_id", type=int)
     cost = form.get("cost_gp", type=int)
     days = form.get("craft_days", type=int) or 0
@@ -521,6 +623,7 @@ def parse_item_form(form):
         "dm_note": form.get("dm_note", "").strip(),
         "hidden": 1 if form.get("hidden") else 0,
         "invisible": 1 if form.get("invisible") else 0,
+        "image_file": image_file,
         "material_names": material_names,
     }
 
@@ -530,26 +633,29 @@ def save_item(data, item_id=None):
     if item_id is None:
         cur = db.execute(
             "INSERT INTO items (name, description, rarity_id, category, cost_gp, craft_days, "
-            "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
-                data["dm_note"], data["hidden"], data["invisible"],
+                data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
             ),
         )
         item_id = cur.lastrowid
     else:
+        old = query_one("SELECT image_file FROM items WHERE id = ?", (item_id,))
+        if old and old["image_file"] and old["image_file"] != data["image_file"]:
+            delete_upload(old["image_file"])
         db.execute(
             "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, cost_gp = ?, "
             "craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
-            "dm_note = ?, hidden = ?, invisible = ? WHERE id = ?",
+            "dm_note = ?, hidden = ?, invisible = ?, image_file = ? WHERE id = ?",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
-                data["dm_note"], data["hidden"], data["invisible"], item_id,
+                data["dm_note"], data["hidden"], data["invisible"], data["image_file"], item_id,
             ),
         )
         db.execute("DELETE FROM item_materials WHERE item_id = ?", (item_id,))
@@ -582,7 +688,7 @@ def admin_items():
 def admin_item_new():
     if request.method == "POST":
         try:
-            data = parse_item_form(request.form)
+            data = parse_item_form(request.form, request.files)
         except ValueError as e:
             flash(str(e), "error")
             return redirect(url_for("admin_item_new"))
@@ -602,7 +708,7 @@ def admin_item_edit(item_id):
     item = get_item_or_404(item_id)
     if request.method == "POST":
         try:
-            data = parse_item_form(request.form)
+            data = parse_item_form(request.form, request.files, item["image_file"])
         except ValueError as e:
             flash(str(e), "error")
             return redirect(url_for("admin_item_edit", item_id=item_id))
@@ -611,6 +717,7 @@ def admin_item_edit(item_id):
         return redirect(url_for("admin_items"))
     d = dict(item)
     d["materials"] = item_materials(item_id)
+    d["image_src"] = image_src_for(d)
     return render_template(
         "admin_item_form.html", user=current_user(), item=d,
         rarities=all_rarities(), materials=all_materials(), categories=all_categories(),

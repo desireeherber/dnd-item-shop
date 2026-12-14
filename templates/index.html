@@ -24,7 +24,7 @@
     </label>
   </div>
 
-  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.attune != 'any' %}open{% endif %}>
+  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.attune != 'any' or filters.image != 'any' or filters.only_wishlist or filters.visibility != 'all' %}open{% endif %}>
     <summary>Erweiterte Filter</summary>
     <div class="filter-grid">
       <fieldset>
@@ -64,6 +64,27 @@
         <label class="check"><input type="radio" name="attune" value="yes" {% if filters.attune == 'yes' %}checked{% endif %}> nötig</label>
         <label class="check"><input type="radio" name="attune" value="no" {% if filters.attune == 'no' %}checked{% endif %}> nicht nötig</label>
       </fieldset>
+      <fieldset>
+        <legend>Bild</legend>
+        <label class="check"><input type="radio" name="image" value="any" {% if filters.image == 'any' %}checked{% endif %}> egal</label>
+        <label class="check"><input type="radio" name="image" value="with" {% if filters.image == 'with' %}checked{% endif %}> mit Bild</label>
+        <label class="check"><input type="radio" name="image" value="without" {% if filters.image == 'without' %}checked{% endif %}> ohne Bild</label>
+      </fieldset>
+      {% if user %}
+        <fieldset>
+          <legend>Merkliste</legend>
+          <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Merkliste</label>
+        </fieldset>
+      {% endif %}
+      {% if is_admin %}
+        <fieldset>
+          <legend>Sichtbarkeit (DM)</legend>
+          <label class="check"><input type="radio" name="visibility" value="all" {% if filters.visibility == 'all' %}checked{% endif %}> alle</label>
+          <label class="check"><input type="radio" name="visibility" value="visible" {% if filters.visibility == 'visible' %}checked{% endif %}> nur sichtbare</label>
+          <label class="check"><input type="radio" name="visibility" value="hidden" {% if filters.visibility == 'hidden' %}checked{% endif %}> nur verdeckte</label>
+          <label class="check"><input type="radio" name="visibility" value="invisible" {% if filters.visibility == 'invisible' %}checked{% endif %}> nur unsichtbare</label>
+        </fieldset>
+      {% endif %}
     </div>
   </details>
 
@@ -79,9 +100,6 @@
   {% for item in items %}
     {% set masked = item.hidden and not is_admin %}
     <article class="item-card {% if masked %}masked{% endif %}">
-      {% if item.image_url and not masked %}
-        <img class="item-img" src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">
-      {% endif %}
       <h2>{% if masked %}❓ Unbekanntes Item{% else %}{{ item.name }}{% endif %}</h2>
 
       <div class="tags">
@@ -106,6 +124,7 @@
       {% if not masked %}
         <details class="desc">
           <summary>Beschreibung</summary>
+          <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
           <p>{{ item.description or 'Keine Beschreibung hinterlegt.' }}</p>
         </details>
       {% endif %}

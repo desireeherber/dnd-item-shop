@@ -2,7 +2,7 @@
 {% block title %}{% if item %}Item bearbeiten{% else %}Neues Item{% endif %}{% endblock %}
 {% block content %}
 <h1>{% if item %}Item bearbeiten: {{ item.name }}{% else %}Neues Item{% endif %}</h1>
-<form class="item-form" method="post">
+<form class="item-form" method="post" enctype="multipart/form-data">
   <label>Name *
     <input type="text" name="name" required value="{{ item.name if item else '' }}">
   </label>
@@ -44,10 +44,19 @@
       <input type="text" name="craft_hours" inputmode="decimal" value="{{ item.craft_hours if item else 0 }}" placeholder="z. B. 2.5">
     </label>
 
-    <label>Bild-URL
+    <label>Bild-URL (Fallback, wenn kein Upload)
       <input type="url" name="image_url" value="{{ item.image_url if item else '' }}" placeholder="https://…">
     </label>
   </div>
+
+  <fieldset>
+    <legend>Bild hochladen</legend>
+    {% if item and item.image_src %}
+      <img class="item-img preview" src="{{ item.image_src }}" alt="Aktuelles Bild" style="max-width: 200px;">
+    {% endif %}
+    <input type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp">
+    <label class="check"><input type="checkbox" name="remove_image" value="1"> Bild entfernen (Platzhalter wird verwendet)</label>
+  </fieldset>
 
   <fieldset>
     <legend>Materialien (max. {{ MAX_MATERIALS }})</legend>

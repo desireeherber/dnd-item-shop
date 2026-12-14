@@ -1,4 +1,6 @@
+import io
 import os
+import re
 import sys
 
 os.environ["SECRET_KEY"] = "test-secret"
@@ -165,6 +167,65 @@ check("spieler hat keinen admin-zugriff (403)", r.status_code == 403)
 r = c.get("/logout", follow_redirects=True)
 r = c.get("/admin", follow_redirects=True)
 check("nach logout kein zugriff (redirect zu login)", r.status_code == 200 and b"Login" in r.data)
+
+# 23. Bild-Upload (PNG) via multipart
+png = (b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
+r = ca.post("/admin/items/new", data={
+    "name": "Schild der Weisen", "description": "Ein alter Schild.",
+    "rarity_id": "3", "category": "Rüstung", "cost_gp": "120",
+    "craft_days": "0", "craft_hours": "6",
+    "material_0": "Eichenholz", "material_1": "Stahl", "material_2": "",
+    "image_file": (io.BytesIO(png), "schild.png"),
+}, content_type="multipart/form-data", follow_redirects=True)
+check("item mit bild-upload anlegen", r.status_code == 200)
+
+# 24. Ungültige Dateiendung wird abgelehnt
+r = ca.post("/admin/items/new", data={
+    "name": "Bös", "description": "", "rarity_id": "1", "category": "",
+    "cost_gp": "1", "craft_days": "0", "craft_hours": "1",
+    "image_file": (io.BytesIO(b"MZ"), "evil.exe"),
+}, content_type="multipart/form-data", follow_redirects=True)
+check("nicht-bild upload abgelehnt", b"Nur Bilder erlaubt" in r.data)
+
+# 25. Platzhalter-SVG pro Kategorie
+r = c.get("/placeholder/Waffe")
+check("platzhalter svg", r.status_code == 200 and r.mimetype == "image/svg+xml" and b"Waffe" in r.data)
+r = c.get("/placeholder/Rüstung")
+check("platzhalter pro kategorie unterschiedlich", "🛡".encode() in r.data)
+
+# 26. Bild nur in aufgeklappter Beschreibung, nicht in Listenansicht
+r = c.get("/")
+body = r.data.decode()
+card_start = body.find("Schild der Weisen")
+details_pos = body.find('<details class="desc">', card_start)
+img_pos = body.find("item-img", card_start)
+check("bild innerhalb details", details_pos != -1 and img_pos > details_pos)
+first_img = body.find("<img", card_start)
+check("kein bild vor details in karte", first_img == -1 or first_img > details_pos)
+check("hochgeladenes bild referenziert", "/uploads/" in body[details_pos:details_pos + 500])
+check("platzhalter fuer item ohne bild", "/placeholder/" in body)
+
+# 27. Upload wird ausgeliefert
+m = re.search(r'/uploads/([a-f0-9]+\.png)', body)
+r = c.get(f"/uploads/{m.group(1)}")
+check("upload route liefert bild", r.status_code == 200 and r.data.startswith(b"\x89PNG"))
+
+# 28. Neue Filter: mit/ohne Bild
+r = c.get("/?image=with")
+check("filter mit bild", "Schild der Weisen" in r.data.decode() and "Flammenschwert" not in r.data.decode())
+r = c.get("/?image=without")
+check("filter ohne bild", "Flammenschwert" in r.data.decode() and "Schild der Weisen" not in r.data.decode())
+
+# 29. Filter nur Merkliste (item 1 = Flammenschwert ist auf der Merkliste)
+c.post("/login", data={"username": "aragorn", "password": "pw123"})
+r = c.get("/?only_wishlist=1")
+check("filter nur merkliste", "Flammenschwert" in r.data.decode() and "Schild der Weisen" not in r.data.decode())
+
+# 30. Admin-Sichtbarkeitsfilter
+r = ca.get("/?visibility=hidden")
+check("admin filter verdeckt", "Auge des Lichs" in r.data.decode() and "Flammenschwert" not in r.data.decode())
+r = ca.get("/?visibility=invisible")
+check("admin filter unsichtbar", "Trank der unsichtbaren Tranke" in r.data.decode() and "Flammenschwert" not in r.data.decode())
 
 print()
 if failures:

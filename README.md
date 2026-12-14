@@ -8,7 +8,10 @@ Merkliste setzen und beim DM anfragen können.
 - **Shop** mit Freitextsuche (Name, Beschreibung, Materialien) und Filtern:
   Rarity, Materialien (ODER/UND umschaltbar, max. 3 pro Item), Kategorie,
   Kostenbereich, Einstimmung – plus Sortierung nach Name/Kosten/Rarity/Dauer
-- **Aufklappbare Beschreibung** pro Item
+- **Aufklappbare Beschreibung** pro Item – das **Bild** (Upload oder URL) wird erst
+  beim Aufklappen angezeigt, nicht in der Listenansicht; ohne Bild gibt es einen
+  generierten **Platzhalter pro Kategorie** (z. B. 🗡️ Waffe, 🧪 Trank)
+- **Zusatz-Filter**: nur Merkliste, mit/ohne Bild, für den DM Sichtbarkeit (sichtbar/verdeckt/unsichtbar)
 - **Verdeckt / Unsichtbar**: verdeckte Items erscheinen Spielern als
   „Unbekanntes Item" (nur Materialliste + Kosten + Dauer), unsichtbare Items
   sieht nur der DM
