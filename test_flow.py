@@ -653,6 +653,12 @@ with app.app_context():
 check("sichtbare items released=1", all(r["released"] == 1 for r in rows if r["invisible"] == 0))
 check("unsichtbare items bleiben gesperrt", all(r["released"] == 0 for r in rows if r["invisible"] == 1))
 
+# 60. Verwalter sieht keine unsichtbaren Items in /admin
+r = cm.get("/admin")
+check("verwalter sieht unsichtbare items NICHT", "Trank der unsichtbaren Tranke" not in r.data.decode() and "Helm of Telepathy" not in r.data.decode())
+r = ca.get("/admin")
+check("admin sieht unsichtbare items weiterhin", "Trank der unsichtbaren Tranke" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)
