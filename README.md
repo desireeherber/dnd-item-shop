@@ -1,13 +1,13 @@
 # Mithralschmiede Katalog
 
 Web-App für eine D&D-Gruppe: Der DM pflegt magische Items (Materialien, Kosten,
-Rarity, Herstellungsdauer …), die Spieler durchsuchen, filtern und auf eine
+Seltenheit, Herstellungsdauer …), die Spieler durchsuchen, filtern und auf eine
 Merkliste setzen können.
 
 ## Funktionen
 - **Shop** mit Freitextsuche (Name, Beschreibung, Materialien) und Filtern:
-  Rarity, Materialien (ODER/UND umschaltbar, max. 3 pro Item), Kategorie,
-  Kostenbereich, Einstimmung – plus Sortierung nach Name/Kosten/Rarity/Dauer
+  Seltenheit, Materialien (ODER/UND umschaltbar, max. 3 pro Item), Kategorie,
+  Kostenbereich, Einstimmung – plus Sortierung nach Name/Kosten/Seltenheit/Dauer
 - **Aufklappbare Beschreibung** pro Item – das **Bild** (Upload oder URL) wird erst
   beim Aufklappen angezeigt, nicht in der Listenansicht; ohne Bild gibt es einen
   generierten **Platzhalter pro Kategorie** (z. B. 🗡️ Waffe, 🧪 Trank)
@@ -19,7 +19,7 @@ Merkliste setzen können.
 - **Öffentlicher Shop**: Suchen, Filtern und Stöbern funktionieren **ohne Anmeldung**;
   nur die Merkliste braucht einen Nutzernamen
 - **Registrierung nur mit Name** – Passwort optional (leer lassen = Login nur mit Name)
-- **Admin-Oberfläche**: Items anlegen/bearbeiten/löschen, eigene Rarity-Stufen
+- **Admin-Oberfläche**: Items anlegen/bearbeiten/löschen, eigene Seltenheit-Stufen
   pflegen, **Nutzerübersicht mit einsehbaren Passwörtern** (nur für vertraute
   private Gruppen gedacht)
 - **Datenbank persistiert bei Updates**: `instance/shop.db` liegt außerhalb von
@@ -27,7 +27,7 @@ Merkliste setzen können.
 - **Verwaltungs-Accounts**: Der DM legt Accounts an, die **freigegebene** Items
   bearbeiten dürfen (pro Item ein Freigabe-Toggle durch den DM; Sperren =
   nur DM). Alle Felder außer dem Namen sind optional – fehlende Angaben
-  (Rarity, Kosten, Materialien, Dauer) werden optisch markiert („unvollständig")
+  (Seltenheit, Kosten, Materialien, Dauer) werden optisch markiert („unvollständig")
 - DM-Notiz pro Item (nur für den DM sichtbar)
 
 ## Tech-Stack

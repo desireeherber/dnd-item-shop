@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Admin: Rarities{% endblock %}
 {% block content %}
-<h1>Rarity-Stufen verwalten</h1>
+<h1>Seltenheitsstufen verwalten</h1>
 <form class="inline-form" method="post" action="{{ url_for('admin_rarities') }}">
   <input type="hidden" name="action" value="add">
-  <input type="text" name="name" placeholder="Neue eigene Rarity" required>
+  <input type="text" name="name" placeholder="Neue eigene Seltenheit" required>
   <button type="submit" class="btn small">Hinzufügen</button>
 </form>
 <ul class="rarity-list">

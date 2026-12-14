@@ -17,7 +17,7 @@
           <a href="{{ url_for('admin_items') }}">{% if user['is_admin'] %}Admin{% else %}Verwaltung{% endif %}: Items</a>
         {% endif %}
         {% if user['is_admin'] %}
-          <a href="{{ url_for('admin_rarities') }}">Admin: Rarities</a>
+          <a href="{{ url_for('admin_rarities') }}">Admin: Seltenheiten</a>
           <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
           <a href="{{ url_for('admin_config') }}">Admin: Config</a>
           <a href="{{ url_for('admin_export_xlsx') }}">Admin: Export (Excel)</a>
