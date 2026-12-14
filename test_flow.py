@@ -336,7 +336,7 @@ check("name bleibt pflicht", b"Name ist ein Pflichtfeld" in r.data)
 r = c.get("/")
 body = r.data.decode()
 check("unvollstaendig markiert", "unvollständig" in body and "missing" in body)
-check("fehlende kosten markiert", "– fehlt" in body)
+check("fehlende kosten markiert", 'col-cost missing' in body)
 
 # 38. Config-Seite: nur Admin
 r = ca.get("/admin/config")

@@ -101,64 +101,59 @@
 
 <p class="muted">{{ items|length }} Item(s) gefunden.</p>
 
-<div class="item-grid">
+<div class="item-list">
+  <div class="item-row item-head">
+    <span class="col-name">Name</span>
+    <span class="col-cost">Kosten</span>
+    <span class="col-dur">Dauer</span>
+    <span class="col-mats">Materialien</span>
+    <span class="col-actions"></span>
+  </div>
   {% for item in items %}
     {% set masked = item.hidden and not is_admin %}
-    <article class="item-card {% if masked %}masked{% endif %}">
-      <h2>{% if masked %}❓ Unbekanntes Item{% else %}{{ item.name }}{% endif %}</h2>
-
-      {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.materials %}
-      <div class="tags">
-        {% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>
-        {% elif not masked %}<span class="tag missing-tag">keine Rarity</span>{% endif %}
-        {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
-        {% if item.attune_required and not masked %}<span class="tag attune">Einstimmung nötig</span>{% endif %}
-        {% if incomplete and not masked %}<span class="tag missing-tag">unvollständig</span>{% endif %}
-        {% if is_admin and item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}
-        {% if is_admin and item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
-        {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
+    <div class="item-row {% if masked %}masked{% endif %}">
+      <div class="row-main">
+        <span class="col-name">
+          {% if masked %}❓ Unbekanntes Item{% else %}{{ item.name }}{% endif %}
+          <span class="tags">
+            {% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>
+            {% elif not masked %}<span class="tag missing-tag">keine Rarity</span>{% endif %}
+            {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
+            {% if item.attune_required and not masked %}<span class="tag attune">Einstimmung</span>{% endif %}
+            {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.materials %}
+            {% if incomplete and not masked %}<span class="tag missing-tag">unvollständig</span>{% endif %}
+            {% if is_admin and item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}
+            {% if is_admin and item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
+            {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
+          </span>
+        </span>
+        <span class="col-cost {% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</span>
+        <span class="col-dur {% if item.duration_text == '–' %}missing{% endif %}">{{ item.duration_text }}</span>
+        <span class="col-mats {% if not item.materials %}missing{% endif %}">{% if item.materials %}{{ item.materials|join(', ') }}{% else %}–{% endif %}</span>
+        <span class="col-actions">
+          {% if user %}
+            <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}" class="inline-form">
+              <button type="submit" class="btn small {% if item.id in wishlisted %}active{% endif %}">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
+            </form>
+            <details class="request-box">
+              <summary class="btn small">An DM anfragen</summary>
+              <form method="post" action="{{ url_for('create_request', item_id=item.id) }}">
+                <textarea name="message" rows="2" placeholder="Nachricht an den DM (optional)"></textarea>
+                <button type="submit" class="btn small">Anfrage senden</button>
+              </form>
+            </details>
+          {% endif %}
+        </span>
       </div>
-
-      <ul class="props">
-        <li class="{% if item.cost_gp is none %}missing{% endif %}"><strong>Kosten:</strong> {% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}– fehlt{% endif %}</li>
-        <li class="{% if item.duration_text == '–' %}missing{% endif %}"><strong>Dauer:</strong> {{ item.duration_text }}</li>
-        <li class="{% if not item.materials %}missing{% endif %}"><strong>Materialien:</strong>
-          {% if item.materials %}{{ item.materials|join(', ') }}{% else %}– fehlen{% endif %}
-        </li>
-        {% if not masked %}
-          {% if item.weight %}<li><strong>Gewicht:</strong> {{ item.weight }}</li>{% endif %}
-        {% endif %}
-      </ul>
-
       {% if not masked %}
         <details class="desc">
           <summary>Beschreibung</summary>
           <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
           <p>{{ item.description or 'Keine Beschreibung hinterlegt.' }}</p>
+          {% if is_admin and item.dm_note %}<p class="dm-note">🜏 DM-Notiz: {{ item.dm_note }}</p>{% endif %}
         </details>
       {% endif %}
-
-      {% if is_admin and item.dm_note %}
-        <p class="dm-note">🜏 DM-Notiz: {{ item.dm_note }}</p>
-      {% endif %}
-
-      {% if user %}
-        <div class="card-actions">
-          <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}">
-            <button type="submit" class="btn small {% if item.id in wishlisted %}active{% endif %}">
-              {% if item.id in wishlisted %}★ auf Merkliste{% else %}☆ merken{% endif %}
-            </button>
-          </form>
-          <details class="request-box">
-            <summary>An DM anfragen</summary>
-            <form method="post" action="{{ url_for('create_request', item_id=item.id) }}">
-              <textarea name="message" rows="2" placeholder="Nachricht an den DM (optional)"></textarea>
-              <button type="submit" class="btn small">Anfrage senden</button>
-            </form>
-          </details>
-        </div>
-      {% endif %}
-    </article>
+    </div>
   {% else %}
     <p class="muted">Keine Items gefunden.</p>
   {% endfor %}

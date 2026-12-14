@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" viewBox="0 0 1100 760" font-family="Segoe UI, sans-serif">
-  <rect width="1100" height="760" fill="#14101c"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" font-family="Segoe UI, sans-serif">
+  <rect width="1100" height="560" fill="#14101c"/>
   <!-- Topbar -->
   <rect width="1100" height="52" fill="#1f1830"/>
   <rect y="50" width="1100" height="2" fill="#b98a2f"/>
@@ -10,73 +10,70 @@
   <text x="900" y="32" font-size="13" fill="#a99fc4">aragorn</text>
   <text x="980" y="32" font-size="13" fill="#e8e2f5">Logout</text>
 
-  <!-- Überschrift + Hinweis -->
   <text x="30" y="92" font-size="24" fill="#d4af5a" font-weight="bold">Magische Items</text>
 
   <!-- Filterleiste -->
-  <rect x="30" y="110" width="1040" height="70" rx="10" fill="#1f1830" stroke="#282040"/>
-  <rect x="45" y="125" width="260" height="30" rx="6" fill="#282040"/>
-  <text x="55" y="145" font-size="12" fill="#a99fc4">Name, Beschreibung, Material …</text>
-  <rect x="320" y="125" width="110" height="30" rx="6" fill="#282040"/>
-  <text x="330" y="145" font-size="12" fill="#e8e2f5">Sortieren: Name ▾</text>
-  <rect x="445" y="125" width="110" height="30" rx="6" fill="#282040"/>
-  <text x="455" y="145" font-size="12" fill="#e8e2f5">aufsteigend ▾</text>
-  <rect x="570" y="125" width="140" height="30" rx="6" fill="#282040"/>
-  <text x="580" y="145" font-size="12" fill="#d4af5a">▸ Erweiterte Filter</text>
-  <rect x="950" y="125" width="100" height="30" rx="6" fill="#b98a2f"/>
-  <text x="965" y="145" font-size="12" fill="#14101c" font-weight="bold">Anwenden</text>
+  <rect x="30" y="110" width="1040" height="56" rx="10" fill="#1f1830" stroke="#282040"/>
+  <rect x="45" y="122" width="260" height="30" rx="6" fill="#282040"/>
+  <text x="55" y="142" font-size="12" fill="#a99fc4">Name, Beschreibung, Material …</text>
+  <rect x="320" y="122" width="110" height="30" rx="6" fill="#282040"/>
+  <text x="330" y="142" font-size="12" fill="#e8e2f5">Sortieren: Name ▾</text>
+  <rect x="570" y="122" width="140" height="30" rx="6" fill="#282040"/>
+  <text x="580" y="142" font-size="12" fill="#d4af5a">▸ Erweiterte Filter</text>
+  <rect x="950" y="122" width="100" height="30" rx="6" fill="#b98a2f"/>
+  <text x="965" y="142" font-size="12" fill="#14101c" font-weight="bold">Anwenden</text>
 
-  <text x="30" y="205" font-size="12" fill="#a99fc4">4 Item(s) gefunden.</text>
+  <text x="30" y="195" font-size="12" fill="#a99fc4">4 Item(s) gefunden.</text>
 
-  <!-- Item-Karte 1 -->
-  <rect x="30" y="220" width="330" height="330" rx="10" fill="#1f1830" stroke="#282040"/>
-  <text x="45" y="250" font-size="17" fill="#d4af5a" font-weight="bold">+1 Waffe</text>
-  <rect x="45" y="262" width="110" height="20" rx="10" fill="#4a3a17"/>
-  <text x="55" y="277" font-size="11" fill="#d4af5a">Ungewöhnlich</text>
-  <rect x="163" y="262" width="60" height="20" rx="10" fill="#282040"/>
-  <text x="173" y="277" font-size="11" fill="#e8e2f5">Waffe</text>
-  <rect x="230" y="262" width="105" height="20" rx="10" fill="#4a3a17" stroke="#f0c27a" stroke-dasharray="3,2"/>
-  <text x="238" y="277" font-size="11" fill="#f0c27a">unvollständig</text>
-  <text x="45" y="310" font-size="12" fill="#a99fc4"><tspan fill="#e8e2f5" font-weight="bold">Kosten:</tspan> 300 GP</text>
-  <text x="45" y="332" font-size="12" fill="#e8e2f5"><tspan font-weight="bold">Dauer:</tspan> 6 h</text>
-  <text x="45" y="354" font-size="12" fill="#f0c27a"><tspan font-weight="bold">Materialien:</tspan> – fehlen</text>
-  <!-- aufgeklappte Beschreibung mit Platzhalter-Bild -->
-  <rect x="45" y="370" width="300" height="130" rx="8" fill="#282040"/>
-  <rect x="55" y="380" width="280" height="70" rx="6" fill="#3a2f5c"/>
-  <text x="195" y="422" font-size="30" text-anchor="middle">🗡️</text>
-  <text x="195" y="446" font-size="11" fill="#e8e2f5" text-anchor="middle">Waffe</text>
-  <text x="55" y="470" font-size="12" fill="#d4af5a" font-weight="bold">▼ Beschreibung</text>
-  <text x="55" y="488" font-size="11" fill="#e8e2f5">Eine magische Waffe mit +1 auf Angriffs- …</text>
-  <rect x="45" y="510" width="110" height="26" rx="6" fill="#b98a2f"/>
-  <text x="60" y="528" font-size="12" fill="#14101c" font-weight="bold">☆ merken</text>
-  <text x="170" y="528" font-size="12" fill="#d4af5a">An DM anfragen ▸</text>
-
-  <!-- Item-Karte 2 -->
-  <rect x="385" y="220" width="330" height="330" rx="10" fill="#1f1830" stroke="#282040"/>
-  <text x="400" y="250" font-size="17" fill="#d4af5a" font-weight="bold">Flammenschwert</text>
-  <rect x="400" y="262" width="80" height="20" rx="10" fill="#4a3a17"/>
-  <text x="410" y="277" font-size="11" fill="#d4af5a">Legendär</text>
-  <rect x="488" y="262" width="60" height="20" rx="10" fill="#282040"/>
-  <text x="498" y="277" font-size="11" fill="#e8e2f5">Waffe</text>
-  <rect x="556" y="262" width="110" height="20" rx="10" fill="#173a4a"/>
-  <text x="563" y="277" font-size="11" fill="#7ad4f0">Einstimmung nötig</text>
-  <text x="400" y="310" font-size="12" fill="#a99fc4"><tspan fill="#e8e2f5" font-weight="bold">Kosten:</tspan> 550 GP</text>
-  <text x="400" y="332" font-size="12" fill="#e8e2f5"><tspan font-weight="bold">Dauer:</tspan> 1 T 4 h</text>
-  <text x="400" y="354" font-size="12" fill="#e8e2f5"><tspan font-weight="bold">Materialien:</tspan> Mithril</text>
-  <rect x="400" y="370" width="300" height="130" rx="8" fill="#282040"/>
-  <text x="410" y="395" font-size="12" fill="#d4af5a" font-weight="bold">▸ Beschreibung</text>
-  <rect x="400" y="510" width="110" height="26" rx="6" fill="#d4af5a"/>
-  <text x="415" y="528" font-size="12" fill="#14101c" font-weight="bold">★ auf Merkliste</text>
-  <text x="525" y="528" font-size="12" fill="#d4af5a">An DM anfragen ▸</text>
-
-  <!-- Item-Karte 3: verdeckt -->
-  <rect x="740" y="220" width="330" height="330" rx="10" fill="#1f1830" stroke="#b98a2f" stroke-dasharray="6,4"/>
-  <text x="755" y="250" font-size="17" fill="#d4af5a" font-weight="bold">❓ Unbekanntes Item</text>
-  <text x="755" y="310" font-size="12" fill="#e8e2f5"><tspan font-weight="bold">Kosten:</tspan> 9999 GP</text>
-  <text x="755" y="332" font-size="12" fill="#e8e2f5"><tspan font-weight="bold">Dauer:</tspan> 3 T</text>
-  <text x="755" y="354" font-size="12" fill="#e8e2f5"><tspan font-weight="bold">Materialien:</tspan> Obsidianscherben, …</text>
-  <rect x="755" y="370" width="300" height="60" rx="8" fill="#282040"/>
-  <text x="765" y="395" font-size="12" fill="#d4af5a" font-weight="bold">▸ Beschreibung</text>
-  <rect x="755" y="510" width="110" height="26" rx="6" fill="#b98a2f"/>
-  <text x="770" y="528" font-size="12" fill="#14101c" font-weight="bold">☆ merken</text>
+  <!-- Listenansicht -->
+  <rect x="30" y="210" width="1040" height="300" rx="10" fill="#1f1830" stroke="#282040"/>
+  <!-- Kopfzeile -->
+  <text x="45" y="235" font-size="11" fill="#a99fc4">NAME</text>
+  <text x="560" y="235" font-size="11" fill="#a99fc4">KOSTEN</text>
+  <text x="650" y="235" font-size="11" fill="#a99fc4">DAUER</text>
+  <text x="740" y="235" font-size="11" fill="#a99fc4">MATERIALIEN</text>
+  <!-- Zeile 1: +1 Waffe -->
+  <line x1="30" y1="245" x2="1070" y2="245" stroke="#282040"/>
+  <text x="45" y="272" font-size="14" fill="#e8e2f5" font-weight="bold">+1 Waffe</text>
+  <rect x="130" y="258" width="100" height="18" rx="9" fill="#4a3a17"/>
+  <text x="140" y="271" font-size="10" fill="#d4af5a">Ungewöhnlich</text>
+  <rect x="238" y="258" width="55" height="18" rx="9" fill="#282040"/>
+  <text x="246" y="271" font-size="10" fill="#e8e2f5">Waffe</text>
+  <rect x="300" y="258" width="100" height="18" rx="9" fill="#4a3a17" stroke="#f0c27a" stroke-dasharray="3,2"/>
+  <text x="308" y="271" font-size="10" fill="#f0c27a">unvollständig</text>
+  <text x="560" y="272" font-size="12" fill="#e8e2f5">300 GP</text>
+  <text x="650" y="272" font-size="12" fill="#e8e2f5">6 h</text>
+  <text x="740" y="272" font-size="12" fill="#f0c27a" font-style="italic">–</text>
+  <rect x="1000" y="256" width="26" height="24" rx="6" fill="#b98a2f"/>
+  <text x="1007" y="273" font-size="13" fill="#14101c">☆</text>
+  <text x="1034" y="273" font-size="11" fill="#d4af5a">An DM anfragen</text>
+  <!-- Zeile 2: Flammenschwert (aufgeklappt) -->
+  <line x1="30" y1="292" x2="1070" y2="292" stroke="#282040"/>
+  <text x="45" y="319" font-size="14" fill="#e8e2f5" font-weight="bold">Flammenschwert</text>
+  <rect x="175" y="305" width="70" height="18" rx="9" fill="#4a3a17"/>
+  <text x="183" y="318" font-size="10" fill="#d4af5a">Legendär</text>
+  <rect x="252" y="305" width="55" height="18" rx="9" fill="#282040"/>
+  <text x="260" y="318" font-size="10" fill="#e8e2f5">Waffe</text>
+  <rect x="315" y="305" width="105" height="18" rx="9" fill="#173a4a"/>
+  <text x="322" y="318" font-size="10" fill="#7ad4f0">Einstimmung</text>
+  <text x="560" y="319" font-size="12" fill="#e8e2f5">550 GP</text>
+  <text x="650" y="319" font-size="12" fill="#e8e2f5">1 T 4 h</text>
+  <text x="740" y="319" font-size="12" fill="#e8e2f5">Mithril</text>
+  <rect x="1000" y="303" width="26" height="24" rx="6" fill="#d4af5a"/>
+  <text x="1006" y="320" font-size="13" fill="#14101c">★</text>
+  <!-- aufgeklappte Beschreibung -->
+  <line x1="30" y1="338" x2="1070" y2="338" stroke="#282040"/>
+  <text x="45" y="358" font-size="12" fill="#d4af5a" font-weight="bold">▼ Beschreibung</text>
+  <rect x="45" y="368" width="150" height="90" rx="6" fill="#3a2f5c"/>
+  <text x="120" y="415" font-size="28" text-anchor="middle">🗡️</text>
+  <text x="210" y="385" font-size="11" fill="#e8e2f5">Eine Klinge aus lebendigem Feuer. +1 auf Angriff …</text>
+  <!-- Zeile 3: verdeckt -->
+  <line x1="30" y1="470" x2="1070" y2="470" stroke="#282040"/>
+  <rect x="30" y="478" width="4" height="34" fill="#b98a2f"/>
+  <text x="45" y="499" font-size="14" fill="#e8e2f5" font-weight="bold">❓ Unbekanntes Item</text>
+  <text x="560" y="499" font-size="12" fill="#e8e2f5">9999 GP</text>
+  <text x="650" y="499" font-size="12" fill="#e8e2f5">3 T</text>
+  <text x="740" y="499" font-size="12" fill="#e8e2f5">Obsidian, Träne einer Göttin, …</text>
+  <rect x="1000" y="484" width="26" height="24" rx="6" fill="#b98a2f"/>
+  <text x="1007" y="501" font-size="13" fill="#14101c">☆</text>
 </svg>
