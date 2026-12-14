@@ -45,6 +45,10 @@ OFFICIAL_RARITIES = [
 ]
 
 MAX_MATERIALS = 3
+OFFICIAL_CATEGORIES = [
+    "Ammunition", "Armor", "Potion", "Ring", "Rod", "Scroll",
+    "Shield", "Staff", "Wand", "Weapon", "Wondrous Item",
+]
 
 
 def get_db():
@@ -609,11 +613,19 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
     if forge_tier not in (1, 2, 3, 4):
         forge_tier = 1
     invisible_allowed = forge_tier >= invisible_min_tier()
+    cat_select = form.get("category_select", "").strip()
+    cat_custom = form.get("category_custom", "").strip()
+    if cat_select == "__custom__":
+        category = cat_custom
+    elif cat_select:
+        category = cat_select
+    else:
+        category = cat_custom or form.get("category", "").strip()
     return {
         "name": name,
         "description": form.get("description", "").strip(),
         "rarity_id": rarity_id,
-        "category": form.get("category", "").strip(),
+        "category": category,
         "forge_tier": forge_tier,
         "invisible_allowed": invisible_allowed,
         "cost_gp": cost,
@@ -711,7 +723,8 @@ def admin_item_new():
         return redirect(url_for("admin_items"))
     return render_template(
         "admin_item_form.html", user=current_user(), item=None, is_admin=True,
-        rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
+        rarities=all_rarities(), materials=all_materials(),
+        categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS, invisible_min_tier=invisible_min_tier(),
         new_item_invisible_allowed=1 >= invisible_min_tier(),
     )
@@ -746,7 +759,8 @@ def admin_item_edit(item_id):
     return render_template(
         "admin_item_form.html", user=user, item=d, is_admin=is_admin,
         invisible_min_tier=invisible_min_tier(),
-        rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
+        rarities=all_rarities(), materials=all_materials(),
+        categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS,
     )
 
@@ -827,10 +841,22 @@ def admin_config():
         return redirect(url_for("admin_config"))
     gold = get_factor("gold_factor")
     tf = get_factor("time_factor")
+    items = query(
+        "SELECT i.*, r.name AS rarity_name FROM items i "
+        "LEFT JOIN rarities r ON r.id = i.rarity_id ORDER BY i.name COLLATE NOCASE"
+    )
+    enriched = []
+    for it in items:
+        d = dict(it)
+        d["materials"] = item_materials(it["id"])
+        d["duration_text"] = duration_text(it)
+        enriched.append(d)
     return render_template(
         "admin_config.html", user=current_user(),
         gold_num=gold[0], gold_den=gold[1], time_num=tf[0], time_den=tf[1],
         invisible_min_tier=invisible_min_tier(),
+        rarities=all_rarities(), items=enriched,
+        categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
     )
 
 

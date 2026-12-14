@@ -42,4 +42,69 @@
     <a class="btn-link" href="{{ url_for('admin_config') }}">Zurücksetzen</a>
   </div>
 </form>
+
+<hr>
+<h2 id="items">Items verwalten</h2>
+<p><a class="btn" href="{{ url_for('admin_item_new') }}">+ Create Item</a></p>
+<table class="req-table">
+  <thead>
+    <tr><th>Name</th><th>Seltenheit</th><th>Forge-Tier</th><th>Kategorie</th><th>Kosten</th><th>Dauer</th><th>Materialien</th><th>Flags</th><th>Aktionen</th></tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+      <tr>
+        <td>{{ item.name }}</td>
+        <td class="{% if not item.rarity_name %}missing{% endif %}">{{ item.rarity_name or '–' }}</td>
+        <td>🔨 T{{ item.forge_tier }}</td>
+        <td>{{ item.category or '–' }}</td>
+        <td class="{% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</td>
+        <td>{{ item.duration_text }}</td>
+        <td>{{ item.materials|join(', ') if item.materials else '–' }}</td>
+        <td>
+          {% if item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}
+          {% if item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
+          {% if item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
+          {% if item.attune_required %}<span class="tag attune">Einstimmung</span>{% endif %}
+        </td>
+        <td class="row-actions">
+          <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}">Bearbeiten</a>
+          <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}" onsubmit="return confirm('Item wirklich löschen?');">
+            <button type="submit" class="btn small danger">Löschen</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="muted">Noch keine Items.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<hr>
+<h2 id="rarities">Seltenheitsstufen verwalten</h2>
+<form class="inline-form" method="post" action="{{ url_for('admin_rarities') }}">
+  <input type="hidden" name="action" value="add">
+  <input type="text" name="name" placeholder="Neue eigene Seltenheit" required>
+  <button type="submit" class="btn small">Hinzufügen</button>
+</form>
+<ul class="rarity-list">
+  {% for r in rarities %}
+    <li>
+      {{ r.name }}
+      {% if r.custom %}
+        <form method="post" action="{{ url_for('admin_rarities') }}" class="inline-form">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="rarity_id" value="{{ r['id'] }}">
+          <button type="submit" class="btn small danger">Löschen</button>
+        </form>
+      {% else %}
+        <span class="muted">(offiziell)</span>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>
+
+<hr>
+<h2 id="categories">Kategorien</h2>
+<p class="muted">Offizielle D&amp;D 5.5e-Kategorien (Dropdown beim Item): {{ categories|join(', ') }}.
+  Eigene Kategorien entstehen über „Eigene Kategorie…" im Item-Formular: {{ custom_categories|join(', ') if custom_categories else 'noch keine' }}.</p>
 {% endblock %}

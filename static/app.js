@@ -1,4 +1,14 @@
 document.addEventListener("DOMContentLoaded", function () {
+  var catSelect = document.getElementById("category_select");
+  var catCustom = document.getElementById("category_custom");
+  if (catSelect && catCustom) {
+    var sync = function () {
+      catCustom.style.display = catSelect.value === "__custom__" ? "block" : "none";
+    };
+    catSelect.addEventListener("change", sync);
+    sync();
+  }
+
   var form = document.getElementById("filter-form");
   if (!form) return;
 

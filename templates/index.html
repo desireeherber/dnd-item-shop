@@ -82,8 +82,8 @@
         </fieldset>
       {% endif %}
       {% if is_admin %}
-        <fieldset>
-          <legend>Sichtbarkeit (DM)</legend>
+      <fieldset class="admin-only">
+          <legend>🔒 Sichtbarkeit (nur DM)</legend>
           <label class="check"><input type="radio" name="visibility" value="all" {% if filters.visibility == 'all' %}checked{% endif %}> alle</label>
           <label class="check"><input type="radio" name="visibility" value="visible" {% if filters.visibility == 'visible' %}checked{% endif %}> nur sichtbare</label>
           <label class="check"><input type="radio" name="visibility" value="hidden" {% if filters.visibility == 'hidden' %}checked{% endif %}> nur verdeckte</label>

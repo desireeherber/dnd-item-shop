@@ -21,11 +21,21 @@
       </select>
     </label>
 
-    <label>Kategorie
-      <input type="text" name="category" list="category-list" value="{{ item.category if item else '' }}">
-      <datalist id="category-list">
-        {% for c in categories %}<option value="{{ c }}">{% endfor %}
-      </datalist>
+    <label>Kategorie (offiziell D&amp;D 5.5e oder eigene)
+      <select name="category_select" id="category_select">
+        <option value="">– keine –</option>
+        {% for c in categories %}
+          <option value="{{ c }}" {% if item and item.category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+        {% if item and item.category and item.category not in categories %}
+          <option value="{{ item.category }}" selected>{{ item.category }} (eigene)</option>
+        {% endif %}
+        <option value="__custom__" {% if item and item.category and item.category not in categories %}selected{% endif %}>Eigene Kategorie…</option>
+      </select>
+      <input type="text" name="category_custom" id="category_custom"
+             value="{{ item.category if item and item.category not in categories else '' }}"
+             placeholder="Eigene Kategorie eingeben"
+             style="display: none; margin-top: 0.3rem;">
     </label>
 
     <label>Forge-Tier

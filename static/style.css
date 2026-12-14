@@ -60,6 +60,12 @@ legend { color: var(--accent-2); padding: 0 0.4rem; }
 .check { display: block; font-size: 0.9rem; margin: 0.2rem 0; }
 .mat-logic { border-bottom: 1px dashed var(--panel-2); margin-bottom: 0.4rem; padding-bottom: 0.3rem; }
 .filter-advanced summary { cursor: pointer; color: var(--accent-2); }
+
+fieldset.admin-only {
+  border: 2px solid var(--accent);
+  background: #f7f1e6;
+}
+fieldset.admin-only legend { font-weight: 700; }
 .filter-actions { margin-top: 0.8rem; display: flex; gap: 1rem; align-items: center; }
 
 input, select, textarea {

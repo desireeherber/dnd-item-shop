@@ -443,6 +443,46 @@ check("tier 4 formular: unsichtbar-box vorhanden", b'name="invisible"' in r.data
 r = ca.get("/")
 check("forge-tier tag in liste (admin sieht auch unsichtbare)", "🔨 T1" in r.data.decode() and "🔨 T4" in r.data.decode())
 
+# 47. Kategorie-Dropdown mit offiziellen 5.5e-Kategorien + eigene
+r = ca.get("/admin/items/new")
+body = r.data.decode()
+check("dropdown enthaelt offizielle kategorien", all(k in body for k in ["Weapon", "Armor", "Potion", "Wondrous Item"]))
+check("dropdown hat eigene-kategorie-option", "__custom__" in body and "Eigene Kategorie" in body)
+r = ca.post("/admin/items/new", data={
+    "name": "KatTest", "description": "", "rarity_id": "1", "category_select": "__custom__",
+    "category_custom": "arkaner Fokus", "forge_tier": "2",
+    "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    row = query("SELECT category, forge_tier FROM items WHERE name = 'KatTest'")[0]
+check("eigene kategorie gespeichert", row["category"] == "arkaner Fokus")
+r = ca.post("/admin/items/new", data={
+    "name": "KatTest2", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "3",
+    "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    row = query("SELECT category FROM items WHERE name = 'KatTest2'")[0]
+check("offizielle kategorie gespeichert", row["category"] == "Weapon")
+
+# 48. Ein Admin-Config-Menue mit Items + Seltenheiten + Config; Nav 'Create Item'
+r = ca.get("/admin/config")
+body = r.data.decode()
+check("config enthaelt item-tabelle", "Items verwalten" in body and "Flammenschwert" in body)
+check("config enthaelt seltenheiten", "Seltenheitsstufen verwalten" in body)
+check("config enthaelt faktoren + tier-schwelle", "Goldkosten-Faktor" in body and "invisible_min_tier" in body)
+r = ca.get("/")
+body = r.data.decode()
+check("nav zeigt Create Item", "Create Item" in body)
+check("nav zeigt Admin: Config", "Admin: Config" in body)
+check("nav hat kein Admin: Items mehr", "Admin: Items" not in body)
+
+# 49. Admin-only Filter optisch abgesetzt
+check("admin-only filter abgesetzt", 'class="admin-only"' in body and "nur DM" in body)
+r = c.get("/")
+check("spieler sieht keine admin-only filter", "admin-only" not in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)
