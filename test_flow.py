@@ -706,6 +706,11 @@ body = r.data.decode()
 check("admin-liste name als summary", '<summary class="strip" title="Beschreibung ausklappen">Flammenschwert' in body)
 check("beschreibung im aufklapp-panel", "Aktualisiert vom Verwalter" in body and 'class="desc-panel"' in body)
 
+# 64. Tag-Umbruch: Symbol+Wort bleiben zusammen (nowrap)
+css = open("static/style.css").read()
+tag_css = css.split(".tag {")[1].split("}")[0]
+check("tags nicht umbrechbar (nowrap)", "nowrap" in tag_css)
+
 print()
 if failures:
     print("FAILURES:", failures)
