@@ -23,6 +23,10 @@ Merkliste setzen und beim DM anfragen können.
 - **Admin-Oberfläche**: Items anlegen/bearbeiten/löschen, eigene Rarity-Stufen
   pflegen, Anfragen einsehen und beantworten, **Nutzerübersicht mit einsehbaren
   Passwörtern** (nur für vertraute private Gruppen gedacht)
+- **Verwaltungs-Accounts**: Der DM legt Accounts an, die **freigegebene** Items
+  bearbeiten dürfen (pro Item ein Freigabe-Toggle durch den DM; Sperren =
+  nur DM). Alle Felder außer dem Namen sind optional – fehlende Angaben
+  (Rarity, Kosten, Materialien, Dauer) werden optisch markiert („unvollständig")
 - DM-Notiz pro Item (nur für den DM sichtbar)
 
 ## Tech-Stack

@@ -70,14 +70,19 @@
     {% endfor %}
   </fieldset>
 
-  <label>DM-Notiz (nur für dich sichtbar)
-    <textarea name="dm_note" rows="3">{{ item.dm_note if item else '' }}</textarea>
-  </label>
+  {% if is_admin %}
+    <label>DM-Notiz (nur für dich sichtbar)
+      <textarea name="dm_note" rows="3">{{ item.dm_note if item else '' }}</textarea>
+    </label>
+  {% endif %}
 
   <div class="checkbox-row">
     <label class="check"><input type="checkbox" name="attune_required" {% if item and item.attune_required %}checked{% endif %}> Einstimmung nötig</label>
-    <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>
-    <label class="check"><input type="checkbox" name="invisible" {% if item and item.invisible %}checked{% endif %}> Unsichtbar (nur DM sieht das Item)</label>
+    {% if is_admin %}
+      <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>
+      <label class="check"><input type="checkbox" name="invisible" {% if item and item.invisible %}checked{% endif %}> Unsichtbar (nur DM sieht das Item)</label>
+      <label class="check"><input type="checkbox" name="released" {% if item and item.released %}checked{% endif %}> Für Verwaltungs-Accounts zur Bearbeitung freigegeben</label>
+    {% endif %}
   </div>
 
   <div class="filter-actions">

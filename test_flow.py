@@ -6,7 +6,7 @@ import sys
 os.environ["SECRET_KEY"] = "test-secret"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from app import app  # noqa: E402
+from app import app, query  # noqa: E402
 
 app.config["TESTING"] = True
 c = app.test_client()
@@ -258,6 +258,67 @@ check("admin sieht nutzerliste", "aragorn" in body and "gast" in body)
 check("admin sieht passwort im klartext", "pw123" in body)
 check("admin sieht 'keins gesetzt'", "keins gesetzt" in body)
 check("admin sieht eigene rolle", "DM/Admin" in body)
+
+# 34. Admin legt Verwaltungs-Account an (ohne Passwort)
+r = ca.post("/admin/users", data={"username": "verteiler", "password": ""}, follow_redirects=True)
+check("verwaltungs-account anlegen", b"Verwaltungs-Account &#39;verteiler&#39; angelegt" in r.data or b"verteiler" in r.data)
+cm = app.test_client()
+r = cm.post("/login", data={"username": "verteiler", "password": ""})
+check("verwaltungs-login ohne passwort", r.status_code == 302)
+
+# 35. Verwaltungs-Account: /admin sichtbar, gesperrtes Item nicht bearbeitbar
+r = cm.get("/admin")
+check("verwalter sieht item-liste", r.status_code == 200)
+r = cm.get("/admin/items/1/edit")
+check("verwalter: gesperrtes item nicht bearbeitbar (403)", r.status_code == 403)
+r = cm.post("/admin/items/1/edit", data={"name": "Hack", "description": "", "rarity_id": "", "category": "", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": ""})
+check("verwalter: POST auf gesperrtes item (403)", r.status_code == 403)
+r = cm.get("/admin/users")
+check("verwalter: kein zugriff auf nutzerverwaltung", r.status_code == 403)
+r = cm.get("/admin/items/new")
+check("verwalter: kein neues item", r.status_code == 403)
+r = cm.post("/admin/items/1/delete")
+check("verwalter: kein löschen", r.status_code == 403)
+
+# 36. Admin gibt Item 1 frei -> Verwalter darf bearbeiten (inkl. versteckte Flags bleiben)
+r = ca.post("/admin/items/1/edit", data={
+    "name": "Flammenschwert", "description": "Eine Klinge aus lebendigem Feuer.",
+    "rarity_id": "5", "category": "Waffe", "cost_gp": "500",
+    "craft_days": "1", "craft_hours": "4", "attune_required": "on",
+    "dm_note": "Quest-Item für Kapitel 3", "released": "on",
+    "material_0": "Mithril", "material_1": "Feuerherz eines Phoenix", "material_2": "",
+}, follow_redirects=True)
+check("admin gibt item frei", b"freigegeben" in r.data)
+r = cm.get("/admin/items/1/edit")
+check("verwalter: freigegebenes item bearbeitbar", r.status_code == 200)
+r = cm.post("/admin/items/1/edit", data={
+    "name": "Flammenschwert+", "description": "Aktualisiert vom Verwalter.",
+    "rarity_id": "5", "category": "Waffe", "cost_gp": "550",
+    "craft_days": "1", "craft_hours": "4", "attune_required": "on",
+    "material_0": "Mithril", "material_1": "", "material_2": "",
+    "hidden": "on", "invisible": "on", "released": "",  # manipulative POST-Felder
+}, follow_redirects=True)
+check("verwalter: bearbeiten ok", r.status_code == 200)
+with app.app_context():
+    row = query("SELECT name, hidden, invisible, released, dm_note FROM items WHERE id = 1")[0]
+check("verwalter: name geändert", row["name"] == "Flammenschwert+")
+check("verwalter: hidden/invisible/dm_note/released unverändert",
+      row["hidden"] == 0 and row["invisible"] == 0 and row["released"] == 1
+      and row["dm_note"] == "Quest-Item für Kapitel 3")
+
+# 37. Alle Felder außer Name optional + optische Markierung
+r = ca.post("/admin/items/new", data={
+    "name": "Nackter Dolch", "description": "", "rarity_id": "", "category": "",
+    "cost_gp": "", "craft_days": "", "craft_hours": "",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+check("item nur mit name anlegbar", r.status_code == 200 and b"Nackter Dolch" in r.data)
+r = ca.post("/admin/items/new", data={"name": "", "description": "x"}, follow_redirects=True)
+check("name bleibt pflicht", b"Name ist ein Pflichtfeld" in r.data)
+r = c.get("/")
+body = r.data.decode()
+check("unvollstaendig markiert", "unvollständig" in body and "missing" in body)
+check("fehlende kosten markiert", "– fehlt" in body)
 
 print()
 if failures:

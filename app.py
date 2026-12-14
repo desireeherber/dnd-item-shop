@@ -68,6 +68,7 @@ def init_db():
             password_hash TEXT NOT NULL DEFAULT '',
             password_plain TEXT NOT NULL DEFAULT '',
             is_admin INTEGER NOT NULL DEFAULT 0,
+            is_manager INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         CREATE TABLE IF NOT EXISTS rarities (
@@ -96,6 +97,7 @@ def init_db():
             hidden INTEGER NOT NULL DEFAULT 0,
             invisible INTEGER NOT NULL DEFAULT 0,
             image_file TEXT NOT NULL DEFAULT '',
+            released INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         CREATE TABLE IF NOT EXISTS item_materials (
@@ -125,6 +127,10 @@ def init_db():
     ucols = [r["name"] for r in db.execute("PRAGMA table_info(users)").fetchall()]
     if "password_plain" not in ucols:
         db.execute("ALTER TABLE users ADD COLUMN password_plain TEXT NOT NULL DEFAULT ''")
+    if "is_manager" not in ucols:
+        db.execute("ALTER TABLE users ADD COLUMN is_manager INTEGER NOT NULL DEFAULT 0")
+    if "released" not in cols:
+        db.execute("ALTER TABLE items ADD COLUMN released INTEGER NOT NULL DEFAULT 0")
     for i, name in enumerate(OFFICIAL_RARITIES, start=1):
         db.execute(
             "INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)",
@@ -174,6 +180,19 @@ def admin_required(view):
             flash("Bitte einloggen.", "error")
             return redirect(url_for("login", next=request.full_path))
         if not user["is_admin"]:
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def staff_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        user = current_user()
+        if user is None:
+            flash("Bitte einloggen.", "error")
+            return redirect(url_for("login", next=request.full_path))
+        if not (user["is_admin"] or user["is_manager"]):
             abort(403)
         return view(*args, **kwargs)
     return wrapped
@@ -589,7 +608,9 @@ def my_page():
     )
 
 
-def parse_item_form(form, files, existing_image_file=""):
+def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
+                    existing_released=0, existing_hidden=0, existing_invisible=0,
+                    existing_dm_note=""):
     name = form.get("name", "").strip()
     if not name:
         raise ValueError("Name ist ein Pflichtfeld.")
@@ -628,9 +649,10 @@ def parse_item_form(form, files, existing_image_file=""):
         "attune_required": 1 if form.get("attune_required") else 0,
         "weight": form.get("weight", "").strip(),
         "image_url": form.get("image_url", "").strip(),
-        "dm_note": form.get("dm_note", "").strip(),
-        "hidden": 1 if form.get("hidden") else 0,
-        "invisible": 1 if form.get("invisible") else 0,
+        "dm_note": form.get("dm_note", "").strip() if actor_is_admin else existing_dm_note,
+        "hidden": (1 if form.get("hidden") else 0) if actor_is_admin else existing_hidden,
+        "invisible": (1 if form.get("invisible") else 0) if actor_is_admin else existing_invisible,
+        "released": (1 if form.get("released") else 0) if actor_is_admin else existing_released,
         "image_file": image_file,
         "material_names": material_names,
     }
@@ -641,13 +663,14 @@ def save_item(data, item_id=None):
     if item_id is None:
         cur = db.execute(
             "INSERT INTO items (name, description, rarity_id, category, cost_gp, craft_days, "
-            "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file, released) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
+                data["released"],
             ),
         )
         item_id = cur.lastrowid
@@ -658,12 +681,13 @@ def save_item(data, item_id=None):
         db.execute(
             "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, cost_gp = ?, "
             "craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
-            "dm_note = ?, hidden = ?, invisible = ?, image_file = ? WHERE id = ?",
+            "dm_note = ?, hidden = ?, invisible = ?, image_file = ?, released = ? WHERE id = ?",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
-                data["dm_note"], data["hidden"], data["invisible"], data["image_file"], item_id,
+                data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
+                data["released"], item_id,
             ),
         )
         db.execute("DELETE FROM item_materials WHERE item_id = ?", (item_id,))
@@ -676,8 +700,9 @@ def save_item(data, item_id=None):
 
 
 @app.route("/admin")
-@admin_required
+@staff_required
 def admin_items():
+    user = current_user()
     items = query(
         "SELECT i.*, r.name AS rarity_name FROM items i "
         "LEFT JOIN rarities r ON r.id = i.rarity_id ORDER BY i.name COLLATE NOCASE"
@@ -687,8 +712,11 @@ def admin_items():
         d = dict(it)
         d["materials"] = item_materials(it["id"])
         d["duration_text"] = duration_text(it)
+        d["image_src"] = image_src_for(d)
         enriched.append(d)
-    return render_template("admin_items.html", user=current_user(), items=enriched)
+    return render_template(
+        "admin_items.html", user=user, items=enriched, is_admin=bool(user["is_admin"]),
+    )
 
 
 @app.route("/admin/items/new", methods=["GET", "POST"])
@@ -704,19 +732,28 @@ def admin_item_new():
         flash("Item angelegt.", "success")
         return redirect(url_for("admin_items"))
     return render_template(
-        "admin_item_form.html", user=current_user(), item=None,
+        "admin_item_form.html", user=current_user(), item=None, is_admin=True,
         rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS,
     )
 
 
 @app.route("/admin/items/<int:item_id>/edit", methods=["GET", "POST"])
-@admin_required
+@staff_required
 def admin_item_edit(item_id):
+    user = current_user()
+    is_admin = bool(user["is_admin"])
     item = get_item_or_404(item_id)
+    if not is_admin and not item["released"]:
+        abort(403)
     if request.method == "POST":
         try:
-            data = parse_item_form(request.form, request.files, item["image_file"])
+            data = parse_item_form(
+                request.form, request.files, item["image_file"],
+                actor_is_admin=is_admin, existing_released=item["released"],
+                existing_hidden=item["hidden"], existing_invisible=item["invisible"],
+                existing_dm_note=item["dm_note"],
+            )
         except ValueError as e:
             flash(str(e), "error")
             return redirect(url_for("admin_item_edit", item_id=item_id))
@@ -727,7 +764,7 @@ def admin_item_edit(item_id):
     d["materials"] = item_materials(item_id)
     d["image_src"] = image_src_for(d)
     return render_template(
-        "admin_item_form.html", user=current_user(), item=d,
+        "admin_item_form.html", user=user, item=d, is_admin=is_admin,
         rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS,
     )
@@ -775,10 +812,29 @@ def admin_request_status(req_id):
     return redirect(url_for("admin_requests"))
 
 
-@app.route("/admin/users")
+@app.route("/admin/users", methods=["GET", "POST"])
 @admin_required
 def admin_users():
-    users = query("SELECT id, username, password_plain, is_admin, created_at FROM users ORDER BY username")
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        if not username:
+            flash("Bitte einen Namen angeben.", "error")
+            return redirect(url_for("admin_users"))
+        if query_one("SELECT id FROM users WHERE username = ?", (username,)):
+            flash("Name bereits vergeben.", "error")
+            return redirect(url_for("admin_users"))
+        db = get_db()
+        db.execute(
+            "INSERT INTO users (username, password_hash, password_plain, is_manager) VALUES (?, ?, ?, 1)",
+            (username, generate_password_hash(password) if password else "", password),
+        )
+        db.commit()
+        flash(f"Verwaltungs-Account '{username}' angelegt.", "success")
+        return redirect(url_for("admin_users"))
+    users = query(
+        "SELECT id, username, password_plain, is_admin, is_manager, created_at FROM users ORDER BY username"
+    )
     return render_template(
         "admin_users.html", user=current_user(), users=[dict(u) for u in users],
     )

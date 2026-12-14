@@ -109,6 +109,12 @@ button:hover, .btn:hover { background: var(--accent-2); }
 .tag.attune { background: #173a4a; color: #7ad4f0; }
 .tag.hidden-tag { background: #4a1717; color: #f0a37a; }
 .tag.invisible-tag { background: #33133a; color: #d47af0; }
+.tag.released-tag { background: #173a24; color: #7af0a4; }
+.tag.missing-tag { background: #4a3a17; color: #f0c27a; border: 1px dashed #f0c27a; }
+
+.props li.missing { color: #f0c27a; }
+.props li.missing strong { color: #f0c27a; }
+td.missing { color: #f0c27a; font-style: italic; }
 
 .props { list-style: none; margin: 0; padding: 0; font-size: 0.92rem; color: var(--muted); }
 .props strong { color: var(--text); }

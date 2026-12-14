@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}Admin: Items{% endblock %}
 {% block content %}
-<h1>Admin: Items</h1>
+<h1>{% if is_admin %}Admin{% else %}Verwaltung{% endif %}: Items</h1>
+{% if is_admin %}
 <p><a class="btn" href="{{ url_for('admin_item_new') }}">+ Neues Item</a></p>
+{% else %}
+<p class="muted">Du kannst nur freigegebene Items bearbeiten.</p>
+{% endif %}
 <table class="req-table">
   <thead>
     <tr><th>Name</th><th>Rarity</th><th>Kosten</th><th>Dauer</th><th>Materialien</th><th>Flags</th><th>Aktionen</th></tr>
@@ -11,20 +15,25 @@
     {% for item in items %}
       <tr>
         <td>{{ item.name }}</td>
-        <td>{{ item.rarity_name or '–' }}</td>
-        <td>{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</td>
+        <td class="{% if not item.rarity_name %}missing{% endif %}">{{ item.rarity_name or '–' }}</td>
+        <td class="{% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</td>
         <td>{{ item.duration_text }}</td>
         <td>{{ item.materials|join(', ') if item.materials else '–' }}</td>
         <td>
+          {% if item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}
           {% if item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
           {% if item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           {% if item.attune_required %}<span class="tag attune">Einstimmung</span>{% endif %}
         </td>
         <td class="row-actions">
-          <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}">Bearbeiten</a>
-          <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}" onsubmit="return confirm('Item wirklich löschen?');">
-            <button type="submit" class="btn small danger">Löschen</button>
-          </form>
+          {% if is_admin or item.released %}
+            <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}">Bearbeiten</a>
+          {% endif %}
+          {% if is_admin %}
+            <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}" onsubmit="return confirm('Item wirklich löschen?');">
+              <button type="submit" class="btn small danger">Löschen</button>
+            </form>
+          {% endif %}
         </td>
       </tr>
     {% else %}

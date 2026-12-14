@@ -13,8 +13,10 @@
       <a href="{{ url_for('index') }}">Shop</a>
       {% if user %}
         <a href="{{ url_for('my_page') }}">Meine Seite</a>
+        {% if user['is_admin'] or user['is_manager'] %}
+          <a href="{{ url_for('admin_items') }}">{% if user['is_admin'] %}Admin{% else %}Verwaltung{% endif %}: Items</a>
+        {% endif %}
         {% if user['is_admin'] %}
-          <a href="{{ url_for('admin_items') }}">Admin: Items</a>
           <a href="{{ url_for('admin_requests') }}">Admin: Anfragen</a>
           <a href="{{ url_for('admin_rarities') }}">Admin: Rarities</a>
           <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
