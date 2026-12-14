@@ -732,6 +732,7 @@ check("script-tags werden escaped", "<script>alert(1)</script>" not in r.data.de
 r = ca.get("/admin/items/new")
 check("formular hat tabellen-button", 'id="insert-table"' in r.data.decode())
 check("formular hat tabellen-dialog mit rows/cols/kopfzeile", 'id="table-dialog"' in r.data.decode() and 'id="tbl-rows"' in r.data.decode() and 'id="tbl-cols"' in r.data.decode() and 'id="tbl-header"' in r.data.decode())
+check("dialog hat close-x oben rechts", 'id="tbl-x"' in r.data.decode() and 'dialog-close' in open('static/style.css').read())
 
 # 66. Links in Beschreibungen: [text](https://url) -> <a>, nur http(s)
 r = ca.post("/admin/items/new", data={
