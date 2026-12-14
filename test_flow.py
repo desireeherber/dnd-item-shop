@@ -697,9 +697,8 @@ check("admin-liste hat sortieroption checked", 'value="checked"' in body)
 r = cm.get("/admin")
 check("verwalter sieht geprueft/ungeprueft in /admin", "✖ ungeprüft" in r.data.decode())
 r = ca.get("/admin?item_sort=checked")
-import re as _re4
-cells = _re4.findall(r'<td>([^<]*(?:✔|✖)[^<]*)</td>', r.data.decode())
-check("sortierung geprüfte zuerst", cells and "✔" in cells[0])
+body = r.data.decode()
+check("sortierung geprüfte zuerst", 0 < body.find("Flammenschwert") < body.find("+1 Waffe"))
 
 print()
 if failures:
