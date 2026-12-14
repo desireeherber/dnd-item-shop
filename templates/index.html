@@ -82,7 +82,15 @@
       {% if user %}
         <fieldset>
           <legend>Merkliste</legend>
-          <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Merkliste</label>
+          <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Favoriten</label>
+        </fieldset>
+      {% endif %}
+      {% if filters.is_staff %}
+        <fieldset>
+          <legend>Geprüft</legend>
+          <label class="check"><input type="radio" name="checked" value="all" {% if filters.checked == 'all' %}checked{% endif %}> alle</label>
+          <label class="check"><input type="radio" name="checked" value="yes" {% if filters.checked == 'yes' %}checked{% endif %}> nur geprüfte</label>
+          <label class="check"><input type="radio" name="checked" value="no" {% if filters.checked == 'no' %}checked{% endif %}> nur ungeprüfte</label>
         </fieldset>
       {% endif %}
       <fieldset>
@@ -129,6 +137,7 @@
             {% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>
             {% elif not masked %}<span class="tag missing-tag">keine Seltenheit</span>{% endif %}
             {% if not masked %}<span class="tag" title="Forge-Tier">🔨 T{{ item.forge_tier }}</span>{% endif %}
+            {% if item.checked %}<span class="tag released-tag" title="Geprüft">✔ geprüft</span>{% endif %}
             {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
             {% if item.attune_required and not masked %}<span class="tag attune">Attunement</span>{% endif %}
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.materials %}

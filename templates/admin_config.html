@@ -84,6 +84,7 @@
           {% if item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
           {% if item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
+          {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>{% endif %}
         </td>
         <td class="row-actions">
           <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}">Bearbeiten</a>

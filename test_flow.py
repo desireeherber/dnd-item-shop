@@ -659,6 +659,30 @@ check("verwalter sieht unsichtbare items NICHT", "Trank der unsichtbaren Tranke"
 r = ca.get("/admin")
 check("admin sieht unsichtbare items weiterhin", "Trank der unsichtbaren Tranke" in r.data.decode())
 
+# 61. Geprueft-Feld: Checkbox fuer Admin+Verwalter, Filter im Shop (nur Staff)
+r = ca.post(f"/admin/items/{FLAME}/edit", data={
+    "name": "Flammenschwert+", "description": "Aktualisiert vom Verwalter.", "rarity_id": "5",
+    "category": "Waffe", "forge_tier": "1", "checked": "on", "cost_gp": "550",
+    "craft_days": "1", "craft_hours": "4", "attune_required": "on", "released": "on",
+    "material_0": "Mithril", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    check("geprueft=1 gespeichert", query("SELECT checked FROM items WHERE id = ?", (FLAME,))[0]["checked"] == 1)
+r = ca.get(f"/admin/items/{FLAME}/edit")
+check("admin-formular hat geprueft-checkbox", 'name="checked"' in r.data.decode())
+r = cm.get(f"/admin/items/{FLAME}/edit")
+check("verwalter-formular hat geprueft-checkbox", 'name="checked"' in r.data.decode())
+r = cm.get("/")
+check("verwalter sieht geprueft-filter", 'name="checked"' in r.data.decode())
+r = c.get("/")
+check("spieler sieht keinen geprueft-filter", 'name="checked"' not in r.data.decode())
+r = ca.get("/?checked=yes")
+check("filter nur gepruefte", "Flammenschwert" in r.data.decode())
+r = ca.get("/?checked=no")
+check("filter nur ungepruefte", "Flammenschwert" not in r.data.decode() and "+1 Waffe" in r.data.decode())
+r = c.get("/?checked=yes")
+check("spieler: geprueft-param wird ignoriert", "Flammenschwert" in r.data.decode() and "+1 Waffe" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

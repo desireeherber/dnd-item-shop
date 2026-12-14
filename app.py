@@ -111,6 +111,7 @@ def init_db():
             image_file TEXT NOT NULL DEFAULT '',
             released INTEGER NOT NULL DEFAULT 0,
             forge_tier INTEGER NOT NULL DEFAULT 1,
+            checked INTEGER NOT NULL DEFAULT 0,
             cost_gp_base INTEGER,
             craft_hours_base INTEGER,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -143,6 +144,8 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN released INTEGER NOT NULL DEFAULT 0")
     if "forge_tier" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN forge_tier INTEGER NOT NULL DEFAULT 1")
+    if "checked" not in cols:
+        db.execute("ALTER TABLE items ADD COLUMN checked INTEGER NOT NULL DEFAULT 0")
     if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
         db.execute("UPDATE items SET released = 1 WHERE released = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
@@ -445,6 +448,12 @@ def index():
     max_cost = request.args.get("max_cost", type=int)
     attune = request.args.get("attune", "any")
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
+    is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
+    checked = request.args.get("checked", "all")
+    if checked not in ("all", "yes", "no"):
+        checked = "all"
+    if checked != "all" and not is_staff:
+        checked = "all"
     visibility = request.args.get("visibility", "all")
     if visibility not in ("all", "visible", "hidden", "invisible"):
         visibility = "all"
@@ -520,6 +529,10 @@ def index():
     if only_wishlist:
         sql += " AND EXISTS (SELECT 1 FROM wishlist w WHERE w.user_id = ? AND w.item_id = i.id)"
         args.append(user["id"])
+    if checked == "yes":
+        sql += " AND i.checked = 1"
+    elif checked == "no":
+        sql += " AND i.checked = 0"
     if visibility == "hidden":
         sql += " AND i.hidden = 1"
     elif visibility == "invisible":
@@ -566,7 +579,8 @@ def index():
             q=q, rarity=rarity_ids, category=categories, material=materials,
             mat_logic=mat_logic, min_cost=request.args.get("min_cost", ""),
             max_cost=request.args.get("max_cost", ""), attune=attune,
-            only_wishlist=only_wishlist, visibility=visibility,
+            only_wishlist=only_wishlist, visibility=visibility, checked=checked,
+            is_staff=is_staff,
             sort=sort, order=order, pin_heritage=pin_heritage,
             material_1=request.args.get("material_1", ""), material_2=request.args.get("material_2", ""),
             material_3=request.args.get("material_3", ""),
@@ -724,6 +738,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
         "weight": form.get("weight", "").strip(),
         "image_url": form.get("image_url", "").strip(),
         "dm_note": form.get("dm_note", "").strip() if actor_is_admin else existing_dm_note,
+        "checked": 1 if form.get("checked") else 0,
         "hidden": (1 if form.get("hidden") else 0) if actor_is_admin else existing_hidden,
         "invisible": ((1 if form.get("invisible") else 0) if (actor_is_admin and invisible_allowed)
                         else (existing_invisible if not actor_is_admin else 0)),
@@ -738,12 +753,13 @@ def save_item(data, item_id=None):
     if item_id is None:
         base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         cur = db.execute(
-            "INSERT INTO items (name, description, rarity_id, category, forge_tier, cost_gp, craft_days, "
+            "INSERT INTO items (name, description, rarity_id, category, forge_tier, checked, cost_gp, craft_days, "
             "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file, released, "
             "cost_gp_base, craft_hours_base) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
+                data["checked"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
@@ -758,11 +774,12 @@ def save_item(data, item_id=None):
         base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         db.execute(
             "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, forge_tier = ?, "
-            "cost_gp = ?, craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
+            "checked = ?, cost_gp = ?, craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
             "dm_note = ?, hidden = ?, invisible = ?, image_file = ?, released = ?, "
             "cost_gp_base = ?, craft_hours_base = ? WHERE id = ?",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
+                data["checked"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
