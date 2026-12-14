@@ -551,6 +551,15 @@ check("uncommon seeds vorhanden", {"Bag of Holding", "Winged Boots", "Pearl of P
 check("uncommon seeds mit rarity Ungewoehnlich", all(r["rarity"] == "Uncommon" for r in seeds))
 r = c.get("/")
 check("englische itemnamen in liste", "Bag of Holding" in r.data.decode())
+with app.app_context():
+    t1 = query("SELECT name, forge_tier, attune_required, invisible FROM items WHERE name IN "
+               "('Ring of Protection','Helm of Telepathy','Wand of Web','+1 Shield')")
+d = {r["name"]: dict(r) for r in t1}
+check("T1 seeds vorhanden", len(d) == 4)
+check("alle seed-items forge_tier 1", all(v["forge_tier"] == 1 for v in d.values()))
+check("helm of telepathy unsichtbar+attunement", d["Helm of Telepathy"]["invisible"] == 1 and d["Helm of Telepathy"]["attune_required"] == 1)
+check("ring of protection ohne attunement", d["Ring of Protection"]["attune_required"] == 0)
+check("wand of web mit attunement", d["Wand of Web"]["attune_required"] == 1)
 
 # 53. Admin legt normalen Account an + bearbeitet Name/Passwort; Verwaltungs-Account bearbeiten
 r = ca.post("/admin/users", data={"action": "create", "username": "spieler2", "password": "pw2"}, follow_redirects=True)

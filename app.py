@@ -191,6 +191,54 @@ def init_db():
                 "VALUES (?, ?, ?, 'Wondrous Item', 1)",
                 (name, desc, uncommon["id"] if uncommon else None),
             )
+    # name, description, rarity name, category, attunement, invisible
+    seed_items_t1 = [
+        ("+1 Shield", "A sturdy shield with a +1 bonus to Armor Class. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
+        ("Ring of Protection", "A ring that grants a +1 bonus to Armor Class and saving throws. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
+        ("Mithral Weapon", "A weapon forged from mithral: lightweight and never rusts. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
+        ("Boomerang Shield", "A light shield that returns to the thrower's hand. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
+        ("Bracers of Archery", "Bracers that add a bonus to damage with ranged weapon attacks. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
+        ("Brooch of Shielding", "A brooch that can absorb a hit as a reaction, granting resistance. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 0, 0),
+        ("Deck of Illusions", "A deck whose cards create vivid illusions when drawn. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 0, 0),
+        ("Driftglobe", "A floating globe that sheds bright light and can be commanded to move. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
+        ("Emerald Pen", "A pen that never runs dry and can sketch ideas into being. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
+        ("Eyes of Charming", "Spectacles that let the wearer cast charm effects. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
+        ("Eyes of Minute Seeing", "Spectacles that grant advantage on sight checks for tiny details. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
+        ("Eyes of the Eagle", "Spectacles that grant keen vision over long distances. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
+        ("Figurine of Wondrous Power (Silver Raven)", "A tiny silver raven that animates into a flying mount. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 0, 0),
+        ("Finder's Goggles", "Goggles that help spot hidden doors, traps and secret marks. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
+        ("Guardian Emblem", "A holy symbol that channels protective divine power. Requires attunement by a cleric or paladin. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
+        ("Helm of Awareness", "A helm that prevents the wearer from being surprised. (Placeholder text – edit in admin.)", "Uncommon", "Armor", 0, 0),
+        ("Helm of Telepathy", "A helm that allows telepathic communication. Requires attunement. (Placeholder text – edit in admin.)", "Rare", "Armor", 1, 1),
+        ("Javelin of Lightning", "A javelin that crackles with lightning and can be thrown for a bolt. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
+        ("Mind Sharpener", "A whetstone that keeps a spellcaster's focus razor-sharp. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 1, 0),
+        ("Quiver of Ehlonna", "An enchanted quiver holding many arrows in a small space. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
+        ("Returning Weapon", "A thrown weapon that flies back to the wielder's hand. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
+        ("Ring of Jumping", "A ring that greatly enhances the wearer's leaps. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 1, 0),
+        ("Ring of Puzzler's Wit", "A ring that sharpens the wearer's mind for riddles and investigation. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 1, 0),
+        ("Ring of Swimming", "A ring that lets the wearer swim at double speed. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
+        ("Ring of Water Walking", "A ring that lets the wearer walk across water. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
+        ("Scaled Ornament (Slumbering)", "An ornate bauble containing a slumbering dragon spirit. Requires attunement when awakened. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 1, 0),
+        ("Dragon's Wrath Weapon (Slumbering)", "A weapon bonded to a slumbering dragon's power. Requires attunement when awakened. (Placeholder text – edit in admin.)", "Legendary", "Weapon", 1, 0),
+        ("Sending Stones", "A pair of stones that let two holders whisper to each other. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
+        ("Serpent Scale Armor", "Light armor crafted from serpent scales. (Placeholder text – edit in admin.)", "Uncommon", "Armor", 0, 0),
+        ("Spell Gem (Lapis Lazuli)", "A gem that can store a spell for later casting. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
+        ("Spell-Refueling Ring", "A ring that restores expended spell slots. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Rare", "Ring", 1, 0),
+        ("Wand of Magic Detection", "A wand that senses magic in its area. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 1, 0),
+        ("Wand of Magic Missiles", "A wand that fires magic missiles without components. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 0, 0),
+        ("Wand of Secrets", "A wand that reveals hidden doors and traps. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 0, 0),
+        ("Wand of the War Mage", "A wand that bolsters the wielder's spell attacks. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 1, 0),
+        ("Wand of Web", "A wand that conjures thick webs. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 1, 0),
+        ("Weapon of Warning", "A weapon that alerts its wielder to danger. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 1, 0),
+    ]
+    rarity_ids = {r["name"]: r["id"] for r in query("SELECT id, name FROM rarities")}
+    for name, desc, rname, cat, attune, invis in seed_items_t1:
+        if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
+            db.execute(
+                "INSERT INTO items (name, description, rarity_id, category, forge_tier, "
+                "attune_required, invisible) VALUES (?, ?, ?, ?, 1, ?, ?)",
+                (name, desc, rarity_ids.get(rname), cat, attune, invis),
+            )
     if not query_one("SELECT id FROM items WHERE name = '+1 Waffe'"):
         rarity = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
         db.execute(
