@@ -52,7 +52,7 @@
           <label class="check"><input type="radio" name="mat_logic" value="and" {% if filters.mat_logic == 'and' %}checked{% endif %}> alle (UND)</label>
         </div>
         {% for i in [1, 2, 3] %}
-          <label style="margin: 0.25rem 0;">Material {{ i }}
+          <label class="mat-select">Material {{ i }}
             <select name="material_{{ i }}">
               <option value="">– egal –</option>
               {% for m in all_materials_list %}

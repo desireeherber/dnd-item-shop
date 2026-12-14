@@ -224,7 +224,10 @@ check("spieler: invisible-filter wird ignoriert (zeigt alles)", "Flammenschwert"
 r = c.get("/?visibility=hidden")
 check("spieler kann nach verdeckt filtern", "Unbekanntes Item" in r.data.decode() and "Flammenschwert" not in r.data.decode())
 check("bild-filter entfernt", 'name="image"' not in c.get("/").data.decode())
-check("material-dropdowns (3 selects)", c.get("/").data.decode().count('name="material_') == 3)
+body = c.get("/").data.decode()
+check("material-dropdowns (3 selects)", body.count('name="material_') == 3)
+import re as _re3
+check("label-text ueber select (flex column)", 'class="mat-select"' in body and "flex-direction: column" in open("static/style.css").read())
 check("attunement heisst Attunement", "Attunement" in c.get("/").data.decode() and "Einstimmung" not in c.get("/").data.decode())
 
 # 31. Anonym: Shop durchsuchbar, Hinweis da, keine Merkliste/Anfrage-Buttons
