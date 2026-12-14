@@ -39,7 +39,7 @@ check("seed +1 wahre vorhanden", seed["name"] == "+1 Waffe")
 check("seed kosten 300 gp", seed["cost_gp"] == 300)
 check("seed dauer 6h", seed["craft_days"] == 0 and seed["craft_hours"] == 6)
 check("seed keine materialien", len(seed_mats) == 0)
-check("seed rarity ungewoehnlich", seed["rarity_name"] == "Ungewöhnlich")
+check("seed rarity ungewoehnlich", seed["rarity_name"] == "Uncommon")
 
 # 2. Registrierung Spieler
 r = c.post("/register", data={"username": "aragorn", "password": "pw123"}, follow_redirects=True)
@@ -536,7 +536,7 @@ r = ca.get("/admin/config?item_sort=rarity")
 body = r.data.decode()
 import re as _re2
 names = _re2.findall(r'<td>([^<]+)</td>', body)
-check("sortierung nach seltenheit nutzt rarity_order", "Ungewöhnlich" in body)
+check("sortierung nach seltenheit nutzt rarity_order", "Uncommon" in body)
 r = ca.get("/admin/config?item_rarity=5")
 body = r.data.decode()
 check("filter nach seltenheit", "Flammenschwert" in body and "+1 Waffe" not in body)
@@ -548,7 +548,7 @@ with app.app_context():
                   "('Bag of Holding','Winged Boots','Pearl of Power','Stone of Good Luck')")
 names = {r["name"] for r in seeds}
 check("uncommon seeds vorhanden", {"Bag of Holding", "Winged Boots", "Pearl of Power", "Stone of Good Luck"} <= names)
-check("uncommon seeds mit rarity Ungewoehnlich", all(r["rarity"] == "Ungewöhnlich" for r in seeds))
+check("uncommon seeds mit rarity Ungewoehnlich", all(r["rarity"] == "Uncommon" for r in seeds))
 r = c.get("/")
 check("englische itemnamen in liste", "Bag of Holding" in r.data.decode())
 

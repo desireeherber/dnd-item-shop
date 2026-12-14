@@ -40,9 +40,12 @@ else:
     app.secret_key = key
 
 OFFICIAL_RARITIES = [
-    "Gewöhnlich", "Ungewöhnlich", "Selten",
-    "Sehr selten", "Legendär", "Artefakt",
+    "Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Artifact",
 ]
+RARITY_MIGRATION = {
+    "Gewöhnlich": "Common", "Ungewöhnlich": "Uncommon", "Selten": "Rare",
+    "Sehr selten": "Very Rare", "Legendär": "Legendary", "Artefakt": "Artifact",
+}
 
 MAX_MATERIALS = 3
 OFFICIAL_CATEGORIES = [
@@ -148,6 +151,8 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN craft_hours_base INTEGER")
         db.execute("UPDATE items SET cost_gp_base = cost_gp, "
                    "craft_hours_base = CAST(CEIL(craft_days * 24 + craft_hours) AS INTEGER)")
+    for old, new in RARITY_MIGRATION.items():
+        db.execute("UPDATE rarities SET name = ? WHERE name = ? AND custom = 0", (new, old))
     for i, name in enumerate(OFFICIAL_RARITIES, start=1):
         db.execute(
             "INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)",
@@ -160,7 +165,7 @@ def init_db():
     )
     for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1"), ("invisible_min_tier", "1")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
-    uncommon = query_one("SELECT id FROM rarities WHERE name = 'Ungewöhnlich'")
+    uncommon = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
     seed_items = [
         ("Bag of Holding", "A small cloth sack that opens into an extradimensional space large enough to hold a chest's worth of gear. (Placeholder text – edit in admin.)"),
         ("Boots of Elvenkind", "Soft boots that muffle the wearer's footsteps completely. (Placeholder text – edit in admin.)"),
@@ -187,7 +192,7 @@ def init_db():
                 (name, desc, uncommon["id"] if uncommon else None),
             )
     if not query_one("SELECT id FROM items WHERE name = '+1 Waffe'"):
-        rarity = query_one("SELECT id FROM rarities WHERE name = 'Ungewöhnlich'")
+        rarity = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
         db.execute(
             "INSERT INTO items (name, description, rarity_id, category, cost_gp, "
             "craft_days, craft_hours, attune_required) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
