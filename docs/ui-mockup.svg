@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" font-family="Segoe UI, sans-serif">
-  <rect width="1100" height="560" fill="#f2ede3"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="600" viewBox="0 0 1100 600" font-family="Segoe UI, sans-serif">
+  <rect width="1100" height="600" fill="#f2ede3"/>
   <!-- Topbar -->
   <rect width="1100" height="52" fill="#fbfaf7"/>
   <rect y="50" width="1100" height="2" fill="#8c6a3f"/>
@@ -25,14 +25,17 @@
 
   <text x="30" y="195" font-size="12" fill="#7d7466">4 Item(s) gefunden.</text>
 
-  <!-- Listenansicht -->
-  <rect x="30" y="210" width="1040" height="300" rx="10" fill="#fbfaf7" stroke="#d8d2c4"/>
-  <text x="45" y="235" font-size="11" fill="#7d7466">NAME</text>
-  <text x="560" y="235" font-size="11" fill="#7d7466">KOSTEN</text>
-  <text x="650" y="235" font-size="11" fill="#7d7466">DAUER</text>
-  <text x="740" y="235" font-size="11" fill="#7d7466">MATERIALIEN</text>
-  <!-- Zeile 1 -->
-  <line x1="30" y1="245" x2="1070" y2="245" stroke="#eae7df"/>
+  <!-- Listenansicht: Rechtecke stapeln lueckenlos von oben nach unten -->
+  <rect x="30" y="210" width="1040" height="360" rx="10" fill="#fbfaf7" stroke="#d8d2c4"/>
+
+  <!-- Kopfzeile 210-246 -->
+  <text x="45" y="232" font-size="11" fill="#7d7466">NAME</text>
+  <text x="560" y="232" font-size="11" fill="#7d7466">KOSTEN</text>
+  <text x="650" y="232" font-size="11" fill="#7d7466">DAUER</text>
+  <text x="740" y="232" font-size="11" fill="#7d7466">MATERIALIEN</text>
+  <line x1="30" y1="246" x2="1070" y2="246" stroke="#eae7df"/>
+
+  <!-- Zeile 1 (+1 Waffe): 246-286 -->
   <text x="45" y="272" font-size="14" fill="#2e2a24" font-weight="bold">+1 Waffe</text>
   <rect x="130" y="258" width="100" height="18" rx="9" fill="#f3e3c2"/>
   <text x="140" y="271" font-size="10" fill="#8a5a13">Ungewöhnlich</text>
@@ -45,37 +48,45 @@
   <text x="740" y="272" font-size="12" fill="#a83232" font-style="italic">–</text>
   <rect x="1000" y="256" width="26" height="24" rx="6" fill="#8c6a3f"/>
   <text x="1007" y="273" font-size="13" fill="#ffffff">☆</text>
-  <text x="1034" y="273" font-size="11" fill="#c8862a">An DM anfragen</text>
-  <!-- Zeile 2 aufgeklappt -->
-  <rect x="30" y="292" width="1040" height="22" fill="#eae7df"/>
-  <text x="45" y="308" font-size="11" fill="#c8862a">▾</text>
-  <line x1="30" y1="314" x2="1070" y2="314" stroke="#eae7df"/>
-  <text x="45" y="319" font-size="14" fill="#2e2a24" font-weight="bold">Flammenschwert</text>
-  <rect x="175" y="305" width="70" height="18" rx="9" fill="#f3e3c2"/>
-  <text x="183" y="318" font-size="10" fill="#8a5a13">Legendär</text>
-  <rect x="252" y="305" width="55" height="18" rx="9" fill="#eae7df"/>
-  <text x="260" y="318" font-size="10" fill="#2e2a24">Waffe</text>
-  <rect x="315" y="305" width="105" height="18" rx="9" fill="#ead9c4"/>
-  <text x="322" y="318" font-size="10" fill="#8c6a3f">Einstimmung</text>
-  <text x="560" y="319" font-size="12" fill="#7d7466">550 GP</text>
-  <text x="650" y="319" font-size="12" fill="#7d7466">1 T 4 h</text>
-  <text x="740" y="319" font-size="12" fill="#7d7466">Mithril</text>
-  <rect x="1000" y="303" width="26" height="24" rx="6" fill="#c8862a"/>
-  <text x="1006" y="320" font-size="13" fill="#ffffff">★</text>
-  <line x1="30" y1="338" x2="1070" y2="338" stroke="#eae7df"/>
-  <rect x="30" y="338" width="1040" height="22" fill="#eae7df"/><text x="45" y="354" font-size="12" fill="#c8862a" font-weight="bold">▴</text>
-  <rect x="45" y="368" width="150" height="90" rx="6" fill="#e8dcc8"/>
-  <text x="120" y="415" font-size="28" text-anchor="middle">🗡️</text>
-  <text x="210" y="385" font-size="11" fill="#2e2a24">Eine Klinge aus lebendigem Feuer. +1 auf Angriff …</text>
-  <!-- Zeile 3 verdeckt -->
-  <rect x="30" y="470" width="1040" height="22" fill="#eae7df"/>
-  <text x="45" y="486" font-size="11" fill="#c8862a">▾</text>
-  <line x1="30" y1="492" x2="1070" y2="492" stroke="#eae7df"/>
-  <rect x="30" y="478" width="4" height="34" fill="#a83232"/>
-  <text x="45" y="499" font-size="14" fill="#2e2a24" font-weight="bold">❓ Unbekanntes Item</text>
-  <text x="560" y="499" font-size="12" fill="#7d7466">9999 GP</text>
-  <text x="650" y="499" font-size="12" fill="#7d7466">3 T</text>
-  <text x="740" y="499" font-size="12" fill="#7d7466">Obsidian, Träne einer Göttin, …</text>
-  <rect x="1000" y="484" width="26" height="24" rx="6" fill="#8c6a3f"/>
-  <text x="1007" y="501" font-size="13" fill="#ffffff">☆</text>
+  <text x="1034" y="273" font-size="11" fill="#c8862a">Merken</text>
+
+  <!-- Streifen 1 (eingeklappt): 286-308, gehoert zu Zeile 1 -->
+  <rect x="30" y="286" width="1040" height="22" fill="#eae7df"/>
+  <text x="45" y="302" font-size="11" fill="#c8862a">▾</text>
+  <line x1="30" y1="308" x2="1070" y2="308" stroke="#eae7df"/>
+
+  <!-- Zeile 2 (Flammenschwert): 308-348 -->
+  <text x="45" y="334" font-size="14" fill="#2e2a24" font-weight="bold">Flammenschwert</text>
+  <rect x="175" y="320" width="70" height="18" rx="9" fill="#f3e3c2"/>
+  <text x="183" y="333" font-size="10" fill="#8a5a13">Legendär</text>
+  <rect x="252" y="320" width="55" height="18" rx="9" fill="#eae7df"/>
+  <text x="260" y="333" font-size="10" fill="#2e2a24">Waffe</text>
+  <rect x="315" y="320" width="105" height="18" rx="9" fill="#ead9c4"/>
+  <text x="322" y="333" font-size="10" fill="#8c6a3f">Einstimmung</text>
+  <text x="560" y="334" font-size="12" fill="#7d7466">550 GP</text>
+  <text x="650" y="334" font-size="12" fill="#7d7466">1 T 4 h</text>
+  <text x="740" y="334" font-size="12" fill="#7d7466">Mithril</text>
+  <rect x="1000" y="318" width="26" height="24" rx="6" fill="#c8862a"/>
+  <text x="1006" y="335" font-size="13" fill="#ffffff">★</text>
+
+  <!-- Streifen 2 (ausgeklappt): 348-370, Pfeil nach oben, gehoert zu Zeile 2 -->
+  <rect x="30" y="348" width="1040" height="22" fill="#efe9dc"/>
+  <text x="45" y="364" font-size="11" fill="#c8862a">▴</text>
+
+  <!-- Panel 2 (ausgeklappt): 370-500, schiebt alles Folgende nach unten -->
+  <rect x="30" y="370" width="1040" height="130" fill="#faf7f0"/>
+  <rect x="45" y="382" width="150" height="106" rx="6" fill="#e8dcc8"/>
+  <text x="120" y="435" font-size="28" text-anchor="middle">🗡️</text>
+  <text x="215" y="400" font-size="12" fill="#2e2a24">Eine Klinge aus lebendigem Feuer. +1 auf Angriff und Schaden.</text>
+  <text x="215" y="420" font-size="12" fill="#7d7466">Bild und Beschreibung erscheinen nur in der aufgeklappten Ansicht.</text>
+  <line x1="30" y1="500" x2="1070" y2="500" stroke="#eae7df"/>
+
+  <!-- Zeile 3 beginnt ERST unterhalb des Panels: 500-540 -->
+  <rect x="30" y="500" width="4" height="40" fill="#a83232"/>
+  <text x="45" y="526" font-size="14" fill="#2e2a24" font-weight="bold">❓ Unbekanntes Item</text>
+  <text x="560" y="526" font-size="12" fill="#7d7466">9999 GP</text>
+  <text x="650" y="526" font-size="12" fill="#7d7466">3 T</text>
+  <text x="740" y="526" font-size="12" fill="#7d7466">Obsidian, Träne einer Göttin, …</text>
+  <rect x="1000" y="510" width="26" height="24" rx="6" fill="#8c6a3f"/>
+  <text x="1007" y="527" font-size="13" fill="#ffffff">☆</text>
 </svg>

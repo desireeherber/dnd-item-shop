@@ -100,11 +100,13 @@ text(LX + 900, ry, "6 h", 14, MUTED)
 text(LX + 1020, ry, "-", 14, RED)
 rect(LX + LW - 190, ry - 4, 34, 30, BRONZE, radius=6)
 text(LX + LW - 180, ry, "☆", 15, "#ffffff")
-text(LX + LW - 145, ry, "An DM anfragen", 13, OCRE)
-d.line([(LX, ry + 40), (LX + LW, ry + 40)], fill=PANEL2, width=1)
+# Streifen 1 (eingeklappt, gehoert zu Zeile 1)
+rect(LX, ry + 40, LW, 22, PANEL2)
+text(LX + 20, ry + 44, "▾", 13, OCRE)
+d.line([(LX, ry + 62), (LX + LW, ry + 62)], fill=PANEL2, width=1)
 
 # Row 2: Flammenschwert (expanded)
-ry = LY + 88
+ry = LY + 128
 text(LX + 20, ry, "Flammenschwert", 17, TEXT, True)
 x = LX + 215
 x = tag(x, ry - 2, "Legendär", RARITY_BG, RARITY_FG)
@@ -115,16 +117,19 @@ text(LX + 900, ry, "1 T 4 h", 14, MUTED)
 text(LX + 1020, ry, "Mithril", 14, MUTED)
 rect(LX + LW - 190, ry - 4, 34, 30, OCRE, radius=6)
 text(LX + LW - 180, ry, "★", 15, "#ffffff")
-d.line([(LX, ry + 40), (LX + LW, ry + 40)], fill=PANEL2, width=1)
-text(LX + 20, ry + 50, "▴", 14, OCRE, True)
-rect(LX + 20, ry + 75, 220, 120, IMG_BG, radius=6)
-text(LX + 90, ry + 115, "[Bild]", 22, MUTED)
-text(LX + 260, ry + 85, "Eine Klinge aus lebendigem Feuer. +1 auf Angriff und", 13, TEXT)
-text(LX + 260, ry + 105, "Schaden. Wird nur in der aufgeklappten Ansicht gezeigt.", 13, TEXT)
-d.line([(LX, ry + 215), (LX + LW, ry + 215)], fill=PANEL2, width=1)
+# Streifen 2 (ausgeklappt, Pfeil nach oben, gehoert zu Zeile 2)
+rect(LX, ry + 40, LW, 22, "#efe9dc")
+text(LX + 20, ry + 44, "▴", 13, OCRE)
+# Panel 2 (ausgeklappt): schiebt alles Folgende nach unten
+rect(LX, ry + 62, LW, 130, "#faf7f0")
+rect(LX + 20, ry + 74, 220, 106, IMG_BG, radius=6)
+text(LX + 90, ry + 118, "[Bild]", 22, MUTED)
+text(LX + 260, ry + 84, "Eine Klinge aus lebendigem Feuer. +1 auf Angriff und", 13, TEXT)
+text(LX + 260, ry + 104, "Schaden. Wird nur in der aufgeklappten Ansicht gezeigt.", 13, TEXT)
+d.line([(LX, ry + 192), (LX + LW, ry + 192)], fill=PANEL2, width=1)
 
-# Row 3: masked
-ry = LY + 255
+# Row 3 beginnt ERST unterhalb des Panels (kein Ueberlappen)
+ry = LY + 340
 d.line([(LX, ry - 20), (LX + 3, ry + 20)], fill=RED, width=4)
 text(LX + 20, ry, "? Unbekanntes Item", 17, TEXT, True)
 text(LX + 760, ry, "9999 GP", 14, MUTED)
