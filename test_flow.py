@@ -144,31 +144,6 @@ check("merkliste togglen", r.status_code == 200)
 r = c.get("/me")
 check("merkliste seite zeigt item", "Flammenschwert" in r.data.decode())
 
-# 17. Anfrage senden
-r = c.post(f"/request/{FLAME}", data={"message": "Bitte für meinen Paladin!"}, follow_redirects=True)
-check("anfrage senden", r.status_code == 200)
-r = c.post(f"/request/{FLAME}", data={"message": "doppelt"}, follow_redirects=True)
-check("doppelte offene anfrage blockiert", b"bereits eine offene Anfrage" in r.data)
-
-# 18. Anfrage bearbeiten + stornieren
-r = c.get("/me")
-import re
-m = re.search(rb'/request/(\d+)/edit', r.data)
-req_id = m.group(1).decode()
-r = c.post(f"/request/{req_id}/edit", data={"message": "Korrigiert"}, follow_redirects=True)
-check("anfrage bearbeiten", b"Korrigiert" in r.data)
-r = c.post(f"/request/{req_id}/cancel", follow_redirects=True)
-check("anfrage stornieren", b"Noch keine Anfragen" in r.data)
-
-# 19. Admin sieht Anfrage + setzt Status
-c.post(f"/request/{FLAME}", data={"message": "Paladin-Anfrage"})
-r = ca.get("/admin/requests")
-check("admin sieht anfrage", b"Paladin-Anfrage" in r.data and b"aragorn" in r.data)
-m = re.search(rb'/admin/requests/(\d+)/status', r.data)
-rid = m.group(1).decode()
-r = ca.post(f"/admin/requests/{rid}/status", data={"status": "angenommen"}, follow_redirects=True)
-check("admin setzt status", b"angenommen" in r.data)
-
 # 20. Eigene Rarity anlegen + löschen
 r = ca.post("/admin/rarities", data={"action": "add", "name": "Mythisch"}, follow_redirects=True)
 check("custom rarity add", b"Mythisch" in r.data)
@@ -407,6 +382,16 @@ ws2 = wb["Beschreibungen"]
 check("beschreibungs-blatt header", [c.value for c in ws2[1]] == ["Name", "Beschreibung"])
 desc_rows = {row[0].value: row[1].value for row in ws2.iter_rows(min_row=2)}
 check("seed beschreibung vollstaendig", "+1 auf Angriffs- und Schadenswürfe" in (desc_rows.get("+1 Waffe") or ""))
+
+# 44. Anfrage-Funktion entfernt: Routen liefern 404
+r = c.post(f"/request/{FLAME}", data={"message": "x"})
+check("POST /request/<id> entfernt (404)", r.status_code == 404)
+r = ca.get("/admin/requests")
+check("GET /admin/requests entfernt (404)", r.status_code == 404)
+r = c.get("/")
+check("kein anfrage-button mehr im shop", "Anfrage senden" not in r.data.decode() and "An DM anfragen" not in r.data.decode())
+r = c.get("/me")
+check("me-seite ohne anfragen", b"Anfragen" not in r.data)
 
 print()
 if failures:

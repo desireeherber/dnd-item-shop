@@ -4,7 +4,7 @@
 <h1>Magische Items</h1>
 {% if not user %}
   <p class="muted">Du stöberst anonym – Suche und Filter funktionieren ohne Anmeldung.
-  Zum <strong>Merken</strong> und <strong>Anfragen</strong> brauchst du nur einen Nutzernamen:
+  Zum <strong>Merken</strong> brauchst du nur einen Nutzernamen:
   <a href="{{ url_for('register') }}">Registrieren</a> oder <a href="{{ url_for('login') }}">Login</a>.</p>
 {% endif %}
 
@@ -133,15 +133,8 @@
         <span class="col-actions">
           {% if user %}
             <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}" class="inline-form">
-              <button type="submit" class="btn small {% if item.id in wishlisted %}active{% endif %}">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
+              <button type="submit" class="btn small {% if item.id in wishlisted %}active{% endif %}" title="Merken">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
             </form>
-            <details class="request-box">
-              <summary class="btn small">An DM anfragen</summary>
-              <form method="post" action="{{ url_for('create_request', item_id=item.id) }}">
-                <textarea name="message" rows="2" placeholder="Nachricht an den DM (optional)"></textarea>
-                <button type="submit" class="btn small">Anfrage senden</button>
-              </form>
-            </details>
           {% endif %}
         </span>
       </div>

@@ -126,7 +126,12 @@ Danach ist die App unter **`https://deine-domain.de`** erreichbar.
 Port 8471 kann dann in der Firewall geschlossen werden (`sudo ufw delete allow 8471/tcp`),
 solange nur über nginx zugegriffen wird.
 
-## 9. Updates einspielen
+## 9. Updates einspielen – Datenbank bleibt erhalten
+
+Die Datenbank liegt in `instance/shop.db` **außerhalb des Git-Repos**
+(`instance/` steht in `.gitignore`). `git pull` überschreibt therefore
+nie die Datenbank, hochgeladene Bilder (`instance/uploads/`) oder den
+`SECRET_KEY` – alle Daten bleiben bei jedem Update erhalten.
 
 ```bash
 cd ~/dnd-item-shop
@@ -134,6 +139,11 @@ git pull
 ./venv/bin/pip install -r requirements.txt
 sudo systemctl restart dnd-shop
 ```
+
+Schema-Änderungen (neue Spalten) werden beim Start automatisch und
+rückwärtskompatibel per `ALTER TABLE` nachgezogen – bestehende Daten
+bleiben unberührt. Beim Start steht der Datenbankpfad im Log:
+`journalctl -u dnd-shop -n 20 | grep Datenbank`
 
 ## 10. Backups
 

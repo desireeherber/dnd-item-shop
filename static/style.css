@@ -138,8 +138,6 @@ td.missing { color: var(--danger); font-style: italic; }
 .dm-note { background: #f0e6d8; border-radius: 6px; padding: 0.4rem 0.6rem; font-size: 0.85rem; }
 
 .card-actions { display: flex; gap: 0.5rem; align-items: flex-start; margin-top: auto; }
-.request-box summary { cursor: pointer; color: var(--accent-2); font-size: 0.85rem; }
-.request-box form { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
 
 .auth-form, .item-form { max-width: 480px; display: flex; flex-direction: column; gap: 0.8rem; }
 .item-form { max-width: 720px; }

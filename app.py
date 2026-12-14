@@ -45,7 +45,6 @@ OFFICIAL_RARITIES = [
 ]
 
 MAX_MATERIALS = 3
-REQUEST_STATUSES = ["offen", "angenommen", "abgelehnt"]
 
 
 def get_db():
@@ -120,15 +119,6 @@ def init_db():
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL DEFAULT ''
-        );
-        CREATE TABLE IF NOT EXISTS requests (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
-            message TEXT NOT NULL DEFAULT '',
-            status TEXT NOT NULL DEFAULT 'offen',
-            created_at TEXT NOT NULL DEFAULT (datetime('now')),
-            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         """
     )
@@ -555,67 +545,6 @@ def toggle_wishlist(item_id):
     return redirect(request.headers.get("Referer") or url_for("index"))
 
 
-@app.route("/request/<int:item_id>", methods=["POST"])
-@login_required
-def create_request(item_id):
-    user = current_user()
-    get_item_or_404(item_id)
-    message = request.form.get("message", "").strip()
-    existing = query_one(
-        "SELECT id FROM requests WHERE user_id = ? AND item_id = ? AND status = 'offen'",
-        (user["id"], item_id),
-    )
-    if existing:
-        flash("Für dieses Item läuft bereits eine offene Anfrage.", "error")
-    else:
-        db = get_db()
-        db.execute(
-            "INSERT INTO requests (user_id, item_id, message) VALUES (?, ?, ?)",
-            (user["id"], item_id, message),
-        )
-        db.commit()
-        flash("Anfrage an den DM gesendet.", "success")
-    return redirect(request.headers.get("Referer") or url_for("index"))
-
-
-@app.route("/request/<int:req_id>/edit", methods=["POST"])
-@login_required
-def edit_request(req_id):
-    user = current_user()
-    req = query_one("SELECT * FROM requests WHERE id = ?", (req_id,))
-    if req is None:
-        abort(404)
-    if req["user_id"] != user["id"]:
-        abort(403)
-    if req["status"] != "offen":
-        flash("Nur offene Anfragen können bearbeitet werden.", "error")
-        return redirect(url_for("my_page"))
-    db = get_db()
-    db.execute(
-        "UPDATE requests SET message = ?, updated_at = datetime('now') WHERE id = ?",
-        (request.form.get("message", "").strip(), req_id),
-    )
-    db.commit()
-    flash("Anfrage aktualisiert.", "success")
-    return redirect(url_for("my_page"))
-
-
-@app.route("/request/<int:req_id>/cancel", methods=["POST"])
-@login_required
-def cancel_request(req_id):
-    user = current_user()
-    req = query_one("SELECT * FROM requests WHERE id = ?", (req_id,))
-    if req is None:
-        abort(404)
-    if req["user_id"] != user["id"]:
-        abort(403)
-    db = get_db()
-    db.execute("DELETE FROM requests WHERE id = ?", (req_id,))
-    db.commit()
-    flash("Anfrage storniert.", "success")
-    return redirect(url_for("my_page"))
-
-
 @app.route("/me")
 @login_required
 def my_page():
@@ -632,15 +561,7 @@ def my_page():
         d["materials"] = item_materials(it["id"])
         d["duration_text"] = duration_text(it)
         enriched.append(d)
-    reqs = query(
-        "SELECT rq.*, i.name AS item_name, i.hidden AS item_hidden FROM requests rq "
-        "JOIN items i ON i.id = rq.item_id WHERE rq.user_id = ? ORDER BY rq.created_at DESC",
-        (user["id"],),
-    )
-    return render_template(
-        "me.html", user=user, items=enriched, requests=[dict(r) for r in reqs],
-        status_options=REQUEST_STATUSES,
-    )
+    return render_template("me.html", user=user, items=enriched)
 
 
 def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
@@ -820,89 +741,6 @@ def admin_item_delete(item_id):
     return redirect(url_for("admin_items"))
 
 
-@app.route("/admin/requests", methods=["GET"])
-@admin_required
-def admin_requests():
-    reqs = query(
-        "SELECT rq.*, u.username AS username, i.name AS item_name FROM requests rq "
-        "JOIN users u ON u.id = rq.user_id JOIN items i ON i.id = rq.item_id "
-        "ORDER BY rq.created_at DESC"
-    )
-    return render_template(
-        "admin_requests.html", user=current_user(),
-        requests=[dict(r) for r in reqs], status_options=REQUEST_STATUSES,
-    )
-
-
-@app.route("/admin/requests/<int:req_id>/status", methods=["POST"])
-@admin_required
-def admin_request_status(req_id):
-    status = request.form.get("status", "")
-    if status not in REQUEST_STATUSES:
-        flash("Ungültiger Status.", "error")
-        return redirect(url_for("admin_requests"))
-    db = get_db()
-    db.execute(
-        "UPDATE requests SET status = ?, updated_at = datetime('now') WHERE id = ?",
-        (status, req_id),
-    )
-    db.commit()
-    flash("Status aktualisiert.", "success")
-    return redirect(url_for("admin_requests"))
-
-
-def hours_text(total_hours):
-    days, hours = divmod(int(total_hours), 24)
-    parts = []
-    if days:
-        parts.append(f"{days} T")
-    if hours:
-        parts.append(f"{hours} h")
-    return " ".join(parts) if parts else "0 h"
-
-
-@app.route("/admin/export.xlsx")
-@admin_required
-def admin_export_xlsx():
-    gold_num, gold_den = get_factor("gold_factor")
-    time_num, time_den = get_factor("time_factor")
-
-    wb = Workbook()
-    ws = wb.active
-    ws.title = "Übersicht"
-    ws.append(["Name", "Materialien", "Kosten (GP, original)", "Kosten (GP, angepasst)",
-               "Dauer (original)", "Dauer (angepasst)"])
-    for it in query("SELECT * FROM items ORDER BY name COLLATE NOCASE"):
-        mats = ", ".join(item_materials(it["id"]))
-        base_cost = it["cost_gp_base"] if it["cost_gp_base"] is not None else it["cost_gp"]
-        base_hours = it["craft_hours_base"]
-        if base_hours is None:
-            base_hours = math.ceil((it["craft_days"] or 0) * 24 + (it["craft_hours"] or 0))
-        adj_cost = math.ceil(base_cost * gold_num / gold_den) if base_cost is not None else None
-        adj_hours = math.ceil(base_hours * time_num / time_den)
-        ws.append([
-            it["name"], mats,
-            base_cost if base_cost is not None else "",
-            adj_cost if adj_cost is not None else "",
-            hours_text(base_hours), hours_text(adj_hours),
-        ])
-
-    ws2 = wb.create_sheet("Beschreibungen")
-    ws2.append(["Name", "Beschreibung"])
-    for it in query("SELECT name, description FROM items ORDER BY name COLLATE NOCASE"):
-        ws2.append([it["name"], it["description"]])
-
-    buf = io.BytesIO()
-    wb.save(buf)
-    buf.seek(0)
-    filename = f"dnd-items-{datetime.now():%Y%m%d-%H%M%S}.xlsx"
-    return Response(
-        buf.getvalue(),
-        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
-
-
 def get_factor(key):
     row = query_one("SELECT value FROM settings WHERE key = ?", (key,))
     val = row["value"] if row else "1/1"
@@ -966,6 +804,58 @@ def admin_config():
     return render_template(
         "admin_config.html", user=current_user(),
         gold_num=gold[0], gold_den=gold[1], time_num=tf[0], time_den=tf[1],
+    )
+
+
+def hours_text(total_hours):
+    days, hours = divmod(int(total_hours), 24)
+    parts = []
+    if days:
+        parts.append(f"{days} T")
+    if hours:
+        parts.append(f"{hours} h")
+    return " ".join(parts) if parts else "0 h"
+
+
+@app.route("/admin/export.xlsx")
+@admin_required
+def admin_export_xlsx():
+    gold_num, gold_den = get_factor("gold_factor")
+    time_num, time_den = get_factor("time_factor")
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Übersicht"
+    ws.append(["Name", "Materialien", "Kosten (GP, original)", "Kosten (GP, angepasst)",
+               "Dauer (original)", "Dauer (angepasst)"])
+    for it in query("SELECT * FROM items ORDER BY name COLLATE NOCASE"):
+        mats = ", ".join(item_materials(it["id"]))
+        base_cost = it["cost_gp_base"] if it["cost_gp_base"] is not None else it["cost_gp"]
+        base_hours = it["craft_hours_base"]
+        if base_hours is None:
+            base_hours = math.ceil((it["craft_days"] or 0) * 24 + (it["craft_hours"] or 0))
+        adj_cost = math.ceil(base_cost * gold_num / gold_den) if base_cost is not None else None
+        adj_hours = math.ceil(base_hours * time_num / time_den)
+        ws.append([
+            it["name"], mats,
+            base_cost if base_cost is not None else "",
+            adj_cost if adj_cost is not None else "",
+            hours_text(base_hours), hours_text(adj_hours),
+        ])
+
+    ws2 = wb.create_sheet("Beschreibungen")
+    ws2.append(["Name", "Beschreibung"])
+    for it in query("SELECT name, description FROM items ORDER BY name COLLATE NOCASE"):
+        ws2.append([it["name"], it["description"]])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    filename = f"dnd-items-{datetime.now():%Y%m%d-%H%M%S}.xlsx"
+    return Response(
+        buf.getvalue(),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 
@@ -1044,4 +934,5 @@ with app.app_context():
 
 
 if __name__ == "__main__":
+    print(f"Datenbank: {DATABASE} (bleibt bei Updates erhalten, liegt außerhalb von Git)")
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8471)))

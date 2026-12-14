@@ -1,8 +1,8 @@
 # D&D Magischer-Item-Shop
 
 Web-App für eine D&D-Gruppe: Der DM pflegt magische Items (Materialien, Kosten,
-Rarity, Herstellungsdauer …), die Spieler durchsuchen und filtern, auf eine
-Merkliste setzen und beim DM anfragen können.
+Rarity, Herstellungsdauer …), die Spieler durchsuchen, filtern und auf eine
+Merkliste setzen können.
 
 ## Funktionen
 - **Shop** mit Freitextsuche (Name, Beschreibung, Materialien) und Filtern:
@@ -15,14 +15,15 @@ Merkliste setzen und beim DM anfragen können.
 - **Verdeckt / Unsichtbar**: verdeckte Items erscheinen Spielern als
   „Unbekanntes Item" (nur Materialliste + Kosten + Dauer), unsichtbare Items
   sieht nur der DM
-- **Merkliste** und **Anfragen an den DM** (bearbeitbar/stornierbar durch den
-  Spieler, Status offen/angenommen/abgelehnt durch den DM)
+- **Merkliste** pro Spieler
 - **Öffentlicher Shop**: Suchen, Filtern und Stöbern funktionieren **ohne Anmeldung**;
-  nur Merkliste und Anfragen brauchen einen Nutzernamen
+  nur die Merkliste braucht einen Nutzernamen
 - **Registrierung nur mit Name** – Passwort optional (leer lassen = Login nur mit Name)
 - **Admin-Oberfläche**: Items anlegen/bearbeiten/löschen, eigene Rarity-Stufen
-  pflegen, Anfragen einsehen und beantworten, **Nutzerübersicht mit einsehbaren
-  Passwörtern** (nur für vertraute private Gruppen gedacht)
+  pflegen, **Nutzerübersicht mit einsehbaren Passwörtern** (nur für vertraute
+  private Gruppen gedacht)
+- **Datenbank persistiert bei Updates**: `instance/shop.db` liegt außerhalb von
+  Git (siehe `.gitignore`), `git pull` löscht keine Daten
 - **Verwaltungs-Accounts**: Der DM legt Accounts an, die **freigegebene** Items
   bearbeiten dürfen (pro Item ein Freigabe-Toggle durch den DM; Sperren =
   nur DM). Alle Felder außer dem Namen sind optional – fehlende Angaben
@@ -44,7 +45,7 @@ Erster DM-Account: `dm` / `dm12345` (über Umgebungsvariable `ADMIN_PASSWORD` ä
 
 ## Tests
 ```bash
-python3 test_flow.py    # testet Login, Filter, Sichtbarkeit, Merkliste, Anfragen, Admin
+python3 test_flow.py    # testet Login, Filter, Sichtbarkeit, Merkliste, Admin, Export
 ```
 
 ## Projektstruktur
