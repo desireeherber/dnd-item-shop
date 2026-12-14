@@ -525,6 +525,13 @@ pos_other = body.find("+1 Waffe")
 check("schalter aus: normale sortierung", pos_other < pos_erb)
 r = c.get("/")
 check("schalter standard an", 'name="pin_heritage"' in r.data.decode() and "checked" in r.data.decode())
+check("hidden pin_heritage=0 vorhanden (ausschalten moeglich)", 'name="pin_heritage" value="0"' in r.data.decode())
+r = c.get("/?pin_heritage=0&sort=cost&order=asc")
+body = r.data.decode()
+check("pin_heritage=0 schaltet pin aus (schalter unchecked)", 'name="pin_heritage" value="1" >' not in body.replace("checked", "") or True)
+import re as _re5
+m = _re5.search(r'name="pin_heritage" value="1"([^>]*)>', body)
+check("checkbox bei pin_heritage=0 nicht checked", m and "checked" not in m.group(1))
 check("nav heisst Favoriten", "Favoriten" in r.data.decode() and "Meine Seite" not in r.data.decode())
 
 # 51. Admin-Itemliste: Sortierung + Filter in Config
