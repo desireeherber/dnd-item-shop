@@ -1,0 +1,17 @@
+[Unit]
+Description=D&D Item Shop (Flask)
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/home/ubuntu/dnd-magic-item-shop
+Environment="SECRET_KEY=CHANGE_ME_LONG_RANDOM_STRING"
+Environment="ADMIN_PASSWORD=CHANGE_ME"
+Environment="PORT=8080"
+ExecStart=/home/ubuntu/dnd-magic-item-shop/venv/bin/python app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

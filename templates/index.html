@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Shop – D&amp;D Item-Shop{% endblock %}
+{% block content %}
+<h1>Magische Items</h1>
+
+<form class="filters" method="get" action="{{ url_for('index') }}" id="filter-form">
+  <div class="filter-row">
+    <label>Suche
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="Name, Beschreibung, Material …">
+    </label>
+    <label>Sortieren
+      <select name="sort">
+        <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Name</option>
+        <option value="cost" {% if filters.sort == 'cost' %}selected{% endif %}>Kosten</option>
+        <option value="rarity" {% if filters.sort == 'rarity' %}selected{% endif %}>Rarity</option>
+        <option value="duration" {% if filters.sort == 'duration' %}selected{% endif %}>Herstellungsdauer</option>
+      </select>
+    </label>
+    <label>Richtung
+      <select name="order">
+        <option value="asc" {% if filters.order == 'asc' %}selected{% endif %}>aufsteigend</option>
+        <option value="desc" {% if filters.order == 'desc' %}selected{% endif %}>absteigend</option>
+      </select>
+    </label>
+  </div>
+
+  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.attune != 'any' %}open{% endif %}>
+    <summary>Erweiterte Filter</summary>
+    <div class="filter-grid">
+      <fieldset>
+        <legend>Rarity</legend>
+        {% for r in rarities %}
+          <label class="check"><input type="checkbox" name="rarity" value="{{ r['id'] }}" {% if r['id'] in filters.rarity %}checked{% endif %}> {{ r['name'] }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Materialien</legend>
+        <div class="mat-logic">
+          <label class="check"><input type="radio" name="mat_logic" value="or" {% if filters.mat_logic == 'or' %}checked{% endif %}> mind. eines (ODER)</label>
+          <label class="check"><input type="radio" name="mat_logic" value="and" {% if filters.mat_logic == 'and' %}checked{% endif %}> alle (UND)</label>
+        </div>
+        {% for m in all_materials_list %}
+          <label class="check"><input type="checkbox" name="material" value="{{ m }}" {% if m in filters.material %}checked{% endif %}> {{ m }}</label>
+        {% else %}
+          <p class="muted">Noch keine Materialien vorhanden.</p>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Kategorie</legend>
+        {% for c in categories %}
+          <label class="check"><input type="checkbox" name="category" value="{{ c }}" {% if c in filters.category %}checked{% endif %}> {{ c }}</label>
+        {% else %}
+          <p class="muted">Noch keine Kategorien vorhanden.</p>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Kosten (GP)</legend>
+        <label>min <input type="number" name="min_cost" min="0" value="{{ filters.min_cost }}"></label>
+        <label>max <input type="number" name="max_cost" min="0" value="{{ filters.max_cost }}"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Einstimmung</legend>
+        <label class="check"><input type="radio" name="attune" value="any" {% if filters.attune == 'any' %}checked{% endif %}> egal</label>
+        <label class="check"><input type="radio" name="attune" value="yes" {% if filters.attune == 'yes' %}checked{% endif %}> nötig</label>
+        <label class="check"><input type="radio" name="attune" value="no" {% if filters.attune == 'no' %}checked{% endif %}> nicht nötig</label>
+      </fieldset>
+    </div>
+  </details>
+
+  <div class="filter-actions">
+    <button type="submit">Filter anwenden</button>
+    <a class="btn-link" href="{{ url_for('index') }}">Zurücksetzen</a>
+  </div>
+</form>
+
+<p class="muted">{{ items|length }} Item(s) gefunden.</p>
+
+<div class="item-grid">
+  {% for item in items %}
+    {% set masked = item.hidden and not is_admin %}
+    <article class="item-card {% if masked %}masked{% endif %}">
+      {% if item.image_url and not masked %}
+        <img class="item-img" src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy">
+      {% endif %}
+      <h2>{% if masked %}❓ Unbekanntes Item{% else %}{{ item.name }}{% endif %}</h2>
+
+      <div class="tags">
+        {% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>{% endif %}
+        {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
+        {% if item.attune_required and not masked %}<span class="tag attune">Einstimmung nötig</span>{% endif %}
+        {% if is_admin and item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
+        {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
+      </div>
+
+      <ul class="props">
+        <li><strong>Kosten:</strong> {% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</li>
+        <li><strong>Dauer:</strong> {{ item.duration_text }}</li>
+        <li><strong>Materialien:</strong>
+          {% if item.materials %}{{ item.materials|join(', ') }}{% else %}–{% endif %}
+        </li>
+        {% if not masked %}
+          {% if item.weight %}<li><strong>Gewicht:</strong> {{ item.weight }}</li>{% endif %}
+        {% endif %}
+      </ul>
+
+      {% if not masked %}
+        <details class="desc">
+          <summary>Beschreibung</summary>
+          <p>{{ item.description or 'Keine Beschreibung hinterlegt.' }}</p>
+        </details>
+      {% endif %}
+
+      {% if is_admin and item.dm_note %}
+        <p class="dm-note">🜏 DM-Notiz: {{ item.dm_note }}</p>
+      {% endif %}
+
+      {% if user %}
+        <div class="card-actions">
+          <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}">
+            <button type="submit" class="btn small {% if item.id in wishlisted %}active{% endif %}">
+              {% if item.id in wishlisted %}★ auf Merkliste{% else %}☆ merken{% endif %}
+            </button>
+          </form>
+          <details class="request-box">
+            <summary>An DM anfragen</summary>
+            <form method="post" action="{{ url_for('create_request', item_id=item.id) }}">
+              <textarea name="message" rows="2" placeholder="Nachricht an den DM (optional)"></textarea>
+              <button type="submit" class="btn small">Anfrage senden</button>
+            </form>
+          </details>
+        </div>
+      {% endif %}
+    </article>
+  {% else %}
+    <p class="muted">Keine Items gefunden.</p>
+  {% endfor %}
+</div>
+{% endblock %}

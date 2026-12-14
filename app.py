@@ -1,0 +1,710 @@
+import os
+import secrets
+import sqlite3
+from functools import wraps
+
+from flask import (
+    Flask, abort, flash, g, redirect, render_template, request,
+    session, url_for,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
+os.makedirs(INSTANCE_DIR, exist_ok=True)
+
+DATABASE = os.path.join(INSTANCE_DIR, "shop.db")
+
+app = Flask(__name__)
+
+secret_file = os.path.join(INSTANCE_DIR, "secret_key")
+if os.environ.get("SECRET_KEY"):
+    app.secret_key = os.environ["SECRET_KEY"]
+elif os.path.exists(secret_file):
+    with open(secret_file) as f:
+        app.secret_key = f.read().strip()
+else:
+    key = secrets.token_hex(32)
+    with open(secret_file, "w") as f:
+        f.write(key)
+    app.secret_key = key
+
+OFFICIAL_RARITIES = [
+    "Gewöhnlich", "Ungewöhnlich", "Selten",
+    "Sehr selten", "Legendär", "Artefakt",
+]
+
+MAX_MATERIALS = 3
+REQUEST_STATUSES = ["offen", "angenommen", "abgelehnt"]
+
+
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(DATABASE)
+        g.db.row_factory = sqlite3.Row
+        g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(exc):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+
+def init_db():
+    db = get_db()
+    db.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            is_admin INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS rarities (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE,
+            sort_order INTEGER NOT NULL,
+            custom INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS materials (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE
+        );
+        CREATE TABLE IF NOT EXISTS items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            rarity_id INTEGER REFERENCES rarities(id),
+            category TEXT NOT NULL DEFAULT '',
+            cost_gp INTEGER,
+            craft_days INTEGER NOT NULL DEFAULT 0,
+            craft_hours REAL NOT NULL DEFAULT 0,
+            attune_required INTEGER NOT NULL DEFAULT 0,
+            weight TEXT NOT NULL DEFAULT '',
+            image_url TEXT NOT NULL DEFAULT '',
+            dm_note TEXT NOT NULL DEFAULT '',
+            hidden INTEGER NOT NULL DEFAULT 0,
+            invisible INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE TABLE IF NOT EXISTS item_materials (
+            item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+            PRIMARY KEY (item_id, material_id)
+        );
+        CREATE TABLE IF NOT EXISTS wishlist (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            PRIMARY KEY (user_id, item_id)
+        );
+        CREATE TABLE IF NOT EXISTS requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            message TEXT NOT NULL DEFAULT '',
+            status TEXT NOT NULL DEFAULT 'offen',
+            created_at TEXT NOT NULL DEFAULT (datetime('now')),
+            updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        """
+    )
+    for i, name in enumerate(OFFICIAL_RARITIES, start=1):
+        db.execute(
+            "INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)",
+            (name, i),
+        )
+    db.execute(
+        "INSERT OR IGNORE INTO users (username, password_hash, is_admin) VALUES (?, ?, 1)",
+        ("dm", generate_password_hash(os.environ.get("ADMIN_PASSWORD", "dm12345"))),
+    )
+    db.commit()
+
+
+def query(sql, args=()):
+    cur = get_db().execute(sql, args)
+    rows = cur.fetchall()
+    cur.close()
+    return rows
+
+
+def query_one(sql, args=()):
+    return get_db().execute(sql, args).fetchone()
+
+
+def current_user():
+    uid = session.get("user_id")
+    if uid is None:
+        return None
+    return query_one("SELECT * FROM users WHERE id = ?", (uid,))
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if current_user() is None:
+            flash("Bitte einloggen.", "error")
+            return redirect(url_for("login", next=request.full_path))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def admin_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        user = current_user()
+        if user is None:
+            flash("Bitte einloggen.", "error")
+            return redirect(url_for("login", next=request.full_path))
+        if not user["is_admin"]:
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapped
+
+
+def item_materials(item_id):
+    return [
+        r["name"]
+        for r in query(
+            "SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id "
+            "WHERE im.item_id = ? ORDER BY m.name",
+            (item_id,),
+        )
+    ]
+
+
+def duration_text(item):
+    days = item["craft_days"] or 0
+    hours = item["craft_hours"] or 0
+    parts = []
+    if days:
+        parts.append(f"{days} T")
+    if hours:
+        h = int(hours) if float(hours).is_integer() else hours
+        parts.append(f"{h} h")
+    return " ".join(parts) if parts else "–"
+
+
+def duration_hours(item):
+    return (item["craft_days"] or 0) * 24 + (item["craft_hours"] or 0)
+
+
+def all_rarities():
+    return query("SELECT * FROM rarities ORDER BY sort_order, name")
+
+
+def all_materials():
+    return [r["name"] for r in query("SELECT name FROM materials ORDER BY name")]
+
+
+def all_categories():
+    return [
+        r["category"]
+        for r in query(
+            "SELECT DISTINCT category FROM items WHERE category != '' ORDER BY category"
+        )
+    ]
+
+
+def get_item_or_404(item_id):
+    item = query_one(
+        "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order "
+        "FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.id = ?",
+        (item_id,),
+    )
+    if item is None:
+        abort(404)
+    return item
+
+
+@app.route("/")
+def index():
+    user = current_user()
+    is_admin = bool(user and user["is_admin"])
+
+    q = request.args.get("q", "").strip()
+    rarity_ids = request.args.getlist("rarity", type=int)
+    categories = request.args.getlist("category")
+    materials = [m.strip() for m in request.args.getlist("material") if m.strip()]
+    mat_logic = request.args.get("mat_logic", "or")
+    if mat_logic not in ("and", "or"):
+        mat_logic = "or"
+    min_cost = request.args.get("min_cost", type=int)
+    max_cost = request.args.get("max_cost", type=int)
+    attune = request.args.get("attune", "any")
+    sort = request.args.get("sort", "name")
+    order = request.args.get("order", "asc")
+
+    sql = (
+        "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order "
+        "FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
+    )
+    args = []
+
+    if not is_admin:
+        sql += " AND i.invisible = 0"
+
+    if q:
+        like = f"%{q}%"
+        if is_admin:
+            sql += (
+                " AND (i.name LIKE ? OR i.description LIKE ? OR EXISTS ("
+                "SELECT 1 FROM item_materials im JOIN materials m ON m.id = im.material_id "
+                "WHERE im.item_id = i.id AND m.name LIKE ?))"
+            )
+            args += [like, like, like]
+        else:
+            sql += (
+                " AND ((i.hidden = 0 AND (i.name LIKE ? OR i.description LIKE ?))"
+                " OR EXISTS (SELECT 1 FROM item_materials im JOIN materials m ON m.id = im.material_id "
+                "WHERE im.item_id = i.id AND m.name LIKE ?))"
+            )
+            args += [like, like, like]
+
+    if rarity_ids:
+        sql += f" AND i.rarity_id IN ({','.join('?' * len(rarity_ids))})"
+        args += rarity_ids
+    if categories:
+        sql += f" AND i.category IN ({','.join('?' * len(categories))})"
+        args += categories
+    if materials:
+        if mat_logic == "and":
+            for m in materials:
+                sql += (
+                    " AND EXISTS (SELECT 1 FROM item_materials im JOIN materials mm "
+                    "ON mm.id = im.material_id WHERE im.item_id = i.id AND mm.name = ?)"
+                )
+                args.append(m)
+        else:
+            sql += (
+                " AND EXISTS (SELECT 1 FROM item_materials im JOIN materials mm "
+                f"ON mm.id = im.material_id WHERE im.item_id = i.id AND mm.name IN ({','.join('?' * len(materials))}))"
+            )
+            args += materials
+    if min_cost is not None:
+        sql += " AND i.cost_gp IS NOT NULL AND i.cost_gp >= ?"
+        args.append(min_cost)
+    if max_cost is not None:
+        sql += " AND i.cost_gp IS NOT NULL AND i.cost_gp <= ?"
+        args.append(max_cost)
+    if attune == "yes":
+        sql += " AND i.attune_required = 1"
+    elif attune == "no":
+        sql += " AND i.attune_required = 0"
+
+    sort_map = {
+        "name": "i.name COLLATE NOCASE",
+        "cost": "i.cost_gp",
+        "rarity": "r.sort_order",
+        "duration": "(i.craft_days * 24 + i.craft_hours)",
+    }
+    direction = "DESC" if order == "desc" else "ASC"
+    sql += f" ORDER BY {sort_map.get(sort, sort_map['name'])} {direction}, i.name COLLATE NOCASE"
+
+    items = query(sql, args)
+    enriched = []
+    for it in items:
+        d = dict(it)
+        d["materials"] = item_materials(it["id"])
+        d["duration_text"] = duration_text(it)
+        enriched.append(d)
+
+    wishlisted = set()
+    if user:
+        wishlisted = {
+            r["item_id"] for r in query("SELECT item_id FROM wishlist WHERE user_id = ?", (user["id"],))
+        }
+
+    return render_template(
+        "index.html",
+        items=enriched,
+        rarities=all_rarities(),
+        all_materials_list=all_materials(),
+        categories=all_categories(),
+        wishlisted=wishlisted,
+        user=user,
+        is_admin=is_admin,
+        MAX_MATERIALS=MAX_MATERIALS,
+        filters=dict(
+            q=q, rarity=rarity_ids, category=categories, material=materials,
+            mat_logic=mat_logic, min_cost=request.args.get("min_cost", ""),
+            max_cost=request.args.get("max_cost", ""), attune=attune,
+            sort=sort, order=order,
+        ),
+    )
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        if not username or not password:
+            flash("Name und Passwort erforderlich.", "error")
+            return redirect(url_for("register"))
+        if query_one("SELECT id FROM users WHERE username = ?", (username,)):
+            flash("Name bereits vergeben.", "error")
+            return redirect(url_for("register"))
+        db = get_db()
+        db.execute(
+            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+            (username, generate_password_hash(password)),
+        )
+        db.commit()
+        flash("Account erstellt – bitte einloggen.", "success")
+        return redirect(url_for("login"))
+    return render_template("register.html", user=current_user())
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        row = query_one("SELECT * FROM users WHERE username = ?", (username,))
+        if row and check_password_hash(row["password_hash"], password):
+            session.clear()
+            session["user_id"] = row["id"]
+            nxt = request.args.get("next") or request.form.get("next") or ""
+            if nxt and nxt.startswith("/"):
+                return redirect(nxt)
+            return redirect(url_for("index"))
+        flash("Login fehlgeschlagen.", "error")
+    return render_template("login.html", user=current_user())
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("index"))
+
+
+@app.route("/wishlist/toggle/<int:item_id>", methods=["POST"])
+@login_required
+def toggle_wishlist(item_id):
+    user = current_user()
+    get_item_or_404(item_id)
+    db = get_db()
+    existing = query_one(
+        "SELECT 1 FROM wishlist WHERE user_id = ? AND item_id = ?", (user["id"], item_id)
+    )
+    if existing:
+        db.execute("DELETE FROM wishlist WHERE user_id = ? AND item_id = ?", (user["id"], item_id))
+        flash("Von der Merkliste entfernt.", "success")
+    else:
+        db.execute("INSERT INTO wishlist (user_id, item_id) VALUES (?, ?)", (user["id"], item_id))
+        flash("Zur Merkliste hinzugefügt.", "success")
+    db.commit()
+    return redirect(request.headers.get("Referer") or url_for("index"))
+
+
+@app.route("/request/<int:item_id>", methods=["POST"])
+@login_required
+def create_request(item_id):
+    user = current_user()
+    get_item_or_404(item_id)
+    message = request.form.get("message", "").strip()
+    existing = query_one(
+        "SELECT id FROM requests WHERE user_id = ? AND item_id = ? AND status = 'offen'",
+        (user["id"], item_id),
+    )
+    if existing:
+        flash("Für dieses Item läuft bereits eine offene Anfrage.", "error")
+    else:
+        db = get_db()
+        db.execute(
+            "INSERT INTO requests (user_id, item_id, message) VALUES (?, ?, ?)",
+            (user["id"], item_id, message),
+        )
+        db.commit()
+        flash("Anfrage an den DM gesendet.", "success")
+    return redirect(request.headers.get("Referer") or url_for("index"))
+
+
+@app.route("/request/<int:req_id>/edit", methods=["POST"])
+@login_required
+def edit_request(req_id):
+    user = current_user()
+    req = query_one("SELECT * FROM requests WHERE id = ?", (req_id,))
+    if req is None:
+        abort(404)
+    if req["user_id"] != user["id"]:
+        abort(403)
+    if req["status"] != "offen":
+        flash("Nur offene Anfragen können bearbeitet werden.", "error")
+        return redirect(url_for("my_page"))
+    db = get_db()
+    db.execute(
+        "UPDATE requests SET message = ?, updated_at = datetime('now') WHERE id = ?",
+        (request.form.get("message", "").strip(), req_id),
+    )
+    db.commit()
+    flash("Anfrage aktualisiert.", "success")
+    return redirect(url_for("my_page"))
+
+
+@app.route("/request/<int:req_id>/cancel", methods=["POST"])
+@login_required
+def cancel_request(req_id):
+    user = current_user()
+    req = query_one("SELECT * FROM requests WHERE id = ?", (req_id,))
+    if req is None:
+        abort(404)
+    if req["user_id"] != user["id"]:
+        abort(403)
+    db = get_db()
+    db.execute("DELETE FROM requests WHERE id = ?", (req_id,))
+    db.commit()
+    flash("Anfrage storniert.", "success")
+    return redirect(url_for("my_page"))
+
+
+@app.route("/me")
+@login_required
+def my_page():
+    user = current_user()
+    items = query(
+        "SELECT i.*, r.name AS rarity_name FROM wishlist w "
+        "JOIN items i ON i.id = w.item_id LEFT JOIN rarities r ON r.id = i.rarity_id "
+        "WHERE w.user_id = ? ORDER BY i.name COLLATE NOCASE",
+        (user["id"],),
+    )
+    enriched = []
+    for it in items:
+        d = dict(it)
+        d["materials"] = item_materials(it["id"])
+        d["duration_text"] = duration_text(it)
+        enriched.append(d)
+    reqs = query(
+        "SELECT rq.*, i.name AS item_name, i.hidden AS item_hidden FROM requests rq "
+        "JOIN items i ON i.id = rq.item_id WHERE rq.user_id = ? ORDER BY rq.created_at DESC",
+        (user["id"],),
+    )
+    return render_template(
+        "me.html", user=user, items=enriched, requests=[dict(r) for r in reqs],
+        status_options=REQUEST_STATUSES,
+    )
+
+
+def parse_item_form(form):
+    name = form.get("name", "").strip()
+    if not name:
+        raise ValueError("Name ist ein Pflichtfeld.")
+    rarity_id = form.get("rarity_id", type=int)
+    cost = form.get("cost_gp", type=int)
+    days = form.get("craft_days", type=int) or 0
+    hours_raw = form.get("craft_hours", "").strip().replace(",", ".")
+    hours = float(hours_raw) if hours_raw else 0.0
+    if days < 0 or hours < 0 or hours >= 24:
+        raise ValueError("Ungültige Herstellungsdauer (Stunden 0–23, Tage >= 0).")
+    material_names = []
+    for i in range(MAX_MATERIALS):
+        m = form.get(f"material_{i}", "").strip()
+        if m and m not in material_names:
+            material_names.append(m)
+    if len(material_names) > MAX_MATERIALS:
+        raise ValueError(f"Maximal {MAX_MATERIALS} Materialien erlaubt.")
+    return {
+        "name": name,
+        "description": form.get("description", "").strip(),
+        "rarity_id": rarity_id,
+        "category": form.get("category", "").strip(),
+        "cost_gp": cost,
+        "craft_days": days,
+        "craft_hours": hours,
+        "attune_required": 1 if form.get("attune_required") else 0,
+        "weight": form.get("weight", "").strip(),
+        "image_url": form.get("image_url", "").strip(),
+        "dm_note": form.get("dm_note", "").strip(),
+        "hidden": 1 if form.get("hidden") else 0,
+        "invisible": 1 if form.get("invisible") else 0,
+        "material_names": material_names,
+    }
+
+
+def save_item(data, item_id=None):
+    db = get_db()
+    if item_id is None:
+        cur = db.execute(
+            "INSERT INTO items (name, description, rarity_id, category, cost_gp, craft_days, "
+            "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                data["name"], data["description"], data["rarity_id"], data["category"],
+                data["cost_gp"], data["craft_days"], data["craft_hours"],
+                data["attune_required"], data["weight"], data["image_url"],
+                data["dm_note"], data["hidden"], data["invisible"],
+            ),
+        )
+        item_id = cur.lastrowid
+    else:
+        db.execute(
+            "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, cost_gp = ?, "
+            "craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
+            "dm_note = ?, hidden = ?, invisible = ? WHERE id = ?",
+            (
+                data["name"], data["description"], data["rarity_id"], data["category"],
+                data["cost_gp"], data["craft_days"], data["craft_hours"],
+                data["attune_required"], data["weight"], data["image_url"],
+                data["dm_note"], data["hidden"], data["invisible"], item_id,
+            ),
+        )
+        db.execute("DELETE FROM item_materials WHERE item_id = ?", (item_id,))
+    for m in data["material_names"]:
+        db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (m,))
+        mid = query_one("SELECT id FROM materials WHERE name = ?", (m,))["id"]
+        db.execute("INSERT OR IGNORE INTO item_materials (item_id, material_id) VALUES (?, ?)", (item_id, mid))
+    db.commit()
+    return item_id
+
+
+@app.route("/admin")
+@admin_required
+def admin_items():
+    items = query(
+        "SELECT i.*, r.name AS rarity_name FROM items i "
+        "LEFT JOIN rarities r ON r.id = i.rarity_id ORDER BY i.name COLLATE NOCASE"
+    )
+    enriched = []
+    for it in items:
+        d = dict(it)
+        d["materials"] = item_materials(it["id"])
+        d["duration_text"] = duration_text(it)
+        enriched.append(d)
+    return render_template("admin_items.html", user=current_user(), items=enriched)
+
+
+@app.route("/admin/items/new", methods=["GET", "POST"])
+@admin_required
+def admin_item_new():
+    if request.method == "POST":
+        try:
+            data = parse_item_form(request.form)
+        except ValueError as e:
+            flash(str(e), "error")
+            return redirect(url_for("admin_item_new"))
+        save_item(data)
+        flash("Item angelegt.", "success")
+        return redirect(url_for("admin_items"))
+    return render_template(
+        "admin_item_form.html", user=current_user(), item=None,
+        rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
+        MAX_MATERIALS=MAX_MATERIALS,
+    )
+
+
+@app.route("/admin/items/<int:item_id>/edit", methods=["GET", "POST"])
+@admin_required
+def admin_item_edit(item_id):
+    item = get_item_or_404(item_id)
+    if request.method == "POST":
+        try:
+            data = parse_item_form(request.form)
+        except ValueError as e:
+            flash(str(e), "error")
+            return redirect(url_for("admin_item_edit", item_id=item_id))
+        save_item(data, item_id=item_id)
+        flash("Item gespeichert.", "success")
+        return redirect(url_for("admin_items"))
+    d = dict(item)
+    d["materials"] = item_materials(item_id)
+    return render_template(
+        "admin_item_form.html", user=current_user(), item=d,
+        rarities=all_rarities(), materials=all_materials(), categories=all_categories(),
+        MAX_MATERIALS=MAX_MATERIALS,
+    )
+
+
+@app.route("/admin/items/<int:item_id>/delete", methods=["POST"])
+@admin_required
+def admin_item_delete(item_id):
+    get_item_or_404(item_id)
+    db = get_db()
+    db.execute("DELETE FROM items WHERE id = ?", (item_id,))
+    db.commit()
+    flash("Item gelöscht.", "success")
+    return redirect(url_for("admin_items"))
+
+
+@app.route("/admin/requests", methods=["GET"])
+@admin_required
+def admin_requests():
+    reqs = query(
+        "SELECT rq.*, u.username AS username, i.name AS item_name FROM requests rq "
+        "JOIN users u ON u.id = rq.user_id JOIN items i ON i.id = rq.item_id "
+        "ORDER BY rq.created_at DESC"
+    )
+    return render_template(
+        "admin_requests.html", user=current_user(),
+        requests=[dict(r) for r in reqs], status_options=REQUEST_STATUSES,
+    )
+
+
+@app.route("/admin/requests/<int:req_id>/status", methods=["POST"])
+@admin_required
+def admin_request_status(req_id):
+    status = request.form.get("status", "")
+    if status not in REQUEST_STATUSES:
+        flash("Ungültiger Status.", "error")
+        return redirect(url_for("admin_requests"))
+    db = get_db()
+    db.execute(
+        "UPDATE requests SET status = ?, updated_at = datetime('now') WHERE id = ?",
+        (status, req_id),
+    )
+    db.commit()
+    flash("Status aktualisiert.", "success")
+    return redirect(url_for("admin_requests"))
+
+
+@app.route("/admin/rarities", methods=["GET", "POST"])
+@admin_required
+def admin_rarities():
+    if request.method == "POST":
+        action = request.form.get("action")
+        db = get_db()
+        if action == "add":
+            name = request.form.get("name", "").strip()
+            if name:
+                max_order = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM rarities")["m"]
+                db.execute(
+                    "INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 1)",
+                    (name, max_order + 1),
+                )
+                db.commit()
+                flash("Rarity hinzugefügt.", "success")
+        elif action == "delete":
+            rid = request.form.get("rarity_id", type=int)
+            row = query_one("SELECT custom FROM rarities WHERE id = ?", (rid,))
+            if row and row["custom"]:
+                db.execute("UPDATE items SET rarity_id = NULL WHERE rarity_id = ?", (rid,))
+                db.execute("DELETE FROM rarities WHERE id = ?", (rid,))
+                db.commit()
+                flash("Eigene Rarity entfernt.", "success")
+            else:
+                flash("Offizielle Rarities können nicht gelöscht werden.", "error")
+        return redirect(url_for("admin_rarities"))
+    return render_template("admin_rarities.html", user=current_user(), rarities=all_rarities())
+
+
+@app.errorhandler(403)
+def forbidden(e):
+    return render_template("error.html", user=current_user(), code=403,
+                           message="Keine Berechtigung für diese Seite."), 403
+
+
+@app.errorhandler(404)
+def not_found(e):
+    return render_template("error.html", user=current_user(), code=404,
+                           message="Seite nicht gefunden."), 404
+
+
+with app.app_context():
+    init_db()
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))

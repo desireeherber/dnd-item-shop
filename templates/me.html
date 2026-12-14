@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Meine Seite – D&amp;D Item-Shop{% endblock %}
+{% block content %}
+<h1>Merkliste &amp; Anfragen von {{ user['username'] }}</h1>
+
+<h2>★ Merkliste</h2>
+{% if items %}
+  <div class="item-grid">
+    {% for item in items %}
+      <article class="item-card">
+        <h2><a href="{{ url_for('index') }}#item-{{ item.id }}">{{ item.name }}</a></h2>
+        <div class="tags">{% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>{% endif %}</div>
+        <ul class="props">
+          <li><strong>Kosten:</strong> {% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</li>
+          <li><strong>Dauer:</strong> {{ item.duration_text }}</li>
+          <li><strong>Materialien:</strong> {{ item.materials|join(', ') if item.materials else '–' }}</li>
+        </ul>
+        <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}">
+          <button type="submit" class="btn small">Entfernen</button>
+        </form>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="muted">Noch keine Items auf der Merkliste.</p>
+{% endif %}
+
+<h2>✉ Meine Anfragen an den DM</h2>
+{% if requests %}
+  <table class="req-table">
+    <thead><tr><th>Item</th><th>Nachricht</th><th>Status</th><th>Aktionen</th></tr></thead>
+    <tbody>
+      {% for r in requests %}
+        <tr>
+          <td>{% if r.item_hidden %}❓ Unbekanntes Item{% else %}{{ r.item_name }}{% endif %}</td>
+          <td>
+            {% if r.status == 'offen' %}
+              <form method="post" action="{{ url_for('edit_request', req_id=r.id) }}" class="inline-form">
+                <textarea name="message" rows="2">{{ r.message }}</textarea>
+                <button type="submit" class="btn small">Speichern</button>
+              </form>
+            {% else %}
+              {{ r.message or '–' }}
+            {% endif %}
+          </td>
+          <td><span class="status status-{{ r.status }}">{{ r.status }}</span></td>
+          <td>
+            {% if r.status == 'offen' %}
+              <form method="post" action="{{ url_for('cancel_request', req_id=r.id) }}" class="inline-form">
+                <button type="submit" class="btn small danger">Stornieren</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p class="muted">Noch keine Anfragen gestellt.</p>
+{% endif %}
+{% endblock %}

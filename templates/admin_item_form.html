@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Item bearbeiten{% else %}Neues Item{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if item %}Item bearbeiten: {{ item.name }}{% else %}Neues Item{% endif %}</h1>
+<form class="item-form" method="post">
+  <label>Name *
+    <input type="text" name="name" required value="{{ item.name if item else '' }}">
+  </label>
+
+  <label>Beschreibung
+    <textarea name="description" rows="5">{{ item.description if item else '' }}</textarea>
+  </label>
+
+  <div class="form-grid">
+    <label>Rarity
+      <select name="rarity_id">
+        <option value="">– keine –</option>
+        {% for r in rarities %}
+          <option value="{{ r['id'] }}" {% if item and item.rarity_id == r['id'] %}selected{% endif %}>{{ r['name'] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Kategorie
+      <input type="text" name="category" list="category-list" value="{{ item.category if item else '' }}">
+      <datalist id="category-list">
+        {% for c in categories %}<option value="{{ c }}">{% endfor %}
+      </datalist>
+    </label>
+
+    <label>Kosten (GP)
+      <input type="number" name="cost_gp" min="0" value="{{ item.cost_gp if item and item.cost_gp is not none else '' }}">
+    </label>
+
+    <label>Gewicht
+      <input type="text" name="weight" value="{{ item.weight if item else '' }}" placeholder="z. B. 1,5 kg">
+    </label>
+
+    <label>Herstellung (Tage)
+      <input type="number" name="craft_days" min="0" value="{{ item.craft_days if item else 0 }}">
+    </label>
+
+    <label>Herstellung (Stunden, 0–23)
+      <input type="text" name="craft_hours" inputmode="decimal" value="{{ item.craft_hours if item else 0 }}" placeholder="z. B. 2.5">
+    </label>
+
+    <label>Bild-URL
+      <input type="url" name="image_url" value="{{ item.image_url if item else '' }}" placeholder="https://…">
+    </label>
+  </div>
+
+  <fieldset>
+    <legend>Materialien (max. {{ MAX_MATERIALS }})</legend>
+    <datalist id="material-list">
+      {% for m in materials %}<option value="{{ m }}">{% endfor %}
+    </datalist>
+    {% for i in range(MAX_MATERIALS) %}
+      <input type="text" name="material_{{ i }}" list="material-list"
+             value="{{ item.materials[i] if item and item.materials|length > i else '' }}"
+             placeholder="Material {{ i + 1 }}">
+    {% endfor %}
+  </fieldset>
+
+  <label>DM-Notiz (nur für dich sichtbar)
+    <textarea name="dm_note" rows="3">{{ item.dm_note if item else '' }}</textarea>
+  </label>
+
+  <div class="checkbox-row">
+    <label class="check"><input type="checkbox" name="attune_required" {% if item and item.attune_required %}checked{% endif %}> Einstimmung nötig</label>
+    <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>
+    <label class="check"><input type="checkbox" name="invisible" {% if item and item.invisible %}checked{% endif %}> Unsichtbar (nur DM sieht das Item)</label>
+  </div>
+
+  <div class="filter-actions">
+    <button type="submit">{% if item %}Speichern{% else %}Anlegen{% endif %}</button>
+    <a class="btn-link" href="{{ url_for('admin_items') }}">Abbrechen</a>
+  </div>
+</form>
+{% endblock %}

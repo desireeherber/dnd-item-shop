@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Admin: Rarities{% endblock %}
+{% block content %}
+<h1>Rarity-Stufen verwalten</h1>
+<form class="inline-form" method="post" action="{{ url_for('admin_rarities') }}">
+  <input type="hidden" name="action" value="add">
+  <input type="text" name="name" placeholder="Neue eigene Rarity" required>
+  <button type="submit" class="btn small">Hinzufügen</button>
+</form>
+<ul class="rarity-list">
+  {% for r in rarities %}
+    <li>
+      {{ r.name }}
+      {% if r.custom %}
+        <form method="post" action="{{ url_for('admin_rarities') }}" class="inline-form">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="rarity_id" value="{{ r['id'] }}">
+          <button type="submit" class="btn small danger">Löschen</button>
+        </form>
+      {% else %}
+        <span class="muted">(offiziell)</span>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

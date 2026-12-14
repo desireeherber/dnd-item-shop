@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Registrieren – D&amp;D Item-Shop{% endblock %}
+{% block content %}
+<h1>Registrieren</h1>
+<form class="auth-form" method="post">
+  <label>Spielername <input type="text" name="username" required autofocus></label>
+  <label>Passwort <input type="password" name="password" required></label>
+  <button type="submit">Account erstellen</button>
+</form>
+<p>Schon registriert? <a href="{{ url_for('login') }}">Login</a></p>
+{% endblock %}
