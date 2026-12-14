@@ -811,6 +811,14 @@ check("gleiche id behalten", rows[0]["id"] == fid)
 check("inhalt aktualisiert", rows[0]["cost_gp"] == 42 and rows[0]["forge_tier"] == 2 and "Neu beschrieben" in rows[0]["description"])
 check("favorit bleibt verknüpft", len(wl) == 1)
 
+# 69. Neue T1-Seeds vorhanden, attunement korrekt, bestehende Eintraege unberuehrt
+with app.app_context():
+    new = query("SELECT name, attune_required FROM items WHERE name IN "
+                "('Amulet of the Drunkard','Clockwork Faefly','Mockingblade','Frozen Dagger','Headband of Intellect','Brawler\'s Ring')")
+d = {r["name"]: r["attune_required"] for r in new}
+check("neue seeds vorhanden", len(d) == 6)
+check("attunement-flags korrekt", d.get("Clockwork Faefly") == 1 and d.get("Mockingblade") == 1 and d.get("Frozen Dagger") == 1 and d.get("Headband of Intellect") == 1 and d.get("Amulet of the Drunkard") == 0 and d.get("Brawler's Ring") == 0)
+
 print()
 if failures:
     print("FAILURES:", failures)
