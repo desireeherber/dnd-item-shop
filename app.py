@@ -355,19 +355,21 @@ def index():
     q = request.args.get("q", "").strip()
     rarity_ids = request.args.getlist("rarity", type=int)
     categories = request.args.getlist("category")
-    materials = [m.strip() for m in request.args.getlist("material") if m.strip()]
+    materials = [m.strip() for m in (
+        request.args.get("material_1", ""), request.args.get("material_2", ""),
+        request.args.get("material_3", ""),
+    ) if m.strip()]
     mat_logic = request.args.get("mat_logic", "or")
     if mat_logic not in ("and", "or"):
         mat_logic = "or"
     min_cost = request.args.get("min_cost", type=int)
     max_cost = request.args.get("max_cost", type=int)
     attune = request.args.get("attune", "any")
-    image = request.args.get("image", "any")
-    if image not in ("any", "with", "without"):
-        image = "any"
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
     visibility = request.args.get("visibility", "all")
     if visibility not in ("all", "visible", "hidden", "invisible"):
+        visibility = "all"
+    if visibility == "invisible" and not is_admin:
         visibility = "all"
     sort = request.args.get("sort", "name")
     order = request.args.get("order", "asc")
@@ -429,18 +431,14 @@ def index():
         sql += " AND i.attune_required = 1"
     elif attune == "no":
         sql += " AND i.attune_required = 0"
-    if image == "with":
-        sql += " AND (i.image_file != '' OR i.image_url != '')"
-    elif image == "without":
-        sql += " AND i.image_file = '' AND i.image_url = ''"
     if only_wishlist:
         sql += " AND EXISTS (SELECT 1 FROM wishlist w WHERE w.user_id = ? AND w.item_id = i.id)"
         args.append(user["id"])
-    if is_admin and visibility == "hidden":
+    if visibility == "hidden":
         sql += " AND i.hidden = 1"
-    elif is_admin and visibility == "invisible":
+    elif visibility == "invisible":
         sql += " AND i.invisible = 1"
-    elif is_admin and visibility == "visible":
+    elif visibility == "visible":
         sql += " AND i.hidden = 0 AND i.invisible = 0"
 
     sort_map = {
@@ -482,8 +480,10 @@ def index():
             q=q, rarity=rarity_ids, category=categories, material=materials,
             mat_logic=mat_logic, min_cost=request.args.get("min_cost", ""),
             max_cost=request.args.get("max_cost", ""), attune=attune,
-            image=image, only_wishlist=only_wishlist, visibility=visibility,
+            only_wishlist=only_wishlist, visibility=visibility,
             sort=sort, order=order, pin_heritage=pin_heritage,
+            material_1=request.args.get("material_1", ""), material_2=request.args.get("material_2", ""),
+            material_3=request.args.get("material_3", ""),
         ),
     )
 

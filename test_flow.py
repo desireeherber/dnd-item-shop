@@ -113,17 +113,17 @@ check("admin sieht unsichtbares", "Trank der unsichtbaren Tranke" in body)
 check("admin sieht dm-notiz", "Quest-Item für Kapitel 3" in body)
 
 # 11. Filter: Material ODER
-r = c.get("/?material=Mithril")
+r = c.get("/?material_1=Mithril")
 check("filter material ODER (mithril)", "Flammenschwert" in r.data.decode())
-r = c.get("/?material=Spinnenseide")
+r = c.get("/?material_1=Spinnenseide")
 check("filter material ODER (spinnenseide -> unsichtbar nicht Treffer)", "Flammenschwert" not in r.data.decode())
 
 # 12. Filter: Material UND
-r = c.get("/?mat_logic=and&material=Obsidianscherben&material=Essenz%20eines%20Lichs")
+r = c.get("/?mat_logic=and&material_1=Obsidianscherben&material_2=Essenz%20eines%20Lichs")
 check("filter UND (2 materialien des verdeckten items -> platzhalter)", "Unbekanntes Item" in r.data.decode())
-r = c.get("/?mat_logic=and&material=Obsidian&material=Essenz%20eines%20Lichs")
+r = c.get("/?mat_logic=and&material_1=Obsidian&material_2=Essenz%20eines%20Lichs")
 check("filter UND teilstring zaehlt nicht", "Unbekanntes Item" not in r.data.decode())
-r = c.get("/?mat_logic=and&material=Mithril&material=Spinnenseide")
+r = c.get("/?mat_logic=and&material_1=Mithril&material_2=Spinnenseide")
 check("filter UND keine treffer", "Flammenschwert" not in r.data.decode() and "Unbekanntes Item" not in r.data.decode())
 
 # 13. Kostenfilter
@@ -209,12 +209,6 @@ m = re.search(r'/uploads/([a-f0-9]+\.png)', body)
 r = c.get(f"/uploads/{m.group(1)}")
 check("upload route liefert bild", r.status_code == 200 and r.data.startswith(b"\x89PNG"))
 
-# 28. Neue Filter: mit/ohne Bild
-r = c.get("/?image=with")
-check("filter mit bild", "Schild der Weisen" in r.data.decode() and "Flammenschwert" not in r.data.decode())
-r = c.get("/?image=without")
-check("filter ohne bild", "Flammenschwert" in r.data.decode() and "Schild der Weisen" not in r.data.decode())
-
 # 29. Filter nur Merkliste (item 1 = Flammenschwert ist auf der Merkliste)
 c.post("/login", data={"username": "aragorn", "password": "pw123"})
 r = c.get("/?only_wishlist=1")
@@ -225,6 +219,13 @@ r = ca.get("/?visibility=hidden")
 check("admin filter verdeckt", "Auge des Lichs" in r.data.decode() and "Flammenschwert" not in r.data.decode())
 r = ca.get("/?visibility=invisible")
 check("admin filter unsichtbar", "Trank der unsichtbaren Tranke" in r.data.decode() and "Flammenschwert" not in r.data.decode())
+r = c.get("/?visibility=invisible")
+check("spieler: invisible-filter wird ignoriert (zeigt alles)", "Flammenschwert" in r.data.decode())
+r = c.get("/?visibility=hidden")
+check("spieler kann nach verdeckt filtern", "Unbekanntes Item" in r.data.decode() and "Flammenschwert" not in r.data.decode())
+check("bild-filter entfernt", 'name="image"' not in c.get("/").data.decode())
+check("material-dropdowns (3 selects)", c.get("/").data.decode().count('name="material_') == 3)
+check("attunement heisst Attunement", "Attunement" in c.get("/").data.decode() and "Einstimmung" not in c.get("/").data.decode())
 
 # 31. Anonym: Shop durchsuchbar, Hinweis da, keine Merkliste/Anfrage-Buttons
 anon = app.test_client()

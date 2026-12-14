@@ -36,7 +36,7 @@
     </label>
   </div>
 
-  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.attune != 'any' or filters.image != 'any' or filters.only_wishlist or filters.visibility != 'all' %}open{% endif %}>
+  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.attune != 'any' or filters.only_wishlist or filters.visibility != 'all' or filters.material_1 or filters.material_2 or filters.material_3 %}open{% endif %}>
     <summary>Erweiterte Filter</summary>
     <div class="filter-grid">
       <fieldset>
@@ -46,15 +46,20 @@
         {% endfor %}
       </fieldset>
       <fieldset>
-        <legend>Materialien</legend>
+        <legend>Materialien (max. 3)</legend>
         <div class="mat-logic">
           <label class="check"><input type="radio" name="mat_logic" value="or" {% if filters.mat_logic == 'or' %}checked{% endif %}> mind. eines (ODER)</label>
           <label class="check"><input type="radio" name="mat_logic" value="and" {% if filters.mat_logic == 'and' %}checked{% endif %}> alle (UND)</label>
         </div>
-        {% for m in all_materials_list %}
-          <label class="check"><input type="checkbox" name="material" value="{{ m }}" {% if m in filters.material %}checked{% endif %}> {{ m }}</label>
-        {% else %}
-          <p class="muted">Noch keine Materialien vorhanden.</p>
+        {% for i in [1, 2, 3] %}
+          <label style="margin: 0.25rem 0;">Material {{ i }}
+            <select name="material_{{ i }}">
+              <option value="">– egal –</option>
+              {% for m in all_materials_list %}
+                <option value="{{ m }}" {% if filters['material_' ~ i] == m %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+          </label>
         {% endfor %}
       </fieldset>
       <fieldset>
@@ -71,16 +76,10 @@
         <label>max <input type="number" name="max_cost" min="0" value="{{ filters.max_cost }}"></label>
       </fieldset>
       <fieldset>
-        <legend>Einstimmung</legend>
+        <legend>Attunement</legend>
         <label class="check"><input type="radio" name="attune" value="any" {% if filters.attune == 'any' %}checked{% endif %}> egal</label>
         <label class="check"><input type="radio" name="attune" value="yes" {% if filters.attune == 'yes' %}checked{% endif %}> nötig</label>
         <label class="check"><input type="radio" name="attune" value="no" {% if filters.attune == 'no' %}checked{% endif %}> nicht nötig</label>
-      </fieldset>
-      <fieldset>
-        <legend>Bild</legend>
-        <label class="check"><input type="radio" name="image" value="any" {% if filters.image == 'any' %}checked{% endif %}> egal</label>
-        <label class="check"><input type="radio" name="image" value="with" {% if filters.image == 'with' %}checked{% endif %}> mit Bild</label>
-        <label class="check"><input type="radio" name="image" value="without" {% if filters.image == 'without' %}checked{% endif %}> ohne Bild</label>
       </fieldset>
       {% if user %}
         <fieldset>
@@ -88,12 +87,15 @@
           <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Merkliste</label>
         </fieldset>
       {% endif %}
+      <fieldset>
+        <legend>Sichtbarkeit</legend>
+        <label class="check"><input type="radio" name="visibility" value="all" {% if filters.visibility == 'all' %}checked{% endif %}> alle</label>
+        <label class="check"><input type="radio" name="visibility" value="visible" {% if filters.visibility == 'visible' %}checked{% endif %}> nur sichtbare</label>
+        <label class="check"><input type="radio" name="visibility" value="hidden" {% if filters.visibility == 'hidden' %}checked{% endif %}> nur verdeckte</label>
+      </fieldset>
       {% if is_admin %}
       <fieldset class="admin-only">
-          <legend>🔒 Sichtbarkeit (nur DM)</legend>
-          <label class="check"><input type="radio" name="visibility" value="all" {% if filters.visibility == 'all' %}checked{% endif %}> alle</label>
-          <label class="check"><input type="radio" name="visibility" value="visible" {% if filters.visibility == 'visible' %}checked{% endif %}> nur sichtbare</label>
-          <label class="check"><input type="radio" name="visibility" value="hidden" {% if filters.visibility == 'hidden' %}checked{% endif %}> nur verdeckte</label>
+          <legend>🔒 nur unsichtbare (nur DM)</legend>
           <label class="check"><input type="radio" name="visibility" value="invisible" {% if filters.visibility == 'invisible' %}checked{% endif %}> nur unsichtbare</label>
         </fieldset>
       {% endif %}
@@ -130,7 +132,7 @@
             {% elif not masked %}<span class="tag missing-tag">keine Seltenheit</span>{% endif %}
             {% if not masked %}<span class="tag" title="Forge-Tier">🔨 T{{ item.forge_tier }}</span>{% endif %}
             {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
-            {% if item.attune_required and not masked %}<span class="tag attune">Einstimmung</span>{% endif %}
+            {% if item.attune_required and not masked %}<span class="tag attune">Attunement</span>{% endif %}
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.materials %}
             {% if incomplete and not masked %}<span class="tag missing-tag">unvollständig</span>{% endif %}
             {% if is_admin and item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}

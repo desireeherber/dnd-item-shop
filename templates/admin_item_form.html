@@ -95,7 +95,7 @@
   {% endif %}
 
   <div class="checkbox-row">
-    <label class="check"><input type="checkbox" name="attune_required" {% if item and item.attune_required %}checked{% endif %}> Einstimmung nötig</label>
+    <label class="check"><input type="checkbox" name="attune_required" {% if item and item.attune_required %}checked{% endif %}> Attunement nötig</label>
     {% if is_admin %}
       <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>
       {% set inv_allowed = (item.invisible_allowed if item else new_item_invisible_allowed) %}
