@@ -47,8 +47,9 @@ OFFICIAL_RARITIES = [
 MAX_MATERIALS = 3
 OFFICIAL_CATEGORIES = [
     "Ammunition", "Armor", "Potion", "Ring", "Rod", "Scroll",
-    "Shield", "Staff", "Wand", "Weapon", "Wondrous Item",
+    "Shield", "Staff", "Wand", "Weapon", "Wondrous Item", "Heritage Item",
 ]
+HERITAGE_CATEGORY = "Heritage Item"
 
 
 def get_db():
@@ -370,6 +371,7 @@ def index():
         visibility = "all"
     sort = request.args.get("sort", "name")
     order = request.args.get("order", "asc")
+    pin_heritage = request.args.get("pin_heritage", "1") == "1"
 
     sql = (
         "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order "
@@ -448,7 +450,8 @@ def index():
         "duration": "(i.craft_days * 24 + i.craft_hours)",
     }
     direction = "DESC" if order == "desc" else "ASC"
-    sql += f" ORDER BY {sort_map.get(sort, sort_map['name'])} {direction}, i.name COLLATE NOCASE"
+    pin_sql = f"CASE WHEN i.category = '{HERITAGE_CATEGORY}' THEN 0 ELSE 1 END, " if pin_heritage else ""
+    sql += f" ORDER BY {pin_sql}{sort_map.get(sort, sort_map['name'])} {direction}, i.name COLLATE NOCASE"
 
     items = query(sql, args)
     enriched = []
@@ -480,7 +483,7 @@ def index():
             mat_logic=mat_logic, min_cost=request.args.get("min_cost", ""),
             max_cost=request.args.get("max_cost", ""), attune=attune,
             image=image, only_wishlist=only_wishlist, visibility=visibility,
-            sort=sort, order=order,
+            sort=sort, order=order, pin_heritage=pin_heritage,
         ),
     )
 

@@ -5,7 +5,7 @@
   <rect y="50" width="1100" height="2" fill="#8c6a3f"/>
   <text x="20" y="33" font-size="18" fill="#c8862a" font-weight="bold">⚔️ Mithralschmiede Katalog</text>
   <text x="640" y="32" font-size="13" fill="#2e2a24">Shop</text>
-  <text x="690" y="32" font-size="13" fill="#2e2a24">Meine Seite</text>
+  <text x="690" y="32" font-size="13" fill="#2e2a24">Favoriten</text>
   <text x="790" y="32" font-size="13" fill="#2e2a24">Admin: Items</text>
   <text x="900" y="32" font-size="13" fill="#7d7466">aragorn</text>
   <text x="980" y="32" font-size="13" fill="#2e2a24">Logout</text>
@@ -18,8 +18,12 @@
   <text x="55" y="142" font-size="12" fill="#7d7466">Name, Beschreibung, Material …</text>
   <rect x="320" y="122" width="110" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
   <text x="330" y="142" font-size="12" fill="#2e2a24">Sortieren: Name ▾</text>
-  <rect x="570" y="122" width="140" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
-  <text x="580" y="142" font-size="12" fill="#c8862a">▸ Erweiterte Filter</text>
+  <rect x="570" y="122" width="40" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
+  <rect x="574" y="128" width="32" height="18" rx="9" fill="#c8862a"/>
+  <circle cx="598" cy="137" r="7" fill="#ffffff"/>
+  <text x="620" y="142" font-size="12" fill="#7d7466">Heritage oben</text>
+  <rect x="770" y="122" width="140" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
+  <text x="780" y="142" font-size="12" fill="#c8862a">▸ Erweiterte Filter</text>
   <rect x="950" y="122" width="100" height="30" rx="6" fill="#8c6a3f"/>
   <text x="965" y="142" font-size="12" fill="#ffffff" font-weight="bold">Anwenden</text>
 

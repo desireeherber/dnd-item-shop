@@ -27,6 +27,13 @@
         <option value="desc" {% if filters.order == 'desc' %}selected{% endif %}>absteigend</option>
       </select>
     </label>
+    <label class="switch-label" title="Heritage Items immer ganz oben anzeigen">
+      <span class="switch">
+        <input type="checkbox" name="pin_heritage" value="1" {% if filters.pin_heritage %}checked{% endif %}>
+        <span class="slider"></span>
+      </span>
+      Heritage Items oben anpinnen
+    </label>
   </div>
 
   <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.attune != 'any' or filters.image != 'any' or filters.only_wishlist or filters.visibility != 'all' %}open{% endif %}>

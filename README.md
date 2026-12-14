@@ -18,7 +18,8 @@ Merkliste setzen können.
 - **Verdeckt / Unsichtbar**: verdeckte Items erscheinen Spielern als
   „Unbekanntes Item" (nur Materialliste + Kosten + Dauer), unsichtbare Items
   sieht nur der DM
-- **Merkliste** pro Spieler
+- **Favoriten** pro Spieler (früher „Meine Seite“)
+- **Heritage Item** als Kategorie: wird per Schalter im Filtermenü immer ganz oben angepinnt (Standard an, abschaltbar)
 - **Öffentlicher Shop**: Suchen, Filtern und Stöbern funktionieren **ohne Anmeldung**;
   nur die Merkliste braucht einen Nutzernamen
 - **Registrierung nur mit Name** – Passwort optional (leer lassen = Login nur mit Name)

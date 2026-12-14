@@ -68,6 +68,20 @@ fieldset.admin-only {
 fieldset.admin-only legend { font-weight: 700; }
 .filter-actions { margin-top: 0.8rem; display: flex; gap: 1rem; align-items: center; }
 
+.switch-label { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--muted); cursor: pointer; }
+.switch { position: relative; display: inline-block; width: 38px; height: 20px; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch .slider {
+  position: absolute; inset: 0; border-radius: 999px;
+  background: #d8d2c4; transition: background 0.15s ease;
+}
+.switch .slider::before {
+  content: ""; position: absolute; width: 14px; height: 14px; border-radius: 50%;
+  background: #ffffff; top: 3px; left: 3px; transition: transform 0.15s ease;
+}
+.switch input:checked + .slider { background: var(--accent-2); }
+.switch input:checked + .slider::before { transform: translateX(18px); }
+
 input, select, textarea {
   background: #ffffff;
   color: var(--text);

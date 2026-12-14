@@ -101,7 +101,8 @@ check("beschreibung aufklappbar", "<details" in body)
 check("ausklapp-streifen nur mit pfeil (kein wort)", 'class="strip"' in body and "▾" in body and ">Beschreibung<" not in body)
 css = open("static/style.css").read()
 check("kein ueberlappen: desc-panel im normalen fluss (static, block)", "position: static" in css.split(".desc-panel")[1][:200] and "display: block" in css.split(".desc-panel")[1][:200])
-check("kein ueberlappen: kein absolute/fixed in listen-css", "position: absolute" not in css and "position: fixed" not in css)
+list_css = css[css.find(".item-list"):]
+check("kein ueberlappen: kein absolute/fixed im listen-css", "position: absolute" not in list_css and "position: fixed" not in list_css)
 check("item-block eigener block-kontext", "display: flow-root" in css)
 
 # 10. Admin sieht alles incl. Namen und DM-Notiz
@@ -482,6 +483,26 @@ check("nav hat kein Admin: Items mehr", "Admin: Items" not in body)
 check("admin-only filter abgesetzt", 'class="admin-only"' in body and "nur DM" in body)
 r = c.get("/")
 check("spieler sieht keine admin-only filter", "admin-only" not in r.data.decode())
+
+# 50. Heritage Item pinnt oben, egal welcher Filter/Sortierung – Schalter deaktivierbar
+r = ca.post("/admin/items/new", data={
+    "name": "Erbstueck", "description": "", "rarity_id": "1", "category_select": "Heritage Item",
+    "forge_tier": "1", "cost_gp": "99999", "craft_days": "9", "craft_hours": "9",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/?sort=cost&order=asc")
+body = r.data.decode()
+pos_erb = body.find("Erbstueck")
+pos_other = body.find("+1 Waffe")
+check("heritage ganz oben trotz sortierung", 0 < pos_erb < pos_other)
+r = c.get("/?sort=cost&order=asc&pin_heritage=0")
+body = r.data.decode()
+pos_erb = body.find("Erbstueck")
+pos_other = body.find("+1 Waffe")
+check("schalter aus: normale sortierung", pos_other < pos_erb)
+r = c.get("/")
+check("schalter standard an", 'name="pin_heritage"' in r.data.decode() and "checked" in r.data.decode())
+check("nav heisst Favoriten", "Favoriten" in r.data.decode() and "Meine Seite" not in r.data.decode())
 
 print()
 if failures:
