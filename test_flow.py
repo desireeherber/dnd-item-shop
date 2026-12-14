@@ -98,6 +98,7 @@ check("verdeckt als Platzhalter", "Unbekanntes Item" in body and "Auge des Lichs
 check("verdeckt zeigt materialien", "Essen" in body)
 check("unsichtbar nicht sichtbar", "Trank der unsichtbaren Tranke" not in body)
 check("beschreibung aufklappbar", "<details" in body and "Beschreibung" in body)
+check("ausklapp-streifen mit pfeil zwischen zeilen", 'class="strip"' in body and "▾" in body and 'desc-strip' in body)
 
 # 10. Admin sieht alles incl. Namen und DM-Notiz
 r = ca.get("/")
@@ -190,7 +191,7 @@ check("platzhalter pro kategorie unterschiedlich", "🛡".encode() in r.data)
 r = c.get("/")
 body = r.data.decode()
 card_start = body.find("Schild der Weisen")
-details_pos = body.find('<details class="desc">', card_start)
+details_pos = body.find('<details class="desc-strip">', card_start)
 img_pos = body.find("item-img", card_start)
 check("bild innerhalb details", details_pos != -1 and img_pos > details_pos)
 first_img = body.find("<img", card_start)
