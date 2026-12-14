@@ -886,8 +886,13 @@ def admin_item_new():
             return redirect(url_for("admin_item_new"))
         if "released" not in request.form:
             data["released"] = 1
-        save_item(data)
-        flash("Item angelegt.", "success")
+        existing = query_one("SELECT id FROM items WHERE name = ?", (data["name"],))
+        if existing:
+            save_item(data, item_id=existing["id"])
+            flash(f"Bestehendes Item '{data['name']}' wurde aktualisiert (keine Kopie, ID bleibt gleich).", "success")
+        else:
+            save_item(data)
+            flash("Item angelegt.", "success")
         return redirect(url_for("admin_items"))
     return render_template(
         "admin_item_form.html", user=current_user(), item=None, is_admin=True,

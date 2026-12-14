@@ -785,6 +785,24 @@ r = c.get("/")
 seg = r.data.decode().split("BildWechsel")[1][:2500]
 check("nach entfernen wieder platzhalter", "/placeholder/" in seg)
 
+# 68. Duplikat-Sicherheit: gleicher Name beim Anlegen aktualisiert das bestehende Item (ID/Favoriten bleiben)
+c.post("/login", data={"username": "aragorn", "password": "pw123"})
+with app.app_context():
+    fid = query("SELECT id FROM items WHERE name = 'Nackter Dolch'")[0]["id"]
+c.post(f"/wishlist/toggle/{fid}")
+r = ca.post("/admin/items/new", data={
+    "name": "Nackter Dolch", "description": "Neu beschrieben.", "rarity_id": "2",
+    "category_select": "Weapon", "forge_tier": "2", "cost_gp": "42", "craft_days": "0", "craft_hours": "3",
+    "material_0": "Stahl", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    rows = query("SELECT id, cost_gp, forge_tier, description FROM items WHERE name = 'Nackter Dolch'")
+    wl = query("SELECT 1 FROM wishlist WHERE item_id = ?", (fid,))
+check("kein duplikat (eine zeile)", len(rows) == 1)
+check("gleiche id behalten", rows[0]["id"] == fid)
+check("inhalt aktualisiert", rows[0]["cost_gp"] == 42 and rows[0]["forge_tier"] == 2 and "Neu beschrieben" in rows[0]["description"])
+check("favorit bleibt verknüpft", len(wl) == 1)
+
 print()
 if failures:
     print("FAILURES:", failures)
