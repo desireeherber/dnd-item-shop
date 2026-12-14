@@ -143,10 +143,6 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN released INTEGER NOT NULL DEFAULT 0")
     if "forge_tier" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN forge_tier INTEGER NOT NULL DEFAULT 1")
-    if not query_one("SELECT value FROM settings WHERE key = 'seed_cleanup_v1'"):
-        db.execute("DELETE FROM items WHERE name IN ('Bag of Holding','Boots of Elvenkind','Cloak of Elvenkind','Hat of Disguise','Slippers of Spider Climbing','Winged Boots')")
-        db.execute("UPDATE items SET rarity_id = (SELECT id FROM rarities WHERE name = 'Rare') WHERE name = 'Ring of Protection'")
-        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('seed_cleanup_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
         db.execute("UPDATE items SET released = 1 WHERE released = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
