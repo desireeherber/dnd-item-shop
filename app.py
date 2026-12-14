@@ -844,10 +844,28 @@ def admin_config():
         return redirect(url_for("admin_config"))
     gold = get_factor("gold_factor")
     tf = get_factor("time_factor")
-    items = query(
-        "SELECT i.*, r.name AS rarity_name FROM items i "
-        "LEFT JOIN rarities r ON r.id = i.rarity_id ORDER BY i.name COLLATE NOCASE"
+    item_sort = request.args.get("item_sort", "name")
+    item_rarity = request.args.get("item_rarity", type=int)
+    item_hidden = request.args.get("item_hidden", "all")
+    sql_items = (
+        "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order FROM items i "
+        "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
     )
+    args_items = []
+    if item_rarity:
+        sql_items += " AND i.rarity_id = ?"
+        args_items.append(item_rarity)
+    if item_hidden == "yes":
+        sql_items += " AND i.hidden = 1"
+    elif item_hidden == "no":
+        sql_items += " AND i.hidden = 0"
+    sort_items = {
+        "name": "i.name COLLATE NOCASE ASC",
+        "rarity": "r.sort_order ASC, i.name COLLATE NOCASE",
+        "hidden": "i.hidden DESC, i.name COLLATE NOCASE",
+    }
+    sql_items += " ORDER BY " + sort_items.get(item_sort, sort_items["name"])
+    items = query(sql_items, args_items)
     enriched = []
     for it in items:
         d = dict(it)
@@ -860,6 +878,7 @@ def admin_config():
         invisible_min_tier=invisible_min_tier(),
         rarities=all_rarities(), items=enriched,
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
+        item_sort=item_sort, item_rarity=item_rarity or "", item_hidden=item_hidden,
     )
 
 

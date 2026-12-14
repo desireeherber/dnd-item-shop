@@ -505,6 +505,21 @@ r = c.get("/")
 check("schalter standard an", 'name="pin_heritage"' in r.data.decode() and "checked" in r.data.decode())
 check("nav heisst Favoriten", "Favoriten" in r.data.decode() and "Meine Seite" not in r.data.decode())
 
+# 51. Admin-Itemliste: Sortierung + Filter in Config
+r = ca.get("/admin/config")
+check("admin item-filter formular", 'name="item_sort"' in r.data.decode() and 'name="item_rarity"' in r.data.decode() and 'name="item_hidden"' in r.data.decode())
+r = ca.get("/admin/config?item_hidden=yes")
+body = r.data.decode()
+check("filter nur verdeckte", "Auge des Lichs" in body and "Flammenschwert" not in body)
+r = ca.get("/admin/config?item_sort=rarity")
+body = r.data.decode()
+import re as _re2
+names = _re2.findall(r'<td>([^<]+)</td>', body)
+check("sortierung nach seltenheit nutzt rarity_order", "Ungewöhnlich" in body)
+r = ca.get("/admin/config?item_rarity=5")
+body = r.data.decode()
+check("filter nach seltenheit", "Flammenschwert" in body and "+1 Waffe" not in body)
+
 print()
 if failures:
     print("FAILURES:", failures)

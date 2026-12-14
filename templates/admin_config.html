@@ -46,6 +46,25 @@
 <hr>
 <h2 id="items">Items verwalten</h2>
 <p><a class="btn" href="{{ url_for('admin_item_new') }}">+ Create Item</a></p>
+<form class="inline-form" method="get" action="{{ url_for('admin_config') }}#items" style="margin-bottom: 0.6rem;">
+  <select name="item_sort">
+    <option value="name" {% if item_sort == 'name' %}selected{% endif %}>Alphabetisch (A–Z)</option>
+    <option value="rarity" {% if item_sort == 'rarity' %}selected{% endif %}>Nach Seltenheit</option>
+    <option value="hidden" {% if item_sort == 'hidden' %}selected{% endif %}>Verdeckte zuerst</option>
+  </select>
+  <select name="item_rarity">
+    <option value="">Alle Seltenheiten</option>
+    {% for r in rarities %}
+      <option value="{{ r['id'] }}" {% if item_rarity == r['id'] %}selected{% endif %}>{{ r['name'] }}</option>
+    {% endfor %}
+  </select>
+  <select name="item_hidden">
+    <option value="all" {% if item_hidden == 'all' %}selected{% endif %}>Alle</option>
+    <option value="yes" {% if item_hidden == 'yes' %}selected{% endif %}>nur verdeckte</option>
+    <option value="no" {% if item_hidden == 'no' %}selected{% endif %}>nur sichtbare</option>
+  </select>
+  <button type="submit" class="btn small">Anwenden</button>
+</form>
 <table class="req-table">
   <thead>
     <tr><th>Name</th><th>Seltenheit</th><th>Forge-Tier</th><th>Kategorie</th><th>Kosten</th><th>Dauer</th><th>Materialien</th><th>Flags</th><th>Aktionen</th></tr>
