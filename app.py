@@ -157,6 +157,32 @@ def init_db():
     )
     for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1"), ("invisible_min_tier", "1")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
+    uncommon = query_one("SELECT id FROM rarities WHERE name = 'Ungewöhnlich'")
+    seed_items = [
+        ("Bag of Holding", "A small cloth sack that opens into an extradimensional space large enough to hold a chest's worth of gear. (Placeholder text – edit in admin.)"),
+        ("Boots of Elvenkind", "Soft boots that muffle the wearer's footsteps completely. (Placeholder text – edit in admin.)"),
+        ("Bracers of Defense", "Sturdy bracers that grant a bonus to Armor Class while wearing no armor. (Placeholder text – edit in admin.)"),
+        ("Circlet of Blasting", "A silver circlet that can channel stored force into a blast of force damage. (Placeholder text – edit in admin.)"),
+        ("Cloak of Elvenkind", "A hooded cloak that makes the wearer hard to spot and easy to hide in. (Placeholder text – edit in admin.)"),
+        ("Gauntlets of Ogre Power", "Iron gauntlets that make the wearer's Strength score 19 while worn. (Placeholder text – edit in admin.)"),
+        ("Gem of Seeing", "A cut gemstone that lets the holder see invisible creatures and objects for a limited time per day. (Placeholder text – edit in admin.)"),
+        ("Gloves of Missile Snaring", "Gloves that catch and hold incoming ranged projectiles before they hit. (Placeholder text – edit in admin.)"),
+        ("Goggles of Night", "Goggles that grant darkvision to the wearer while they are on. (Placeholder text – edit in admin.)"),
+        ("Hat of Disguise", "A fine hat that can change the wearer's appearance at will. (Placeholder text – edit in admin.)"),
+        ("Lantern of Revealing", "A hooded lantern whose light exposes invisible creatures and objects. (Placeholder text – edit in admin.)"),
+        ("Pearl of Power", "A milky pearl that restores a spellcaster's expended spell slot when crushed. (Placeholder text – edit in admin.)"),
+        ("Periapt of Health", "An amulet that makes the wearer immune to disease and poison. (Placeholder text – edit in admin.)"),
+        ("Slippers of Spider Climbing", "Soft slippers that let the wearer climb walls and ceilings as if walking. (Placeholder text – edit in admin.)"),
+        ("Stone of Good Luck", "A small agate that grants a small bonus to rolls while carried. (Placeholder text – edit in admin.)"),
+        ("Winged Boots", "Boots with small wings that grant a limited flying speed. (Placeholder text – edit in admin.)"),
+    ]
+    for name, desc in seed_items:
+        if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
+            db.execute(
+                "INSERT INTO items (name, description, rarity_id, category, forge_tier) "
+                "VALUES (?, ?, ?, 'Wondrous Item', 1)",
+                (name, desc, uncommon["id"] if uncommon else None),
+            )
     if not query_one("SELECT id FROM items WHERE name = '+1 Waffe'"):
         rarity = query_one("SELECT id FROM rarities WHERE name = 'Ungewöhnlich'")
         db.execute(

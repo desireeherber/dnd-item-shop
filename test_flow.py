@@ -520,6 +520,17 @@ r = ca.get("/admin/config?item_rarity=5")
 body = r.data.decode()
 check("filter nach seltenheit", "Flammenschwert" in body and "+1 Waffe" not in body)
 
+# 52. Seed: Uncommon-Items (englische Namen) vorhanden
+with app.app_context():
+    seeds = query("SELECT i.name, r.name AS rarity FROM items i "
+                  "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN "
+                  "('Bag of Holding','Winged Boots','Pearl of Power','Stone of Good Luck')")
+names = {r["name"] for r in seeds}
+check("uncommon seeds vorhanden", {"Bag of Holding", "Winged Boots", "Pearl of Power", "Stone of Good Luck"} <= names)
+check("uncommon seeds mit rarity Ungewoehnlich", all(r["rarity"] == "Ungewöhnlich" for r in seeds))
+r = c.get("/")
+check("englische itemnamen in liste", "Bag of Holding" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

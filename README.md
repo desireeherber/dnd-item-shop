@@ -46,6 +46,10 @@ pip install -r requirements.txt
 python3 app.py          # http://127.0.0.1:8471
 ```
 Erster DM-Account: `dm` / `dm12345` (über Umgebungsvariable `ADMIN_PASSWORD` änderbar).
+Beim Start werden Beispiel-Items geseedet: „+1 Waffe" sowie 16 Uncommon-Items mit
+offiziellen englischen Namen (Bag of Holding, Winged Boots, …) und kurzen
+Platzhalter-Beschreibungen (PHB-Texte sind urheberrechtlich geschützt und werden
+nicht übernommen – Beschreibungen im Admin-Menü anpassen).
 
 ## Tests
 ```bash
