@@ -140,6 +140,9 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN released INTEGER NOT NULL DEFAULT 0")
     if "forge_tier" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN forge_tier INTEGER NOT NULL DEFAULT 1")
+    if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
+        db.execute("UPDATE items SET released = 1 WHERE released = 0")
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
     if "cost_gp_base" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN cost_gp_base INTEGER")
         db.execute("ALTER TABLE items ADD COLUMN craft_hours_base INTEGER")
@@ -747,6 +750,8 @@ def admin_item_new():
         except ValueError as e:
             flash(str(e), "error")
             return redirect(url_for("admin_item_new"))
+        if "released" not in request.form:
+            data["released"] = 1
         save_item(data)
         flash("Item angelegt.", "success")
         return redirect(url_for("admin_items"))

@@ -270,6 +270,16 @@ r = cm.post("/login", data={"username": "verteiler", "password": ""})
 check("verwaltungs-login ohne passwort", r.status_code == 302)
 
 # 35. Verwaltungs-Account: /admin sichtbar, gesperrtes Item nicht bearbeitbar
+# (zuerst explizit sperren, da neue Items default freigegeben sind)
+r = ca.post(f"/admin/items/{FLAME}/edit", data={
+    "name": "Flammenschwert", "description": "Eine Klinge aus lebendigem Feuer.",
+    "rarity_id": "5", "category": "Waffe", "cost_gp": "500",
+    "craft_days": "1", "craft_hours": "4", "attune_required": "on",
+    "dm_note": "Quest-Item für Kapitel 3",
+    "material_0": "Mithril", "material_1": "Feuerherz eines Phoenix", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    check("item explizit gesperrt (released=0)", query("SELECT released FROM items WHERE id = ?", (FLAME,))[0]["released"] == 0)
 r = cm.get("/admin")
 check("verwalter sieht item-liste", r.status_code == 200)
 r = cm.get(f"/admin/items/{FLAME}/edit")
@@ -574,6 +584,34 @@ check("verwalter sieht edit bei freigegebenem item", "✏️ Bearbeiten" in body
 check("verwalter sieht kein delete", "🗑 Löschen" not in body)
 r = c.get("/")
 check("spieler sieht keine edit/delete buttons", "✏️ Bearbeiten" not in r.data.decode() and "🗑 Löschen" not in r.data.decode())
+
+# 55. Manager-Edit-Formular ohne DM-only Felder
+from app import init_db
+r = cm.get(f"/admin/items/{FLAME}/edit")
+body = r.data.decode()
+check("verwalter-formular: keine dm-note", 'name="dm_note"' not in body)
+check("verwalter-formular: kein verdeckt", 'name="hidden"' not in body)
+check("verwalter-formular: kein unsichtbar", 'name="invisible"' not in body)
+check("verwalter-formular: kein freigegeben", 'name="released"' not in body)
+# 56. Neue Items default freigegeben
+r = ca.post("/admin/items/new", data={
+    "name": "DefaultReleased", "description": "", "rarity_id": "1", "category_select": "Weapon",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    row = query("SELECT released FROM items WHERE name = 'DefaultReleased'")[0]
+check("neues item default released=1", row["released"] == 1)
+# 57. Migration: alle bestehenden Items freigegeben (einmalig)
+with app.app_context():
+    db = query("SELECT 1 FROM settings WHERE key='released_default_migrated'")
+    from app import get_db
+    get_db().execute("UPDATE items SET released = 0 WHERE id = ?", (FLAME,))
+    get_db().execute("DELETE FROM settings WHERE key = 'released_default_migrated'")
+    get_db().commit()
+    init_db()
+    row = query("SELECT released FROM items WHERE id = ?", (FLAME,))[0]
+check("migration setzt bestehende items auf released=1", row["released"] == 1)
 
 print()
 if failures:

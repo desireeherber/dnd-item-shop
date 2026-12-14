@@ -104,7 +104,7 @@
       {% else %}
         <span class="muted" title="Ab Forge-Tier {{ invisible_min_tier }} erlaubt">🔒 Unsichtbar erst ab Forge-Tier {{ invisible_min_tier }}</span>
       {% endif %}
-      <label class="check"><input type="checkbox" name="released" {% if item and item.released %}checked{% endif %}> Für Verwaltungs-Accounts zur Bearbeitung freigegeben</label>
+      <label class="check"><input type="checkbox" name="released" {% if not item or item.released %}checked{% endif %}> Für Verwaltungs-Accounts zur Bearbeitung freigegeben (Default: an)</label>
     {% endif %}
   </div>
 
