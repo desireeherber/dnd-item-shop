@@ -398,6 +398,20 @@ check("kein anfrage-button mehr im shop", "Anfrage senden" not in r.data.decode(
 r = c.get("/me")
 check("me-seite ohne anfragen", b"Anfragen" not in r.data)
 
+# 45. Materialien werden vollstaendig angezeigt (kein Abschneiden/Verbergen)
+r = ca.post("/admin/items/new", data={
+    "name": "Langmaterial-Test", "description": "", "rarity_id": "1", "category": "Waffe",
+    "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "SehrLangeroxMithrilBarren", "material_1": "TraeneEinerGoettin", "material_2": "Obsidian",
+}, follow_redirects=True)
+r = c.get("/")
+body = r.data.decode()
+check("alle materialien vollstaendig in zeile", "SehrLangeroxMithrilBarren" in body and "TraeneEinerGoettin" in body and "Obsidian" in body)
+css = open("static/style.css").read()
+mats_css = css.split(".col-mats")[1][:200]
+check("materialien duerfen umbrechen (kein nowrap/hidden)", "nowrap" not in mats_css and "overflow: hidden" not in mats_css and "normal" in mats_css)
+check("variable zeilenhoehe: row-main align start + block-kontext", "align-items: start" in css and "display: flow-root" in css)
+
 print()
 if failures:
     print("FAILURES:", failures)
