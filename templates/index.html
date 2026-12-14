@@ -136,9 +136,8 @@
           <span class="tags">
             {% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>
             {% elif not masked %}<span class="tag missing-tag">keine Seltenheit</span>{% endif %}
-            {% if filters.is_staff %}
-              {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>
-              {% else %}<span class="tag missing-tag">✖ ungeprüft</span>{% endif %}
+            {% if filters.is_staff and not item.checked %}
+              <span class="tag missing-tag">✖ ungeprüft</span>
             {% endif %}
             {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
             {% if item.attune_required and not masked %}<span class="tag attune">Attunement</span>{% endif %}
