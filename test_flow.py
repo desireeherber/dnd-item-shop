@@ -700,6 +700,12 @@ r = ca.get("/admin?item_sort=checked")
 body = r.data.decode()
 check("sortierung geprüfte zuerst", 0 < body.find("Flammenschwert") < body.find("+1 Waffe"))
 
+# 63. Admin-Liste: Klick auf Name klappt Beschreibung auf (details/summary)
+r = ca.get("/admin")
+body = r.data.decode()
+check("admin-liste name als summary", '<summary class="strip" title="Beschreibung ausklappen">Flammenschwert' in body)
+check("beschreibung im aufklapp-panel", "Aktualisiert vom Verwalter" in body and 'class="desc-panel"' in body)
+
 print()
 if failures:
     print("FAILURES:", failures)

@@ -72,7 +72,10 @@
   <tbody>
     {% for item in items %}
       <tr>
-        <td>{{ item.name }}</td>
+        <td><details class="desc-strip">
+          <summary class="strip" title="Beschreibung ausklappen">{{ item.name }}</summary>
+          <div class="desc-panel">{{ item.description or 'Keine Beschreibung hinterlegt.' }}</div>
+        </details></td>
         <td class="{% if not item.rarity_name %}missing{% endif %}">{{ item.rarity_name or '–' }}</td>
         <td>🔨 T{{ item.forge_tier }}</td>
         <td>{{ item.category or '–' }}</td>
