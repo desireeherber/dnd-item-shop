@@ -143,6 +143,10 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN released INTEGER NOT NULL DEFAULT 0")
     if "forge_tier" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN forge_tier INTEGER NOT NULL DEFAULT 1")
+    if not query_one("SELECT value FROM settings WHERE key = 'seed_cleanup_v1'"):
+        db.execute("DELETE FROM items WHERE name IN ('Bag of Holding','Boots of Elvenkind','Cloak of Elvenkind','Hat of Disguise','Slippers of Spider Climbing','Winged Boots')")
+        db.execute("UPDATE items SET rarity_id = (SELECT id FROM rarities WHERE name = 'Rare') WHERE name = 'Ring of Protection'")
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('seed_cleanup_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
         db.execute("UPDATE items SET released = 1 WHERE released = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
@@ -167,22 +171,16 @@ def init_db():
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     uncommon = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
     seed_items = [
-        ("Bag of Holding", "A small cloth sack that opens into an extradimensional space large enough to hold a chest's worth of gear. (Placeholder text – edit in admin.)"),
-        ("Boots of Elvenkind", "Soft boots that muffle the wearer's footsteps completely. (Placeholder text – edit in admin.)"),
         ("Bracers of Defense", "Sturdy bracers that grant a bonus to Armor Class while wearing no armor. (Placeholder text – edit in admin.)"),
         ("Circlet of Blasting", "A silver circlet that can channel stored force into a blast of force damage. (Placeholder text – edit in admin.)"),
-        ("Cloak of Elvenkind", "A hooded cloak that makes the wearer hard to spot and easy to hide in. (Placeholder text – edit in admin.)"),
         ("Gauntlets of Ogre Power", "Iron gauntlets that make the wearer's Strength score 19 while worn. (Placeholder text – edit in admin.)"),
         ("Gem of Seeing", "A cut gemstone that lets the holder see invisible creatures and objects for a limited time per day. (Placeholder text – edit in admin.)"),
         ("Gloves of Missile Snaring", "Gloves that catch and hold incoming ranged projectiles before they hit. (Placeholder text – edit in admin.)"),
         ("Goggles of Night", "Goggles that grant darkvision to the wearer while they are on. (Placeholder text – edit in admin.)"),
-        ("Hat of Disguise", "A fine hat that can change the wearer's appearance at will. (Placeholder text – edit in admin.)"),
         ("Lantern of Revealing", "A hooded lantern whose light exposes invisible creatures and objects. (Placeholder text – edit in admin.)"),
         ("Pearl of Power", "A milky pearl that restores a spellcaster's expended spell slot when crushed. (Placeholder text – edit in admin.)"),
         ("Periapt of Health", "An amulet that makes the wearer immune to disease and poison. (Placeholder text – edit in admin.)"),
-        ("Slippers of Spider Climbing", "Soft slippers that let the wearer climb walls and ceilings as if walking. (Placeholder text – edit in admin.)"),
         ("Stone of Good Luck", "A small agate that grants a small bonus to rolls while carried. (Placeholder text – edit in admin.)"),
-        ("Winged Boots", "Boots with small wings that grant a limited flying speed. (Placeholder text – edit in admin.)"),
     ]
     for name, desc in seed_items:
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
@@ -194,7 +192,7 @@ def init_db():
     # name, description, rarity name, category, attunement, invisible
     seed_items_t1 = [
         ("+1 Shield", "A sturdy shield with a +1 bonus to Armor Class. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
-        ("Ring of Protection", "A ring that grants a +1 bonus to Armor Class and saving throws. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
+        ("Ring of Protection", "A ring that grants a +1 bonus to Armor Class and saving throws. (Placeholder text – edit in admin.)", "Rare", "Ring", 0, 0),
         ("Mithral Weapon", "A weapon forged from mithral: lightweight and never rusts. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
         ("Boomerang Shield", "A light shield that returns to the thrower's hand. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
         ("Bracers of Archery", "Bracers that add a bonus to damage with ranged weapon attacks. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),

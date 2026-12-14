@@ -545,12 +545,16 @@ check("filter nach seltenheit", "Flammenschwert" in body and "+1 Waffe" not in b
 with app.app_context():
     seeds = query("SELECT i.name, r.name AS rarity FROM items i "
                   "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN "
-                  "('Bag of Holding','Winged Boots','Pearl of Power','Stone of Good Luck')")
-names = {r["name"] for r in seeds}
-check("uncommon seeds vorhanden", {"Bag of Holding", "Winged Boots", "Pearl of Power", "Stone of Good Luck"} <= names)
-check("uncommon seeds mit rarity Ungewoehnlich", all(r["rarity"] == "Uncommon" for r in seeds))
+                  "('Pearl of Power','Stone of Good Luck','Gem of Seeing')")
+    names = {r["name"] for r in seeds}
+    check("uncommon seeds vorhanden", {"Pearl of Power", "Stone of Good Luck", "Gem of Seeing"} <= names)
+    gone = query("SELECT name FROM items WHERE name IN ('Bag of Holding','Boots of Elvenkind','Cloak of Elvenkind','Hat of Disguise','Slippers of Spider Climbing','Winged Boots')")
+    check("entfernte seeds nicht mehr in db", len(gone) == 0)
+    rop = query("SELECT r.name AS rarity FROM items i JOIN rarities r ON r.id = i.rarity_id WHERE i.name = 'Ring of Protection'")
+    check("ring of protection ist Rare", bool(rop) and rop[0]["rarity"] == "Rare")
+    check("uncommon seeds mit rarity Uncommon", all(r["rarity"] == "Uncommon" for r in seeds))
 r = c.get("/")
-check("englische itemnamen in liste", "Bag of Holding" in r.data.decode())
+check("englische itemnamen in liste", "Pearl of Power" in r.data.decode())
 with app.app_context():
     t1 = query("SELECT name, forge_tier, attune_required, invisible FROM items WHERE name IN "
                "('Ring of Protection','Helm of Telepathy','Wand of Web','+1 Shield')")
