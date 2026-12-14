@@ -732,6 +732,19 @@ check("script-tags werden escaped", "<script>alert(1)</script>" not in r.data.de
 r = ca.get("/admin/items/new")
 check("formular hat tabellen-button", 'id="insert-table"' in r.data.decode())
 
+# 66. Links in Beschreibungen: [text](https://url) -> <a>, nur http(s)
+r = ca.post("/admin/items/new", data={
+    "name": "LinkItem", "description": "Siehe [D&D Beyond](https://www.dndbeyond.com) und [böse](javascript:alert(1))",
+    "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "1",
+    "craft_days": "0", "craft_hours": "1", "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/")
+body = r.data.decode()
+check("http-link wird gerendert", '<a href="https://www.dndbeyond.com" target="_blank" rel="noopener noreferrer">D&amp;D Beyond</a>' in body)
+check("javascript:-link wird nicht verlinkt", "javascript:alert" not in body.split("LinkItem")[1][:600] or "<a" not in body.split("javascript:alert")[0][-80:])
+r = ca.get("/admin/items/new")
+check("formular hat link-button", 'id="insert-link"' in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

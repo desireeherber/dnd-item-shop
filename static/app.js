@@ -21,6 +21,19 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  var linkBtn = document.getElementById("insert-link");
+  if (linkBtn && desc) {
+    linkBtn.addEventListener("click", function () {
+      var start = desc.selectionStart, end = desc.selectionEnd;
+      var sel = desc.value.slice(start, end);
+      if (!sel) { return; }
+      var url = prompt("Link-URL (https://…):", "https://");
+      if (!url || !/^https?:\/\//i.test(url)) { return; }
+      desc.value = desc.value.slice(0, start) + "[" + sel + "](" + url + ")" + desc.value.slice(end);
+      desc.focus();
+    });
+  }
+
   var form = document.getElementById("filter-form");
   if (!form) return;
 

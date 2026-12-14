@@ -2,6 +2,7 @@ import html as html_module
 import io
 import math
 import os
+import re
 import secrets
 import sqlite3
 import uuid
@@ -82,7 +83,13 @@ def desc_html(text):
             out.append(html_module.escape(line))
     if in_table:
         out.append("</table>")
-    return "\n".join(out)
+    result = "\n".join(out)
+    result = re.sub(
+        r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+        lambda m: f'<a href="{m.group(2)}" target="_blank" rel="noopener noreferrer">{m.group(1)}</a>',
+        result,
+    )
+    return result
 
 
 def get_db():
