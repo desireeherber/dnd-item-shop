@@ -790,6 +790,8 @@ def admin_items():
         "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
     )
     args_items = []
+    if not user["is_admin"]:
+        sql_items += " AND i.invisible = 0"
     if item_rarity:
         sql_items += " AND i.rarity_id = ?"
         args_items.append(item_rarity)
