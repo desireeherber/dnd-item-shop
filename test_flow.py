@@ -381,6 +381,33 @@ with app.app_context():
 check("rueckrechnung 200 -> 300", seed["cost_gp"] == 300)
 check("rueckrechnung 4h -> 6h", seed["craft_hours"] == 6)
 
+# 43. Excel-Export: nur Admin, zwei Blätter, Original + angepasst (Faktor ist aktuell 3/2)
+r = c.get("/admin/export.xlsx")
+check("spieler kein export (403)", r.status_code == 403)
+r = ca.get("/admin/export.xlsx")
+check("export 200", r.status_code == 200)
+check("export content-type xlsx", "spreadsheetml" in r.headers.get("Content-Type", ""))
+check("export dateiname", "dnd-items-" in r.headers.get("Content-Disposition", "") and ".xlsx" in r.headers.get("Content-Disposition", ""))
+from openpyxl import load_workbook
+wb = load_workbook(io.BytesIO(r.data))
+check("zwei blaetter", wb.sheetnames == ["Übersicht", "Beschreibungen"])
+ws = wb["Übersicht"]
+header = [c.value for c in ws[1]]
+check("uebersicht header", header == ["Name", "Materialien", "Kosten (GP, original)",
+      "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)"])
+rows = {row[0].value: [c.value for c in row] for row in ws.iter_rows(min_row=2)}
+check("seed in export", "+1 Waffe" in rows)
+seed_row = rows["+1 Waffe"]
+check("seed materialien leer", seed_row[1] in ("", None))
+check("seed kosten original 300", seed_row[2] == 300)
+check("seed kosten angepasst 450 (3/2, ceil)", seed_row[3] == 450)
+check("seed dauer original 6h", seed_row[4] == "6 h")
+check("seed dauer angepasst 9h", seed_row[5] == "9 h")
+ws2 = wb["Beschreibungen"]
+check("beschreibungs-blatt header", [c.value for c in ws2[1]] == ["Name", "Beschreibung"])
+desc_rows = {row[0].value: row[1].value for row in ws2.iter_rows(min_row=2)}
+check("seed beschreibung vollstaendig", "+1 auf Angriffs- und Schadenswürfe" in (desc_rows.get("+1 Waffe") or ""))
+
 print()
 if failures:
     print("FAILURES:", failures)

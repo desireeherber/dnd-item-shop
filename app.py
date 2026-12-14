@@ -1,8 +1,10 @@
+import io
 import math
 import os
 import secrets
 import sqlite3
 import uuid
+from datetime import datetime
 from functools import wraps
 
 from flask import (
@@ -11,6 +13,8 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
+
+from openpyxl import Workbook
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
@@ -99,6 +103,8 @@ def init_db():
             invisible INTEGER NOT NULL DEFAULT 0,
             image_file TEXT NOT NULL DEFAULT '',
             released INTEGER NOT NULL DEFAULT 0,
+            cost_gp_base INTEGER,
+            craft_hours_base INTEGER,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
         CREATE TABLE IF NOT EXISTS item_materials (
@@ -136,6 +142,11 @@ def init_db():
         db.execute("ALTER TABLE users ADD COLUMN is_manager INTEGER NOT NULL DEFAULT 0")
     if "released" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN released INTEGER NOT NULL DEFAULT 0")
+    if "cost_gp_base" not in cols:
+        db.execute("ALTER TABLE items ADD COLUMN cost_gp_base INTEGER")
+        db.execute("ALTER TABLE items ADD COLUMN craft_hours_base INTEGER")
+        db.execute("UPDATE items SET cost_gp_base = cost_gp, "
+                   "craft_hours_base = CAST(CEIL(craft_days * 24 + craft_hours) AS INTEGER)")
     for i, name in enumerate(OFFICIAL_RARITIES, start=1):
         db.execute(
             "INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)",
@@ -685,16 +696,18 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
 def save_item(data, item_id=None):
     db = get_db()
     if item_id is None:
+        base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         cur = db.execute(
             "INSERT INTO items (name, description, rarity_id, category, cost_gp, craft_days, "
-            "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file, released) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file, released, "
+            "cost_gp_base, craft_hours_base) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
-                data["released"],
+                data["released"], data["cost_gp"], base_hours,
             ),
         )
         item_id = cur.lastrowid
@@ -702,16 +715,18 @@ def save_item(data, item_id=None):
         old = query_one("SELECT image_file FROM items WHERE id = ?", (item_id,))
         if old and old["image_file"] and old["image_file"] != data["image_file"]:
             delete_upload(old["image_file"])
+        base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         db.execute(
             "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, cost_gp = ?, "
             "craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
-            "dm_note = ?, hidden = ?, invisible = ?, image_file = ?, released = ? WHERE id = ?",
+            "dm_note = ?, hidden = ?, invisible = ?, image_file = ?, released = ?, "
+            "cost_gp_base = ?, craft_hours_base = ? WHERE id = ?",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
-                data["released"], item_id,
+                data["released"], data["cost_gp"], base_hours, item_id,
             ),
         )
         db.execute("DELETE FROM item_materials WHERE item_id = ?", (item_id,))
@@ -834,6 +849,58 @@ def admin_request_status(req_id):
     db.commit()
     flash("Status aktualisiert.", "success")
     return redirect(url_for("admin_requests"))
+
+
+def hours_text(total_hours):
+    days, hours = divmod(int(total_hours), 24)
+    parts = []
+    if days:
+        parts.append(f"{days} T")
+    if hours:
+        parts.append(f"{hours} h")
+    return " ".join(parts) if parts else "0 h"
+
+
+@app.route("/admin/export.xlsx")
+@admin_required
+def admin_export_xlsx():
+    gold_num, gold_den = get_factor("gold_factor")
+    time_num, time_den = get_factor("time_factor")
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Übersicht"
+    ws.append(["Name", "Materialien", "Kosten (GP, original)", "Kosten (GP, angepasst)",
+               "Dauer (original)", "Dauer (angepasst)"])
+    for it in query("SELECT * FROM items ORDER BY name COLLATE NOCASE"):
+        mats = ", ".join(item_materials(it["id"]))
+        base_cost = it["cost_gp_base"] if it["cost_gp_base"] is not None else it["cost_gp"]
+        base_hours = it["craft_hours_base"]
+        if base_hours is None:
+            base_hours = math.ceil((it["craft_days"] or 0) * 24 + (it["craft_hours"] or 0))
+        adj_cost = math.ceil(base_cost * gold_num / gold_den) if base_cost is not None else None
+        adj_hours = math.ceil(base_hours * time_num / time_den)
+        ws.append([
+            it["name"], mats,
+            base_cost if base_cost is not None else "",
+            adj_cost if adj_cost is not None else "",
+            hours_text(base_hours), hours_text(adj_hours),
+        ])
+
+    ws2 = wb.create_sheet("Beschreibungen")
+    ws2.append(["Name", "Beschreibung"])
+    for it in query("SELECT name, description FROM items ORDER BY name COLLATE NOCASE"):
+        ws2.append([it["name"], it["description"]])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    filename = f"dnd-items-{datetime.now():%Y%m%d-%H%M%S}.xlsx"
+    return Response(
+        buf.getvalue(),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 def get_factor(key):
