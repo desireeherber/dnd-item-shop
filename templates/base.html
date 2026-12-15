@@ -47,5 +47,29 @@
   </main>
 
   <script src="{{ url_for('static', filename='app.js') }}"></script>
+<button id="rotate-btn" class="rotate-btn" title="Querformat" aria-label="Querformat">🔄</button>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var btn = document.getElementById("rotate-btn");
+  if (!btn) return;
+  if (!("orientation" in screen) && !window.matchMedia("(pointer: coarse)").matches) { btn.style.display = "none"; }
+  btn.addEventListener("click", function () {
+    var tryLock = function () {
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("landscape").catch(function () {
+          alert("Bitte das Gerät manuell ins Querformat drehen.");
+        });
+      } else {
+        alert("Bitte das Gerät manuell ins Querformat drehen.");
+      }
+    };
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {}).finally(tryLock);
+    } else {
+      tryLock();
+    }
+  });
+});
+</script>
 </body>
 </html>

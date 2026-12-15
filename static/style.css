@@ -277,3 +277,26 @@ td.missing { color: var(--danger); font-style: italic; }
   margin-right: 1ch;
   white-space: nowrap;
 }
+
+.rotate-btn {
+  display: none;
+  position: fixed;
+  right: 0.8rem;
+  bottom: 0.8rem;
+  z-index: 60;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.3rem;
+  box-shadow: 0 2px 8px #0004;
+}
+@media (pointer: coarse) {
+  .rotate-btn { display: block; }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  .item-list { grid-template-columns: 1fr 1fr; }
+  .filter-bar { flex-direction: row; flex-wrap: wrap; }
+}

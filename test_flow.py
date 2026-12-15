@@ -1130,6 +1130,13 @@ check("benefits-formular hat zeilenumbruch-button", "Zeilenumbruch" in r.data.de
 js = open("static/app.js").read()
 check("js: newline wird an cursor eingefuegt", 'md === "\\n"' in js or 'md === "\n"' in js)
 
+# 88. Mobile Querformat-Button + Landscape-CSS
+r = c.get("/")
+body = r.data.decode()
+check("rotate-btn in base", 'id="rotate-btn"' in body and "orientation.lock" in body)
+css = open("static/style.css").read()
+check("landscape media query + coarse pointer", "orientation: landscape" in css and "pointer: coarse" in css)
+
 print()
 if failures:
     print("FAILURES:", failures)
