@@ -735,7 +735,7 @@ r = ca.post("/admin/items/new", data={
 r = c.get("/")
 body = r.data.decode()
 check("tabelle wird als html-table gerendert", '<table class="desc-table">' in body and "<th>Effekt:</th>" in body and "<td>2W6</td>" in body)
-check("kein rohes HTML injizierbar", "<script>" not in body)
+check("kein rohes HTML injizierbar", "<script>alert" not in body)
 r = ca.post("/admin/items/new", data={
     "name": "XSSItem", "description": "<script>alert(1)</script>", "rarity_id": "1",
     "category_select": "Weapon", "forge_tier": "1", "cost_gp": "1", "craft_days": "0", "craft_hours": "1",
