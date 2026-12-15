@@ -1199,6 +1199,15 @@ check("verwalter sieht verdeckt #Nr.", "verdeckt #" in r.data.decode())
 r = ca.get("/admin")
 check("admin-liste zeigt verdeckt #Nr.", "verdeckt #" in r.data.decode())
 
+# 96. Config: Buttons über Sichtbarkeit, eigener Durchsetzen-Button, Abschnitt umbenannt
+r = ca.get("/admin/config")
+body = r.data.decode()
+pos_pct = body.find("Prozentsätze speichern")
+pos_vis = body.find("Sichtbarkeit &amp; Zugriff")
+check("pct-buttons ÜBER sichtbarkeit-abschnitt", 0 < pos_pct < pos_vis)
+check("sichtbarkeit speichern & durchsetzen button", "Sichtbarkeit speichern &amp; durchsetzen" in body and 'name="save_visibility"' in body)
+check("abschnitt umbenannt", "Typ-Sichtbarkeit" not in body and "Sichtbarkeit &amp; Zugriff" in body)
+
 print()
 if failures:
     print("FAILURES:", failures)
