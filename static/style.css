@@ -330,7 +330,7 @@ td.missing { color: var(--danger); font-style: italic; }
 }
 @media (max-width: 720px) {
   .desc-panel { display: block; }
-  .desc-img-wrap { max-width: none; }
+  .desc-img-wrap { flex: 0 1 auto; width: clamp(25%, 40%, 50%); max-width: 50%; min-width: 25%; }
   .desc-panel .item-img { display: none; }
   .show-img-btn { display: inline-block; margin: 0.3rem 0; }
 }
