@@ -66,6 +66,12 @@ document.addEventListener("DOMContentLoaded", function () {
         var md = btn.getAttribute("data-md");
         var start = ta.selectionStart, end = ta.selectionEnd;
         var sel = ta.value.slice(start, end);
+        if (md === "\n") {
+          ta.value = ta.value.slice(0, start) + "\n" + ta.value.slice(end);
+          ta.focus();
+          ta.selectionStart = ta.selectionEnd = start + 1;
+          return;
+        }
         ta.value = ta.value.slice(0, start) + md + sel + md + ta.value.slice(end);
         ta.focus();
         ta.selectionStart = start + md.length;
