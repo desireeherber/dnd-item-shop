@@ -964,6 +964,32 @@ check("admin-liste: row-invisible klasse + css", "row-invisible" in r.data.decod
 r = ca.get("/admin")
 check("admin items tabelle hebt unsichtbare hervor", 'class="row-invisible"' in r.data.decode())
 
+# 78. unvollstaendig-regel: seltenheit+gp+name+dauer+beschreibung (material NICHT noetig)
+r = ca.post("/admin/items/new", data={
+    "name": "VollItem", "description": "Beschreibung da.", "rarity_id": "1",
+    "category_select": "Weapon", "forge_tier": "1", "cost_gp": "5",
+    "craft_days": "0", "craft_hours": "2", "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/")
+seg = r.data.decode().split("VollItem")[1][:2500]
+check("vollstaendig ohne material", "unvollständig" not in seg)
+r = ca.post("/admin/items/new", data={
+    "name": "LeerDesc", "description": "", "rarity_id": "1",
+    "category_select": "Weapon", "forge_tier": "1", "cost_gp": "5",
+    "craft_days": "0", "craft_hours": "2", "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/")
+seg = r.data.decode().split("LeerDesc")[1][:2500]
+check("leere beschreibung -> unvollstaendig", "unvollständig" in seg)
+r = ca.post("/admin/items/new", data={
+    "name": "KeineDauer", "description": "Text", "rarity_id": "1",
+    "category_select": "Weapon", "forge_tier": "1", "cost_gp": "5",
+    "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/")
+seg = r.data.decode().split("KeineDauer")[1][:2500]
+check("dauer 0/0 -> unvollstaendig", "unvollständig" in seg)
+
 print()
 if failures:
     print("FAILURES:", failures)

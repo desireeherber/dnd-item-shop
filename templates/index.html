@@ -145,7 +145,7 @@
             {% if is_admin and item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
             {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
             {% if item.attune_required and not masked %}<span class="tag attune">Attunement</span>{% endif %}
-            {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.materials %}
+            {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.name or not (item.craft_days or item.craft_hours) or not item.description %}
             {% if incomplete and not masked %}<span class="tag incomplete-tag">unvollständig</span>{% endif %}
             {% if is_admin and item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
             {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
