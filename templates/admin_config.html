@@ -51,62 +51,7 @@
 
 <hr>
 <h2 id="items">Items verwalten</h2>
-<p><a class="btn" href="{{ url_for('admin_item_new') }}">+ Create Item</a></p>
-<form class="inline-form" method="get" action="{{ url_for('admin_config') }}#items" style="margin-bottom: 0.6rem;">
-  <select name="item_sort">
-    <option value="name" {% if item_sort == 'name' %}selected{% endif %}>Alphabetisch (A–Z)</option>
-    <option value="rarity" {% if item_sort == 'rarity' %}selected{% endif %}>Nach Seltenheit</option>
-    <option value="hidden" {% if item_sort == 'hidden' %}selected{% endif %}>Verdeckte zuerst</option>
-  </select>
-  <select name="item_rarity">
-    <option value="">Alle Seltenheiten</option>
-    {% for r in rarities %}
-      <option value="{{ r['id'] }}" {% if item_rarity == r['id'] %}selected{% endif %}>{{ r['name'] }}</option>
-    {% endfor %}
-  </select>
-  <select name="item_hidden">
-    <option value="all" {% if item_hidden == 'all' %}selected{% endif %}>Alle</option>
-    <option value="yes" {% if item_hidden == 'yes' %}selected{% endif %}>nur verdeckte</option>
-    <option value="no" {% if item_hidden == 'no' %}selected{% endif %}>nur sichtbare</option>
-  </select>
-  <button type="submit" class="btn small">Anwenden</button>
-</form>
-<table class="req-table">
-  <thead>
-    <tr><th>Name</th><th>Seltenheit</th><th>Forge-Tier</th><th>Kategorie</th><th>Kosten</th><th>Dauer</th><th>Materialien</th><th>Flags</th><th>Aktionen</th></tr>
-  </thead>
-  <tbody>
-    {% for item in items %}
-      <tr id="item-{{ item.id }}" class="{% if item.invisible %}row-invisible{% endif %}">
-        <td><details class="desc-strip">
-          <summary class="strip" title="Beschreibung ausklappen">{{ item.name }}</summary>
-          <div class="desc-panel">{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</div>
-        </details></td>
-        <td class="{% if not item.rarity_name %}missing{% endif %}">{{ item.rarity_name or '–' }}</td>
-        <td>🔨 T{{ item.forge_tier }}</td>
-        <td>{{ item.category or '–' }}</td>
-        <td class="{% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</td>
-        <td>{{ item.duration_text }}</td>
-        <td>{{ materials_text(item.materials) or '–' }}</td>
-        <td>
-          {% if item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}
-          {% if item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
-          {% if item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
-          {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
-          {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>{% endif %}
-        </td>
-        <td class="row-actions">
-          <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}?next={{ (request.full_path if request.args else url_for('admin_config'))|urlencode }}">Bearbeiten</a>
-          <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}" onsubmit="return confirm('Item wirklich löschen?');">
-            <button type="submit" class="btn small danger">Löschen</button>
-          </form>
-        </td>
-      </tr>
-    {% else %}
-      <tr><td colspan="9" class="muted">Noch keine Items.</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+<p>Die Item-Liste findest du unter <a class="btn" href="{{ url_for('admin_items') }}">Items verwalten</a> (mit Filtern, Bulk-Aktionen und Beschreibungs-Aufklappen).</p>
 
 <hr>
 <h2 id="rarities">Seltenheitsstufen verwalten</h2>

@@ -499,7 +499,7 @@ check("offizielle kategorie gespeichert", row["category"] == "Weapon")
 # 48. Ein Admin-Config-Menue mit Items + Seltenheiten + Config; Nav 'Create Item'
 r = ca.get("/admin/config")
 body = r.data.decode()
-check("config enthaelt item-tabelle", "Items verwalten" in body and "Flammenschwert" in body)
+check("config verweist auf items verwalten (keine eigene tabelle)", "Items verwalten" in body and 'name="item_sort"' not in body)
 check("config enthaelt seltenheiten", "Seltenheitsstufen verwalten" in body)
 check("config enthaelt pct-felder + tier-schwelle", "gold_pct" in body and "invisible_min_tier" in body)
 r = ca.get("/")
@@ -543,9 +543,9 @@ check("nav heisst Favoriten", "Favoriten" in r.data.decode() and "Meine Seite" n
 # 51. Admin-Itemliste: Sortierung + Filter in Config
 r = ca.get("/admin/config")
 check("admin item-filter formular", 'name="item_sort"' in r.data.decode() and 'name="item_rarity"' in r.data.decode() and 'name="item_hidden"' in r.data.decode())
-r = ca.get("/admin/config?item_hidden=yes")
+r = ca.get("/admin?item_hidden=yes")
 body = r.data.decode()
-check("filter nur verdeckte", "Auge des Lichs" in body and "Flammenschwert" in body)
+check("filter nur verdeckte (in /admin)", "Auge des Lichs" in body and "Flammenschwert" in body)
 r = ca.get("/admin/config?item_sort=rarity")
 body = r.data.decode()
 import re as _re2
