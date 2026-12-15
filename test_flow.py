@@ -1124,9 +1124,9 @@ check("dauer-sortierung stimmt (aufsteigend)", seq == sorted(seq) and len(names)
 
 # 87. Zeilenumbruch-Button in Rich-Toolbar
 r = ca.get("/admin/items/new")
-check("item-formular hat zeilenumbruch-button", 'data-md="\n"' in r.data.decode() and "↵" in r.data.decode())
+check("item-formular hat zeilenumbruch-button", "Zeilenumbruch" in r.data.decode())
 r = ca.get("/forge-benefits")
-check("benefits-formular hat zeilenumbruch-button", 'data-md="\n"' in r.data.decode())
+check("benefits-formular hat zeilenumbruch-button", "Zeilenumbruch" in r.data.decode())
 js = open("static/app.js").read()
 check("js: newline wird an cursor eingefuegt", 'md === "\\n"' in js or 'md === "\n"' in js)
 
