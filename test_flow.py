@@ -1167,6 +1167,12 @@ check("farbverlauf normal->rare->very_rare (zunehmend rot)", "rar-normal" in css
 r = cm.get("/admin/materials")
 check("verwalter kein zugriff auf materialuebersicht", r.status_code == 403)
 
+# 91. Material-Rarity-Farbe auch in der Shop-Liste
+r = c.get("/")
+body = r.data.decode()
+check("shop-chips mit rarity-klasse", 'mat-chip rar-rare' in body or 'mat-chip rar-normal' in body)
+check("mithril chip traegt rare (aus test 90)", 'rar-rare' in body and "Mithril" in body)
+
 print()
 if failures:
     print("FAILURES:", failures)

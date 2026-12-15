@@ -401,9 +401,9 @@ def staff_required(view):
 
 def item_materials(item_id):
     return [
-        {"name": r["name"], "quantity": r["quantity"]}
+        {"name": r["name"], "quantity": r["quantity"], "rarity": r["rarity"] or "normal"}
         for r in query(
-            "SELECT m.name, im.quantity FROM item_materials im JOIN materials m ON m.id = im.material_id "
+            "SELECT m.name, m.rarity, im.quantity FROM item_materials im JOIN materials m ON m.id = im.material_id "
             "WHERE im.item_id = ? ORDER BY m.name",
             (item_id,),
         )
