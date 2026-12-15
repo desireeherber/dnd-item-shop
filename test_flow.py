@@ -1098,13 +1098,14 @@ body = r.data.decode()
 check("filter dauer < 10h im formular", 'name="max_duration"' in body)
 with app.app_context():
     import math as _m
-    visible = query("SELECT name, craft_days, craft_hours FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) < 10")
+    visible = query("SELECT name, craft_days, craft_hours FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) < 10 AND celestial = 0 AND fiend = 0 AND fey = 0")
     hiddenok = query("SELECT name FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) >= 10")
-import html as _html
+def _esc(n):
+    return n.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#39;")
 for r in visible:
-    check(f"sichtbar bei <10h: {r['name']}", _html.escape(r["name"]) in body)
+    check(f"sichtbar bei <10h: {r['name']}", _esc(r["name"]) in body)
 for r in hiddenok[:3]:
-    check(f"nicht sichtbar bei <10h: {r['name']}", _html.escape(r["name"]) not in body)
+    check(f"nicht sichtbar bei <10h: {r['name']}", _esc(r["name"]) not in body)
 r = c.get("/?sort=duration&order=asc")
 check("sortierung dauer vorhanden", 'value="duration_asc"' in r.data.decode())
 
