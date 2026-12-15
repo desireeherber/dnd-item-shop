@@ -1214,7 +1214,10 @@ with app.app_context():
     rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names97)), names97)
 d = {r["name"]: (r["rarity"], r["attune_required"], r["forge_tier"]) for r in rows}
 check("alle 6 neuen seeds vorhanden", len(d) == 6)
-check("rarity/attunement/tier korrekt", d["Time Splitter"][0] == "Varies" and d["Time Splitter"][1] == 1 and d["Relentless Bulwark"][1] == 1 and d["Shatterspike"][1] == 1 and d["Ring of Rituals"][1] == 0 and d["Songsteel Weapon"][0] == "Uncommon" and all(v[2] == 1 for v in d.values()))
+check("rarity/attunement/tier korrekt", d["Time Splitter"][0] == "Uncommon" and d["Time Splitter"][1] == 1 and d["Relentless Bulwark"][1] == 1 and d["Shatterspike"][1] == 1 and d["Ring of Rituals"][1] == 0 and d["Songsteel Weapon"][0] == "Uncommon" and all(v[2] == 1 for v in d.values()))
+with app.app_context():
+    descs = query("SELECT name, description FROM items WHERE name IN (%s)" % ",".join("?"*len(names97)), names97)
+check("beschreibungen der neuen items leer", all((r["description"] or "") == "" for r in descs))
 with app.app_context():
     check("bestehende items unberuehrt (count nur hoeher)", len(query("SELECT id FROM items")) > 60)
 

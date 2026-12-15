@@ -226,6 +226,12 @@ def init_db():
     if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
         db.execute("UPDATE items SET released = 1 WHERE released = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
+    if not query_one("SELECT value FROM settings WHERE key = 'fix_newseed_desc_rarity_v1'"):
+        # explicit-change-ok: nur die soeben neu geseedeten Items (User-Request)
+        _names = ['Pendant of Prismatic Protection', "Pendant of Thieves' Sight", 'Pendants of Belonging', 'Pisces Shield', 'Relentless Bulwark', 'Reliquary of Holy Memories', "Ring of Healer's Heroism", 'Ring of Rituals', 'Ring of Stolen Alacrity', 'Ring of the Diving Bird', 'Ring of the Orator', 'Rod of Retribution', "Seeker's Compass", "Shadowed Thieves' Tools", 'Shatterspike', 'Silver Eagle Studded Cuirass', "Sir Varion's Helm", "Sir Varion's Shield", 'Skymetal Shield', 'Songsteel Armor', 'Songsteel Shield', 'Songsteel Weapon', 'Spellpiercing Wand', 'Spiked Shield', 'Staff of the Dream Shepherd', "Talyard the Great's Wand of Power", 'Tether Tearer', 'Time Splitter', 'Wing Crest Shield']
+        for _n in _names:
+            db.execute("UPDATE items SET description = '', rarity_id = (SELECT id FROM rarities WHERE name = 'Uncommon') WHERE name = ?", (_n,))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('fix_newseed_desc_rarity_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'explicit_delete_plus1waffe_v2'"):
         # explicit-delete-ok: vom Nutzer explizit angefordert ("+1 Waffe" aus DB entfernen)
         db.execute("DELETE FROM wishlist WHERE item_id IN (SELECT id FROM items WHERE name = '+1 Waffe')")
@@ -334,35 +340,35 @@ def init_db():
         ("Life Tether Ankh", "An ankh that anchors the wearer's life force. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
         ("Locksmith's Bane", "A charm that frustrates lockpickers. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
         ("Mockingblade", "A blade that mocks its wielder's misses. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 1, 0),
-        ("Pendant of Prismatic Protection", "A prismatic pendant that wards its wearer. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Pendant of Thieves' Sight", "A pendant that sharpens a rogue's senses. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Pendants of Belonging", "A pendant marking membership in a guild. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Pisces Shield", "A shield painted with a fish motif. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
-        ("Relentless Bulwark", "A bulwark that never yields. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 1, 0),
-        ("Reliquary of Holy Memories", "A reliquary preserving sacred memories. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Ring of Healer's Heroism", "A ring that bolsters healing bravery. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 1, 0),
-        ("Ring of Rituals", "A ring that quickens ritual casting. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
-        ("Ring of Stolen Alacrity", "A ring of borrowed swiftness. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
-        ("Ring of the Diving Bird", "A ring of the diving bird. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
-        ("Ring of the Orator", "A ring that empowers speech. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 1, 0),
-        ("Rod of Retribution", "A rod that answers with force. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Rod", 1, 0),
-        ("Seeker's Compass", "A compass that always points true north of the sought. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Shadowed Thieves' Tools", "Thieves' tools wrapped in shadow. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Shatterspike", "A blade that shatters armor. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 1, 0),
-        ("Silver Eagle Studded Cuirass", "A cuirass bearing the silver eagle. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Armor", 1, 0),
-        ("Sir Varion's Helm", "The helm of Sir Varion. (Placeholder text – edit in admin.)", "Uncommon", "Armor", 0, 0),
-        ("Sir Varion's Shield", "The shield of Sir Varion. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 1, 0),
-        ("Skymetal Shield", "A light shield of skymetal. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 1, 0),
-        ("Songsteel Armor", "Armor forged from songsteel. (Placeholder text – edit in admin.)", "Uncommon", "Armor", 0, 0),
-        ("Songsteel Shield", "A shield forged from songsteel. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
-        ("Songsteel Weapon", "A weapon forged from songsteel. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
-        ("Spellpiercing Wand", "A wand that pierces spell defenses. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 1, 0),
-        ("Spiked Shield", "A shield bristling with spikes. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 1, 0),
-        ("Staff of the Dream Shepherd", "A staff of gentle dreams. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Staff", 1, 0),
-        ("Talyard the Great's Wand of Power", "The great Talyard's wand of power. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 0, 0),
-        ("Tether Tearer", "A weapon that severs tethers. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
-        ("Time Splitter", "A charm that splits moments in two. Rarity varies; requires attunement. (Placeholder text – edit in admin.)", "Varies", "Wondrous Item", 1, 0),
-        ("Wing Crest Shield", "A shield bearing a wing crest. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 1, 0),
+        ("Pendant of Prismatic Protection", "", "Uncommon", "Wondrous Item", 0, 0),
+        ("Pendant of Thieves' Sight", "", "Uncommon", "Wondrous Item", 0, 0),
+        ("Pendants of Belonging", "", "Uncommon", "Wondrous Item", 0, 0),
+        ("Pisces Shield", "", "Uncommon", "Shield", 0, 0),
+        ("Relentless Bulwark", "", "Uncommon", "Shield", 1, 0),
+        ("Reliquary of Holy Memories", "", "Uncommon", "Wondrous Item", 1, 0),
+        ("Ring of Healer's Heroism", "", "Uncommon", "Ring", 1, 0),
+        ("Ring of Rituals", "", "Uncommon", "Ring", 0, 0),
+        ("Ring of Stolen Alacrity", "", "Uncommon", "Ring", 0, 0),
+        ("Ring of the Diving Bird", "", "Uncommon", "Ring", 0, 0),
+        ("Ring of the Orator", "", "Uncommon", "Ring", 1, 0),
+        ("Rod of Retribution", "", "Uncommon", "Rod", 1, 0),
+        ("Seeker's Compass", "", "Uncommon", "Wondrous Item", 0, 0),
+        ("Shadowed Thieves' Tools", "", "Uncommon", "Wondrous Item", 0, 0),
+        ("Shatterspike", "", "Uncommon", "Weapon", 1, 0),
+        ("Silver Eagle Studded Cuirass", "", "Uncommon", "Armor", 1, 0),
+        ("Sir Varion's Helm", "", "Uncommon", "Armor", 0, 0),
+        ("Sir Varion's Shield", "", "Uncommon", "Shield", 1, 0),
+        ("Skymetal Shield", "", "Uncommon", "Shield", 1, 0),
+        ("Songsteel Armor", "", "Uncommon", "Armor", 0, 0),
+        ("Songsteel Shield", "", "Uncommon", "Shield", 0, 0),
+        ("Songsteel Weapon", "", "Uncommon", "Weapon", 0, 0),
+        ("Spellpiercing Wand", "", "Uncommon", "Wand", 1, 0),
+        ("Spiked Shield", "", "Uncommon", "Shield", 1, 0),
+        ("Staff of the Dream Shepherd", "", "Uncommon", "Staff", 1, 0),
+        ("Talyard the Great's Wand of Power", "", "Uncommon", "Wand", 0, 0),
+        ("Tether Tearer", "", "Uncommon", "Weapon", 0, 0),
+        ("Time Splitter", "", "Uncommon", "Wondrous Item", 1, 0),
+        ("Wing Crest Shield", "", "Uncommon", "Shield", 1, 0),
     ]
     if not query_one("SELECT id FROM rarities WHERE name = 'Varies'"):
         db.execute("INSERT INTO rarities (name, sort_order) VALUES ('Varies', 6)")
