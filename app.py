@@ -945,6 +945,62 @@ def forge_benefits():
                            benefits=[dict(r) for r in rows])
 
 
+@app.route("/admin/bulk", methods=["POST"])
+@staff_required
+def admin_bulk():
+    user = current_user()
+    ids = [int(x) for x in request.form.getlist("sel") if x.isdigit()]
+    action = request.form.get("action", "")
+    nxt = request.form.get("next", "")
+    if not ids:
+        flash("Keine Items ausgewählt.", "error")
+    elif action == "released":
+        db = get_db()
+        db.executemany("UPDATE items SET released = 1 WHERE id = ?", [(i,) for i in ids])
+        db.commit()
+        flash(f"{len(ids)} Item(s) für Verwalter freigegeben.", "success")
+    elif action == "rarity":
+        rid = request.form.get("rarity_id", type=int)
+        if rid:
+            db = get_db()
+            db.executemany("UPDATE items SET rarity_id = ? WHERE id = ?", [(rid, i) for i in ids])
+            db.commit()
+            flash(f"Seltenheit für {len(ids)} Item(s) geändert.", "success")
+    elif action == "delete":
+        if not user["is_admin"]:
+            flash("Nur Admin darf Items löschen.", "error")
+        else:
+            confirm_count = request.form.get("confirm_count", type=int)
+            if confirm_count != len(ids):
+                flash(f"Löschen abgebrochen: {len(ids)} Item(s) ausgewählt.", "error")
+            else:
+                db = get_db()
+                db.executemany("DELETE FROM wishlist WHERE item_id = ?", [(i,) for i in ids])
+                db.executemany("DELETE FROM item_materials WHERE item_id = ?", [(i,) for i in ids])
+                db.executemany("DELETE FROM items WHERE id = ?", [(i,) for i in ids])
+                db.commit()
+                flash(f"{len(ids)} Item(s) gelöscht.", "success")
+    elif action == "invisible_off":
+        if not user["is_admin"]:
+            flash("Nur Admin darf 'unsichtbar' ändern.", "error")
+        else:
+            db = get_db()
+            db.executemany("UPDATE items SET invisible = 0 WHERE id = ?", [(i,) for i in ids])
+            db.commit()
+            flash(f"Unsichtbarkeit bei {len(ids)} Item(s) aufgehoben.", "success")
+    elif action == "hidden_off":
+        if not user["is_admin"]:
+            flash("Nur Admin darf 'verdeckt' ändern.", "error")
+        else:
+            db = get_db()
+            db.executemany("UPDATE items SET hidden = 0 WHERE id = ?", [(i,) for i in ids])
+            db.commit()
+            flash(f"Verdeckt-Status bei {len(ids)} Item(s) aufgehoben.", "success")
+    if nxt.startswith("/admin"):
+        return redirect(nxt)
+    return redirect(url_for("admin_items"))
+
+
 @app.route("/admin/users/<int:uid>/see_invisible", methods=["POST"])
 @admin_required
 def user_toggle_invisible(uid):

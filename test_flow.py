@@ -990,6 +990,34 @@ r = c.get("/")
 seg = r.data.decode().split("KeineDauer")[1][:2500]
 check("dauer 0/0 -> unvollstaendig", "unvollständig" in seg)
 
+# 79. Bulk-Aktionen in /admin
+r = ca.get("/admin")
+body = r.data.decode()
+check("bulk-menü oben vorhanden", 'id="bulk-form' in body and "Verwalter-Zugriff erlauben" in body and "löschen" in body and "Seltenheit ändern" in body)
+check("zeilen-checkboxen", 'name="sel"' in body and "sel-all" in body)
+with app.app_context():
+    ids = [r["id"] for r in query("SELECT id FROM items WHERE name IN ('RichItem','MengenItem')")]
+check("bulk test items vorhanden", len(ids) == 2)
+r = ca.post("/admin/bulk", data={"action": "released", "sel": [str(i) for i in ids], "next": "/admin"})
+with app.app_context():
+    check("bulk released=1", all(r["released"] == 1 for r in query("SELECT released FROM items WHERE id IN (%s)" % ",".join("?"*len(ids)), ids)))
+r = ca.post("/admin/bulk", data={"action": "rarity", "rarity_id": "2", "sel": [str(i) for i in ids]})
+with app.app_context():
+    check("bulk rarity geändert", all(r["rarity_id"] == 2 for r in query("SELECT rarity_id FROM items WHERE id IN (%s)" % ",".join("?"*len(ids)), ids)))
+# delete ohne korrekte anzahl -> abgelehnt
+r = ca.post("/admin/bulk", data={"action": "delete", "sel": [str(ids[0])], "confirm_count": "99"}, follow_redirects=True)
+with app.app_context():
+    check("delete mit falscher anzahl abgelehnt", query("SELECT id FROM items WHERE id = ?", (ids[0],)) != [])
+# delete mit korrekter anzahl
+r = ca.post("/admin/bulk", data={"action": "delete", "sel": [str(ids[0])], "confirm_count": "1"}, follow_redirects=True)
+with app.app_context():
+    check("delete mit korrekter anzahl", query("SELECT id FROM items WHERE id = ?", (ids[0],)) == [])
+# verwalter darf nicht löschen
+r = cm.post("/admin/bulk", data={"action": "delete", "sel": [str(ids[1])], "confirm_count": "1"}, follow_redirects=True)
+with app.app_context():
+    check("verwalter darf nicht bulk-löschen", query("SELECT id FROM items WHERE id = ?", (ids[1],)) != [])
+check("verwalter sieht kein delete im menü", "löschen" not in cm.get("/admin").data.decode().split('id="bulk-action"')[1][:600])
+
 print()
 if failures:
     print("FAILURES:", failures)
