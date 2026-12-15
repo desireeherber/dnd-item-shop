@@ -1003,6 +1003,9 @@ r = ca.get("/admin")
 body = r.data.decode()
 check("bulk-menü oben vorhanden", 'id="bulk-form' in body and "Verwalter-Zugriff erlauben" in body and "löschen" in body and "Seltenheit ändern" in body)
 check("zeilen-checkboxen", 'name="sel"' in body and "sel-all" in body)
+# toolbar und checkboxen MUESSEN im selben formular liegen
+_bf = body.find('id="bulk-form"'); _bt = body.find("<table"); _bfend = body.find("</form>", _bf)
+check("toolbar+checkboxen im selben bulk-formular", _bf != -1 and _bf < _bt < _bfend)
 with app.app_context():
     ids = [r["id"] for r in query("SELECT id FROM items WHERE name IN ('RichItem','MengenItem')")]
 check("bulk test items vorhanden", len(ids) == 2)
