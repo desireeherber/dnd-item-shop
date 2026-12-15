@@ -541,17 +541,15 @@ check("checkbox bei pin_heritage=0 nicht checked", m and "checked" not in m.grou
 check("nav heisst Favoriten", "Favoriten" in r.data.decode() and "Meine Seite" not in r.data.decode())
 
 # 51. Admin-Itemliste: Sortierung + Filter in Config
-r = ca.get("/admin/config")
+r = ca.get("/admin")
 check("admin item-filter formular", 'name="item_sort"' in r.data.decode() and 'name="item_rarity"' in r.data.decode() and 'name="item_hidden"' in r.data.decode())
 r = ca.get("/admin?item_hidden=yes")
 body = r.data.decode()
 check("filter nur verdeckte (in /admin)", "Auge des Lichs" in body and "Flammenschwert" in body)
-r = ca.get("/admin/config?item_sort=rarity")
+r = ca.get("/admin?item_sort=rarity")
 body = r.data.decode()
-import re as _re2
-names = _re2.findall(r'<td>([^<]+)</td>', body)
 check("sortierung nach seltenheit nutzt rarity_order", "Uncommon" in body)
-r = ca.get("/admin/config?item_rarity=5")
+r = ca.get("/admin?item_rarity=5")
 body = r.data.decode()
 check("filter nach seltenheit", "Flammenschwert" in body and "+1 Waffe" not in body)
 
