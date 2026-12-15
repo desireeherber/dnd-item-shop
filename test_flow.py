@@ -1118,7 +1118,8 @@ names = _re86.findall(r'<summary class="strip" title="[^"]*">([^<]+)</summary>',
 with app.app_context():
     from app import query as _q
     durs = {r["name"]: (r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0) for r in _q("SELECT name, craft_days, craft_hours FROM items")}
-seq = [durs.get(n, 999) for n in names]
+import html as _h
+seq = [durs.get(_h.unescape(n), 999) for n in names]
 check("dauer-sortierung stimmt (aufsteigend)", seq == sorted(seq) and len(names) > 5)
 
 print()
