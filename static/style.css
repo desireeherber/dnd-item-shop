@@ -182,7 +182,6 @@ dialog#table-dialog form { position: relative; }
 .desc-table { border-collapse: collapse; margin: 0.4rem 0; font-size: 0.88rem; }
 .desc-table th, .desc-table td { border: 1px solid #d8d2c4; padding: 0.3rem 0.6rem; text-align: left; }
 .desc-table th { background: var(--panel-2); }
-.desc-panel .item-img { max-width: 220px; margin: 0.2rem 0 0.4rem; display: block; border-radius: 8px; }
 .desc-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
 
 /* Item + Streifen + Panel gehören sichtbar zusammen (Akzentleiste + gemeinsamer Ton) */
