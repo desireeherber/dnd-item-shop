@@ -1208,6 +1208,16 @@ check("pct-buttons ÜBER sichtbarkeit-abschnitt", 0 < pos_pct < pos_vis)
 check("sichtbarkeit speichern & durchsetzen button", "Sichtbarkeit speichern &amp; durchsetzen" in body and 'name="save_visibility"' in body)
 check("abschnitt umbenannt", "Typ-Sichtbarkeit" not in body and "Sichtbarkeit &amp; Zugriff" in body)
 
+# 97. Neue Seed-Items (add-only, attunement-Flags)
+with app.app_context():
+    names97 = ["Pendant of Prismatic Protection", "Relentless Bulwark", "Shatterspike", "Time Splitter", "Songsteel Weapon", "Ring of Rituals"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names97)), names97)
+d = {r["name"]: (r["rarity"], r["attune_required"], r["forge_tier"]) for r in rows}
+check("alle 6 neuen seeds vorhanden", len(d) == 6)
+check("rarity/attunement/tier korrekt", d["Time Splitter"][0] == "Varies" and d["Time Splitter"][1] == 1 and d["Relentless Bulwark"][1] == 1 and d["Shatterspike"][1] == 1 and d["Ring of Rituals"][1] == 0 and d["Songsteel Weapon"][0] == "Uncommon" and all(v[2] == 1 for v in d.values()))
+with app.app_context():
+    check("bestehende items unberuehrt (count nur hoeher)", len(query("SELECT id FROM items")) > 60)
+
 print()
 if failures:
     print("FAILURES:", failures)
