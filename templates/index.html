@@ -140,6 +140,9 @@
             {% if filters.is_staff and not item.checked %}
               <span class="tag missing-tag">✖ ungeprüft</span>
             {% endif %}
+            {% if is_admin and item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}
+            {% if is_admin and item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}
+            {% if is_admin and item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
             {% if item.category and not masked %}<span class="tag">{{ item.category }}</span>{% endif %}
             {% if item.attune_required and not masked %}<span class="tag attune">Attunement</span>{% endif %}
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.materials %}

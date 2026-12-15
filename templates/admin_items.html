@@ -48,6 +48,7 @@
           {% if item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
           {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>{% else %}<span class="tag missing-tag">✖ ungeprüft</span>{% endif %}
+          {% if item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}{% if item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}{% if item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
         </td>
         <td class="row-actions">
           {% if is_admin or item.released %}

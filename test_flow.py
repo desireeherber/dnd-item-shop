@@ -843,6 +843,29 @@ ws = wb["Übersicht"]
 rows = {row[0].value: row[1].value for row in ws.iter_rows(min_row=2)}
 check("export mit mengen", "2× Mithril" in (rows.get("MengenItem") or ""))
 
+# 71. Celestial/Fiend/Fey: Item-Tags + globale Sichtbarkeit
+r = ca.post("/admin/items/new", data={
+    "name": "HimmelsItem", "description": "", "rarity_id": "1", "category_select": "Wondrous Item",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1", "celestial": "on",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    check("celestial gespeichert", query("SELECT celestial FROM items WHERE name='HimmelsItem'")[0]["celestial"] == 1)
+r = c.get("/")
+check("spieler sieht getaggtes item NICHT (global aus)", "HimmelsItem" not in r.data.decode())
+r = ca.get("/")
+check("admin sieht getaggtes item + tag", "HimmelsItem" in r.data.decode() and "✨ Celestial" in r.data.decode())
+r = ca.get("/admin/config")
+check("config hat globale schalter", 'name="show_celestial"' in r.data.decode() and 'name="show_fiend"' in r.data.decode() and 'name="show_fey"' in r.data.decode())
+r = ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "1", "show_celestial": "1", "apply": "0"}, follow_redirects=True)
+r = c.get("/")
+check("nach global an: spieler sieht item wieder", "HimmelsItem" in r.data.decode())
+r = ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+r = c.get("/")
+check("wieder aus: spieler sieht item nicht mehr", "HimmelsItem" not in r.data.decode())
+r = ca.get("/admin/items/new")
+check("formular hat 3 typ-checkboxen", all(f'name="{k}"' in r.data.decode() for k in ("celestial", "fiend", "fey")))
+
 print()
 if failures:
     print("FAILURES:", failures)

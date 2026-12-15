@@ -36,6 +36,13 @@
       <span class="muted">Items mit niedrigerem Forge-Tier können nicht unsichtbar geschaltet werden.</span>
     </div>
   </fieldset>
+  <fieldset>
+    <legend>Typ-Sichtbarkeit (global)</legend>
+    <p class="muted">Items mit aktivem Typ-Tag (Celestial/Fiend/Fey) sind für Spieler unsichtbar, bis der jeweilige Schalter hier AN ist.</p>
+    <label class="check"><input type="checkbox" name="show_celestial" value="1" {% if show_celestial %}checked{% endif %}> ✨ Celestial-Tag anzeigen</label>
+    <label class="check"><input type="checkbox" name="show_fiend" value="1" {% if show_fiend %}checked{% endif %}> 😈 Fiend-Tags anzeigen</label>
+    <label class="check"><input type="checkbox" name="show_fey" value="1" {% if show_fey %}checked{% endif %}> 🧚 Fey-Tags anzeigen</label>
+  </fieldset>
   <div class="filter-actions">
     <button type="submit" name="apply" value="0">Faktoren speichern</button>
     <button type="submit" name="apply" value="1" class="danger">Speichern &amp; auf ALLE Items anwenden</button>

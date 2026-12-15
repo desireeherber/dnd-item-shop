@@ -104,6 +104,9 @@
 
   <div class="checkbox-row">
     <label class="check"><input type="checkbox" name="checked" {% if item and item.checked %}checked{% endif %}> ✔ Geprüft</label>
+    <label class="check"><input type="checkbox" name="celestial" {% if item and item.celestial %}checked{% endif %}> ✨ Celestial</label>
+    <label class="check"><input type="checkbox" name="fiend" {% if item and item.fiend %}checked{% endif %}> 😈 Fiend</label>
+    <label class="check"><input type="checkbox" name="fey" {% if item and item.fey %}checked{% endif %}> 🧚 Fey</label>
     <label class="check"><input type="checkbox" name="attune_required" {% if item and item.attune_required %}checked{% endif %}> Attunement nötig</label>
     {% if is_admin %}
       <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>

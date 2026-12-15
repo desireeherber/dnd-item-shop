@@ -150,6 +150,9 @@ def init_db():
             released INTEGER NOT NULL DEFAULT 0,
             forge_tier INTEGER NOT NULL DEFAULT 1,
             checked INTEGER NOT NULL DEFAULT 0,
+            celestial INTEGER NOT NULL DEFAULT 0,
+            fiend INTEGER NOT NULL DEFAULT 0,
+            fey INTEGER NOT NULL DEFAULT 0,
             cost_gp_base INTEGER,
             craft_hours_base INTEGER,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -185,6 +188,9 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN forge_tier INTEGER NOT NULL DEFAULT 1")
     if "checked" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN checked INTEGER NOT NULL DEFAULT 0")
+    for col in ("celestial", "fiend", "fey"):
+        if col not in cols:
+            db.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
     im_cols = [r["name"] for r in db.execute("PRAGMA table_info(item_materials)").fetchall()]
     if "quantity" not in im_cols:
         db.execute("ALTER TABLE item_materials ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1")
@@ -211,7 +217,8 @@ def init_db():
         "INSERT OR IGNORE INTO users (username, password_hash, password_plain, is_admin) VALUES (?, ?, ?, 1)",
         ("dm", generate_password_hash(admin_pw), admin_pw),
     )
-    for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1"), ("invisible_min_tier", "1")):
+    for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1"), ("invisible_min_tier", "1"),
+                     ("show_celestial", "0"), ("show_fiend", "0"), ("show_fey", "0")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     uncommon = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
     seed_items = [
@@ -548,6 +555,9 @@ def index():
 
     if not is_admin:
         sql += " AND i.invisible = 0"
+        for kind in ("celestial", "fiend", "fey"):
+            if not global_show(kind):
+                sql += f" AND i.{kind} = 0"
 
     if q:
         like = f"%{q}%"
@@ -744,6 +754,11 @@ def my_page():
     return render_template("me.html", user=user, items=enriched)
 
 
+def global_show(kind):
+    row = query_one("SELECT value FROM settings WHERE key = ?", (f"show_{kind}",))
+    return bool(row and row["value"] == "1")
+
+
 def invisible_min_tier():
     row = query_one("SELECT value FROM settings WHERE key = 'invisible_min_tier'")
     try:
@@ -819,6 +834,9 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
         "image_url": form.get("image_url", "").strip(),
         "dm_note": form.get("dm_note", "").strip() if actor_is_admin else existing_dm_note,
         "checked": 1 if form.get("checked") else 0,
+        "celestial": 1 if form.get("celestial") else 0,
+        "fiend": 1 if form.get("fiend") else 0,
+        "fey": 1 if form.get("fey") else 0,
         "hidden": (1 if form.get("hidden") else 0) if actor_is_admin else existing_hidden,
         "invisible": ((1 if form.get("invisible") else 0) if (actor_is_admin and invisible_allowed)
                         else (existing_invisible if not actor_is_admin else 0)),
@@ -833,13 +851,14 @@ def save_item(data, item_id=None):
     if item_id is None:
         base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         cur = db.execute(
-            "INSERT INTO items (name, description, rarity_id, category, forge_tier, checked, cost_gp, craft_days, "
+            "INSERT INTO items (name, description, rarity_id, category, forge_tier, checked, celestial, fiend, fey, "
+            "cost_gp, craft_days, "
             "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file, released, "
             "cost_gp_base, craft_hours_base) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
-                data["checked"],
+                data["checked"], data["celestial"], data["fiend"], data["fey"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
@@ -854,12 +873,12 @@ def save_item(data, item_id=None):
         base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
         db.execute(
             "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, forge_tier = ?, "
-            "checked = ?, cost_gp = ?, craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
+            "checked = ?, celestial = ?, fiend = ?, fey = ?, cost_gp = ?, craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
             "dm_note = ?, hidden = ?, invisible = ?, image_file = ?, released = ?, "
             "cost_gp_base = ?, craft_hours_base = ? WHERE id = ?",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
-                data["checked"],
+                data["checked"], data["celestial"], data["fiend"], data["fey"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
@@ -1050,6 +1069,9 @@ def admin_config():
                    (f"{time_num}/{time_den}",))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invisible_min_tier', ?)",
                    (str(inv_tier),))
+        for kind in ("celestial", "fiend", "fey"):
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
+                       (f"show_{kind}", "1" if request.form.get(f"show_{kind}") else "0"))
         db.commit()
         if request.form.get("apply") == "1":
             n = apply_factors_to_all_items()
@@ -1093,6 +1115,7 @@ def admin_config():
         "admin_config.html", user=current_user(),
         gold_num=gold[0], gold_den=gold[1], time_num=tf[0], time_den=tf[1],
         invisible_min_tier=invisible_min_tier(),
+        show_celestial=global_show("celestial"), show_fiend=global_show("fiend"), show_fey=global_show("fey"),
         rarities=all_rarities(), items=enriched,
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         item_sort=item_sort, item_rarity=item_rarity or "", item_hidden=item_hidden,
