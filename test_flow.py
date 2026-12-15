@@ -330,8 +330,8 @@ check("verwalter: bearbeiten ok", r.status_code == 200)
 with app.app_context():
     row = query("SELECT name, hidden, invisible, released, dm_note FROM items WHERE id = ?", (FLAME,))[0]
 check("verwalter: name geändert", row["name"] == "Flammenschwert+")
-check("verwalter: hidden/invisible/dm_note/released unverändert",
-      row["hidden"] == 0 and row["invisible"] == 0 and row["released"] == 1
+check("verwalter: hidden änderbar, invisible/dm_note/released unverändert",
+      row["hidden"] == 1 and row["invisible"] == 0 and row["released"] == 1
       and row["dm_note"] == "Quest-Item für Kapitel 3")
 
 # 37. Alle Felder außer Name optional + optische Markierung
@@ -545,7 +545,7 @@ r = ca.get("/admin/config")
 check("admin item-filter formular", 'name="item_sort"' in r.data.decode() and 'name="item_rarity"' in r.data.decode() and 'name="item_hidden"' in r.data.decode())
 r = ca.get("/admin/config?item_hidden=yes")
 body = r.data.decode()
-check("filter nur verdeckte", "Auge des Lichs" in body and "Flammenschwert" not in body)
+check("filter nur verdeckte", "Auge des Lichs" in body and "Flammenschwert" in body)
 r = ca.get("/admin/config?item_sort=rarity")
 body = r.data.decode()
 import re as _re2
@@ -626,7 +626,7 @@ from app import init_db
 r = cm.get(f"/admin/items/{FLAME}/edit")
 body = r.data.decode()
 check("verwalter-formular: keine dm-note", 'name="dm_note"' not in body)
-check("verwalter-formular: kein verdeckt", 'name="hidden"' not in body)
+check("verwalter-formular: verdeckt vorhanden", 'name="hidden"' in body)
 check("verwalter-formular: kein unsichtbar", 'name="invisible"' not in body)
 check("verwalter-formular: kein freigegeben", 'name="released"' not in body)
 # 56. Neue Items default freigegeben

@@ -132,7 +132,7 @@
     </div>
   </div>
   {% for item in items %}
-    {% set masked = item.hidden and not is_admin %}
+    {% set masked = item.hidden and not filters.is_staff %}
     <div class="item-block {% if masked %}masked{% endif %}">
       <div class="item-row{% if is_admin and item.invisible %} row-invisible{% endif %}" id="item-{{ item.id }}">
       <div class="row-main">
@@ -151,7 +151,7 @@
             {% if item.attune_required and not masked %}<span class="tag attune">Attunement</span>{% endif %}
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.name or not (item.craft_days or item.craft_hours) or not item.description %}
             {% if incomplete and not masked %}<span class="tag incomplete-tag">unvollständig</span>{% endif %}
-            {% if is_admin and item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
+            {% if filters.is_staff and item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}
             {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           </span>
         </span>

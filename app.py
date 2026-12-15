@@ -797,7 +797,7 @@ def invisible_min_tier():
 
 
 def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
-                    existing_released=0, existing_hidden=0, existing_invisible=0,
+                    existing_released=0, existing_hidden=0, existing_invisible=0, actor_is_staff=None,
                     existing_dm_note="", existing_forge_tier=1):
     name = form.get("name", "").strip()
     if not name:
@@ -866,7 +866,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
         "celestial": 1 if form.get("celestial") else 0,
         "fiend": 1 if form.get("fiend") else 0,
         "fey": 1 if form.get("fey") else 0,
-        "hidden": (1 if form.get("hidden") else 0) if actor_is_admin else existing_hidden,
+        "hidden": (1 if form.get("hidden") else 0) if (actor_is_admin or actor_is_staff) else existing_hidden,
         "invisible": ((1 if form.get("invisible") else 0) if (actor_is_admin and invisible_allowed)
                         else (existing_invisible if not actor_is_admin else 0)),
         "released": (1 if form.get("released") else 0) if actor_is_admin else existing_released,
@@ -1117,7 +1117,7 @@ def admin_item_new():
             return redirect(nxt + sep + f"_anchor=item-{item_id}#item-{item_id}")
         return redirect(url_for("admin_items"))
     return render_template(
-        "admin_item_form.html", user=current_user(), item=None, is_admin=True,
+        "admin_item_form.html", user=current_user(), item=None, is_admin=True, is_manager=bool(current_user()["is_manager"]),
         rarities=all_rarities(), materials=all_materials(),
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS, invisible_min_tier=invisible_min_tier(),
@@ -1137,7 +1137,7 @@ def admin_item_edit(item_id):
         try:
             data = parse_item_form(
                 request.form, request.files, item["image_file"],
-                actor_is_admin=is_admin, existing_released=item["released"],
+                actor_is_admin=is_admin, actor_is_staff=True, existing_released=item["released"],
                 existing_hidden=item["hidden"], existing_invisible=item["invisible"],
                 existing_dm_note=item["dm_note"], existing_forge_tier=item["forge_tier"],
             )
@@ -1156,7 +1156,7 @@ def admin_item_edit(item_id):
     d["image_src"] = image_src_for(d)
     d["invisible_allowed"] = d["forge_tier"] >= invisible_min_tier()
     return render_template(
-        "admin_item_form.html", user=user, item=d, is_admin=is_admin,
+        "admin_item_form.html", user=user, item=d, is_admin=is_admin, is_manager=bool(user["is_manager"]),
         invisible_min_tier=invisible_min_tier(),
         rarities=all_rarities(), materials=all_materials(),
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),

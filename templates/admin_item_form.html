@@ -116,8 +116,8 @@
     <label class="check"><input type="checkbox" name="fiend" {% if item and item.fiend %}checked{% endif %}> 😈 Fiend</label>
     <label class="check"><input type="checkbox" name="fey" {% if item and item.fey %}checked{% endif %}> 🧚 Fey</label>
     <label class="check"><input type="checkbox" name="attune_required" {% if item and item.attune_required %}checked{% endif %}> Attunement nötig</label>
+    <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>
     {% if is_admin %}
-      <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>
       {% set inv_allowed = (item.invisible_allowed if item else new_item_invisible_allowed) %}
       {% if inv_allowed %}
         <label class="check"><input type="checkbox" name="invisible" {% if item and item.invisible %}checked{% endif %}> Unsichtbar (nur DM sieht das Item)</label>
