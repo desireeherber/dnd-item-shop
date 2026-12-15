@@ -253,7 +253,8 @@ def init_db():
         ("dm", generate_password_hash(admin_pw), admin_pw),
     )
     for key, val in (("gold_pct", "100"), ("time_pct", "100"), ("invisible_min_tier", "1"),
-                     ("show_celestial", "0"), ("show_fiend", "0"), ("show_fey", "0")):
+                     ("show_celestial", "0"), ("show_fiend", "0"), ("show_fey", "0"),
+                     ("manager_see_hidden", "0")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     uncommon = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
     seed_items = [
@@ -545,6 +546,7 @@ def index():
     attune = request.args.get("attune", "any")
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
+    staff_sees_hidden = bool(user and (user["is_admin"] or (user["is_manager"] and global_show("manager_see_hidden"))))
     checked = request.args.get("checked", "all")
     if checked not in ("all", "yes", "no"):
         checked = "all"
@@ -697,6 +699,7 @@ def index():
             max_cost=request.args.get("max_cost", ""), attune=attune,
             only_wishlist=only_wishlist, visibility=visibility, checked=checked,
             max_duration=max_duration if max_duration is not None else "",
+            staff_sees_hidden=staff_sees_hidden,
             is_staff=is_staff,
             sort=sort, order=order, pin_heritage=pin_heritage,
             material_1=request.args.get("material_1", ""), material_2=request.args.get("material_2", ""),
@@ -938,6 +941,7 @@ def save_item(data, item_id=None):
 def forge_benefits():
     user = current_user()
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
+    staff_sees_hidden = bool(user and (user["is_admin"] or (user["is_manager"] and global_show("manager_see_hidden"))))
     db = get_db()
     if request.method == "POST" and is_staff:
         action = request.form.get("action", "add")
@@ -1222,6 +1226,8 @@ def admin_config():
         for kind in ("celestial", "fiend", "fey"):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                        (f"show_{kind}", "1" if request.form.get(f"show_{kind}") else "0"))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('manager_see_hidden', ?)",
+                   ("1" if request.form.get("manager_see_hidden") else "0",))
         db.commit()
         flash(f"Prozentsätze gespeichert: Gold {gold_pct} %, Arbeitszeit {time_pct} % "
               "(die Item-Werte in der Datenbank bleiben unverändert, nur die Anzeige wird skaliert).", "success")
@@ -1281,6 +1287,7 @@ def admin_config():
         gold_pct=gold_pct, time_pct=time_pct,
         invisible_min_tier=invisible_min_tier(),
         show_celestial=global_show("celestial"), show_fiend=global_show("fiend"), show_fey=global_show("fey"),
+        manager_see_hidden=global_show("manager_see_hidden"),
         rarities=all_rarities(), items=enriched,
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         item_sort=item_sort, item_rarity=item_rarity or "", item_hidden=item_hidden,
