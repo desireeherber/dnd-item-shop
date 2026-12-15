@@ -83,6 +83,8 @@ document.addEventListener("DOMContentLoaded", function () {
     var n = document.querySelectorAll(".sel-box:checked").length;
     if (countLbl) { countLbl.textContent = n + " ausgew\u00e4hlt"; }
     if (raritySel && actionSel) { raritySel.style.display = actionSel.value === "rarity" ? "" : "none"; }
+    var durInp = document.getElementById("bulk-duration");
+    if (durInp && actionSel) { durInp.style.display = actionSel.value === "duration" ? "" : "none"; }
   };
   document.addEventListener("change", function (e) {
     if (e.target.classList && e.target.classList.contains("sel-box")) { updateCount(); }

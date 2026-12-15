@@ -1,4 +1,4 @@
-import io
+import io, math
 import os
 import re
 import sys
@@ -1079,6 +1079,18 @@ with app.app_context():
 ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
 r = ca.get("/admin/config")
 check("config zeigt pct-felder", 'name="gold_pct"' in r.data.decode() and 'value="100"' in r.data.decode())
+
+# 84. Bulk: Herstelldauer skalieren (%)
+with app.app_context():
+    dids = [r["id"] for r in query("SELECT id FROM items WHERE name IN ('GeprueftItem','VollItem')")]
+    base = {r["id"]: r["craft_hours_base"] for r in query("SELECT id, craft_hours_base FROM items WHERE id IN (%s)" % ",".join("?"*len(dids)), dids)}
+ca.post("/admin/bulk", data={"action": "duration", "duration_pct": "50", "sel": [str(i) for i in dids]})
+with app.app_context():
+    rows = query("SELECT id, craft_days, craft_hours, craft_hours_base FROM items WHERE id IN (%s)" % ",".join("?"*len(dids)), dids)
+check("dauer 50% skaliert", all(math.ceil((r["craft_hours_base"] or 0) * 0.5) == r["craft_days"]*12 + r["craft_hours"] for r in rows))
+check("basis (craft_hours_base) unveraendert", all(r["craft_hours_base"] == base[r["id"]] for r in rows))
+r = ca.get("/admin")
+check("bulk-menue hat dauer-option", "Herstelldauer skalieren" in r.data.decode())
 
 print()
 if failures:

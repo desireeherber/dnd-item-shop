@@ -983,6 +983,22 @@ def admin_bulk():
                 db.executemany("DELETE FROM items WHERE id = ?", [(i,) for i in ids])
                 db.commit()
                 flash(f"{len(ids)} Item(s) gelöscht.", "success")
+    elif action == "duration":
+        pct = request.form.get("duration_pct", type=int)
+        if pct is not None and 0 <= pct <= 1000:
+            db = get_db()
+            for i in ids:
+                r = query_one("SELECT craft_hours_base, craft_days, craft_hours FROM items WHERE id = ?", (i,))
+                if not r:
+                    continue
+                base = r["craft_hours_base"] if r["craft_hours_base"] is not None else math.ceil((r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0))
+                new_total = math.ceil(base * pct / 100)
+                days, hours = divmod(new_total, 12)
+                db.execute("UPDATE items SET craft_days = ?, craft_hours = ? WHERE id = ?", (days, hours, i))
+            db.commit()
+            flash(f"Herstelldauer bei {len(ids)} Item(s) auf {pct} % skaliert (Basis bleibt erhalten).", "success")
+        else:
+            flash("Ungültiger Prozentsatz für Dauer.", "error")
     elif action == "invisible_off":
         if not user["is_admin"]:
             flash("Nur Admin darf 'unsichtbar' ändern.", "error")
