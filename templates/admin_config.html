@@ -81,7 +81,7 @@
         <td>{{ item.category or '–' }}</td>
         <td class="{% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</td>
         <td>{{ item.duration_text }}</td>
-        <td>{{ item.materials|join(', ') if item.materials else '–' }}</td>
+        <td>{{ materials_text(item.materials) or '–' }}</td>
         <td>
           {% if item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}
           {% if item.hidden %}<span class="tag hidden-tag">verdeckt</span>{% endif %}

@@ -61,6 +61,8 @@ legend { color: var(--accent-2); padding: 0 0.4rem; }
 .mat-logic { border-bottom: 1px dashed var(--panel-2); margin-bottom: 0.4rem; padding-bottom: 0.3rem; }
 .mat-select { display: flex; flex-direction: column; gap: 0.2rem; margin: 0.25rem 0; font-size: 0.85rem; color: var(--muted); }
 .mat-select select { width: 100%; }
+.mat-row { display: flex; gap: 0.4rem; align-items: center; margin: 0.25rem 0; }
+.mat-row input[type=text] { flex: 1; }
 .filter-advanced summary { cursor: pointer; color: var(--accent-2); }
 
 fieldset.admin-only {

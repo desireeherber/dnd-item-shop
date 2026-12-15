@@ -28,6 +28,7 @@ DATABASE = os.path.join(INSTANCE_DIR, "shop.db")
 ALLOWED_IMAGE_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
 
 app = Flask(__name__)
+app.jinja_env.globals["materials_text"] = None  # set after def
 
 secret_file = os.path.join(INSTANCE_DIR, "secret_key")
 if os.environ.get("SECRET_KEY"):
@@ -156,6 +157,7 @@ def init_db():
         CREATE TABLE IF NOT EXISTS item_materials (
             item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
             material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
+            quantity INTEGER NOT NULL DEFAULT 1,
             PRIMARY KEY (item_id, material_id)
         );
         CREATE TABLE IF NOT EXISTS wishlist (
@@ -183,6 +185,9 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN forge_tier INTEGER NOT NULL DEFAULT 1")
     if "checked" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN checked INTEGER NOT NULL DEFAULT 0")
+    im_cols = [r["name"] for r in db.execute("PRAGMA table_info(item_materials)").fetchall()]
+    if "quantity" not in im_cols:
+        db.execute("ALTER TABLE item_materials ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1")
     if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
         db.execute("UPDATE items SET released = 1 WHERE released = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
@@ -371,13 +376,22 @@ def staff_required(view):
 
 def item_materials(item_id):
     return [
-        r["name"]
+        {"name": r["name"], "quantity": r["quantity"]}
         for r in query(
-            "SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id "
+            "SELECT m.name, im.quantity FROM item_materials im JOIN materials m ON m.id = im.material_id "
             "WHERE im.item_id = ? ORDER BY m.name",
             (item_id,),
         )
     ]
+
+
+def materials_text(materials):
+    return ", ".join(
+        (f"{m['quantity']}× {m['name']}" if m["quantity"] != 1 else m["name"]) for m in materials
+    ) if materials else ""
+
+
+app.jinja_env.globals["materials_text"] = materials_text
 
 
 def duration_text(item):
@@ -761,12 +775,22 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
     hours = float(hours_raw) if hours_raw else 0.0
     if days < 0 or hours < 0 or hours >= 24:
         raise ValueError("Ungültige Herstellungsdauer (Stunden 0–23, Tage >= 0).")
-    material_names = []
+    materials_in = []
+    seen = set()
     for i in range(MAX_MATERIALS):
         m = form.get(f"material_{i}", "").strip()
-        if m and m not in material_names:
-            material_names.append(m)
-    if len(material_names) > MAX_MATERIALS:
+        if not m:
+            continue
+        qty_raw = form.get(f"material_qty_{i}", "1").strip()
+        try:
+            qty = int(qty_raw) if qty_raw else 1
+        except ValueError:
+            qty = 1
+        qty = max(1, min(999, qty))
+        if m not in seen:
+            seen.add(m)
+            materials_in.append({"name": m, "quantity": qty})
+    if len(materials_in) > MAX_MATERIALS:
         raise ValueError(f"Maximal {MAX_MATERIALS} Materialien erlaubt.")
     forge_tier = form.get("forge_tier", type=int) or 1
     if forge_tier not in (1, 2, 3, 4):
@@ -800,7 +824,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
                         else (existing_invisible if not actor_is_admin else 0)),
         "released": (1 if form.get("released") else 0) if actor_is_admin else existing_released,
         "image_file": image_file,
-        "material_names": material_names,
+        "materials_in": materials_in,
     }
 
 
@@ -843,10 +867,13 @@ def save_item(data, item_id=None):
             ),
         )
         db.execute("DELETE FROM item_materials WHERE item_id = ?", (item_id,))
-    for m in data["material_names"]:
-        db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (m,))
-        mid = query_one("SELECT id FROM materials WHERE name = ?", (m,))["id"]
-        db.execute("INSERT OR IGNORE INTO item_materials (item_id, material_id) VALUES (?, ?)", (item_id, mid))
+    for m in data["materials_in"]:
+        db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (m["name"],))
+        mid = query_one("SELECT id FROM materials WHERE name = ?", (m["name"],))["id"]
+        db.execute(
+            "INSERT OR IGNORE INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, ?)",
+            (item_id, mid, m["quantity"]),
+        )
     db.commit()
     return item_id
 
@@ -1094,7 +1121,7 @@ def admin_export_xlsx():
     ws.append(["Name", "Materialien", "Kosten (GP, original)", "Kosten (GP, angepasst)",
                "Dauer (original)", "Dauer (angepasst)"])
     for it in query("SELECT * FROM items ORDER BY name COLLATE NOCASE"):
-        mats = ", ".join(item_materials(it["id"]))
+        mats = materials_text(item_materials(it["id"]))
         base_cost = it["cost_gp_base"] if it["cost_gp_base"] is not None else it["cost_gp"]
         base_hours = it["craft_hours_base"]
         if base_hours is None:

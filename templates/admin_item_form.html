@@ -84,9 +84,15 @@
       {% for m in materials %}<option value="{{ m }}">{% endfor %}
     </datalist>
     {% for i in range(MAX_MATERIALS) %}
-      <input type="text" name="material_{{ i }}" list="material-list"
-             value="{{ item.materials[i] if item and item.materials|length > i else '' }}"
-             placeholder="Material {{ i + 1 }}">
+      <div class="mat-row">
+        <input type="text" name="material_{{ i }}" list="material-list"
+               value="{{ item.materials[i]['name'] if item and item.materials|length > i else '' }}"
+               placeholder="Material {{ i + 1 }}">
+        <input type="number" name="material_qty_{{ i }}" min="1" max="999"
+               value="{{ item.materials[i]['quantity'] if item and item.materials|length > i and item.materials[i]['quantity'] else 1 }}"
+               title="Anzahl" style="width: 5rem;" placeholder="1">
+        <span class="muted">×</span>
+      </div>
     {% endfor %}
   </fieldset>
 

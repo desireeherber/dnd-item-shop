@@ -819,6 +819,30 @@ d = {r["name"]: r["attune_required"] for r in new}
 check("neue seeds vorhanden", len(d) == 6)
 check("attunement-flags korrekt", d.get("Clockwork Faefly") == 1 and d.get("Mockingblade") == 1 and d.get("Frozen Dagger") == 1 and d.get("Headband of Intellect") == 1 and d.get("Amulet of the Drunkard") == 0 and d.get("Brawler's Ring") == 0)
 
+# 70. Material-Mengen (bis 3, z. B. 2x + 1x)
+r = ca.post("/admin/items/new", data={
+    "name": "MengenItem", "description": "", "rarity_id": "1", "category_select": "Weapon",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1",
+    "material_0": "Mithril", "material_qty_0": "2",
+    "material_1": "Drachenhaut", "material_qty_1": "1",
+    "material_2": "", "material_qty_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    mid = query("SELECT id FROM items WHERE name = 'MengenItem'")[0]["id"]
+    mats = query("SELECT m.name, im.quantity FROM item_materials im JOIN materials m ON m.id = im.material_id WHERE im.item_id = ? ORDER BY m.name", (mid,))
+check("mengen gespeichert", {(r["name"], r["quantity"]) for r in mats} == {("Drachenhaut", 1), ("Mithril", 2)})
+r = c.get("/")
+check("anzeige mit mengen (2× Mithril)", "2× Mithril" in r.data.decode() and "Drachenhaut" in r.data.decode())
+r = ca.get(f"/admin/items/{mid}/edit")
+check("formular zeigt mengen-felder", 'name="material_qty_0"' in r.data.decode() and 'value="2"' in r.data.decode())
+# export enthaelt mengen
+r = ca.get("/admin/export.xlsx")
+from openpyxl import load_workbook
+wb = load_workbook(io.BytesIO(r.data))
+ws = wb["Übersicht"]
+rows = {row[0].value: row[1].value for row in ws.iter_rows(min_row=2)}
+check("export mit mengen", "2× Mithril" in (rows.get("MengenItem") or ""))
+
 print()
 if failures:
     print("FAILURES:", failures)

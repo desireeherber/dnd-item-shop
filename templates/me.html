@@ -13,7 +13,7 @@
           </span>
           <span class="col-cost">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</span>
           <span class="col-dur">{{ item.duration_text }}</span>
-          <span class="col-mats">{{ item.materials|join(', ') if item.materials else '–' }}</span>
+          <span class="col-mats">{{ materials_text(item.materials) or '–' }}</span>
           <span class="col-actions">
             <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}" class="inline-form">
               <button type="submit" class="btn small danger">Entfernen</button>
