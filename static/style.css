@@ -342,3 +342,16 @@ td.missing { color: var(--danger); font-style: italic; }
 .rar-tag-normal { background: var(--panel-2); color: var(--text); }
 .rar-tag-rare { background: #f3d9c8; color: #7a3416; }
 .rar-tag-very_rare { background: #f0b8ae; color: #6d150c; font-weight: 600; }
+
+.nav-dd { position: relative; display: inline-block; }
+.nav-dd summary { cursor: pointer; list-style: none; color: var(--accent-2); padding: 0.2rem 0.4rem; }
+.nav-dd summary::-webkit-details-marker { display: none; }
+.nav-dd[open] summary { font-weight: 600; }
+.nav-dd-menu {
+  position: absolute; left: 0; top: 100%; z-index: 50;
+  background: var(--panel); border: 1px solid var(--panel-2); border-radius: 8px;
+  display: flex; flex-direction: column; min-width: 12rem;
+  box-shadow: 0 4px 12px #0003; padding: 0.3rem;
+}
+.nav-dd-menu a { padding: 0.35rem 0.5rem; border-radius: 6px; white-space: nowrap; }
+.nav-dd-menu a:hover { background: var(--panel-2); }

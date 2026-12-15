@@ -1173,6 +1173,16 @@ body = r.data.decode()
 check("shop-chips mit rarity-klasse", 'mat-chip rar-rare' in body or 'mat-chip rar-normal' in body)
 check("mithril chip traegt rare (aus test 90)", 'rar-rare' in body and "Mithril" in body)
 
+# 92. Nav gruppiert in Dropdowns
+r = ca.get("/")
+body = r.data.decode()
+check("katalog-verwalten dropdown", "Katalog verwalten" in body and "nav-dd" in body)
+check("administration dropdown", "Administration" in body)
+check("katalog unterpunkte im menü", "Create Item" in body and "Items verwalten" in body and "Materialübersicht" in body)
+check("admin unterpunkte im menü", "Admin: Config" in body and "Admin: Nutzer" in body and "Admin: Export" in body)
+r = c.get("/")
+check("spieler sehen keine dropdowns", "Katalog verwalten" not in r.data.decode() and "Administration" not in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

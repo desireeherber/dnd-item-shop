@@ -15,12 +15,22 @@
       {% if user %}
         <a href="{{ url_for('my_page') }}">Favoriten</a>
         {% if user['is_admin'] %}
-          <a href="{{ url_for('admin_item_new') }}">Create Item</a>
-          <a href="{{ url_for('admin_items') }}">Items verwalten</a>
-          <a href="{{ url_for('admin_config') }}">Admin: Config</a>
-          <a href="{{ url_for('admin_materials') }}">Materialübersicht</a>
-          <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
-          <a href="{{ url_for('admin_export_xlsx') }}">Admin: Export (Excel)</a>
+          <details class="nav-dd">
+            <summary>Katalog verwalten ▾</summary>
+            <div class="nav-dd-menu">
+              <a href="{{ url_for('admin_item_new') }}">Create Item</a>
+              <a href="{{ url_for('admin_items') }}">Items verwalten</a>
+              <a href="{{ url_for('admin_materials') }}">Materialübersicht</a>
+            </div>
+          </details>
+          <details class="nav-dd">
+            <summary>Administration ▾</summary>
+            <div class="nav-dd-menu">
+              <a href="{{ url_for('admin_config') }}">Admin: Config</a>
+              <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
+              <a href="{{ url_for('admin_export_xlsx') }}">Admin: Export (Excel)</a>
+            </div>
+          </details>
         {% elif user['is_manager'] %}
           <a href="{{ url_for('admin_items') }}">Verwaltung: Items</a>
         {% endif %}
