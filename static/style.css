@@ -231,8 +231,21 @@ td.missing { color: var(--danger); font-style: italic; }
 .item-form label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.8rem; }
 .form-grid label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
-.checkbox-row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.4rem 1.4rem; align-items: center; }
-.checkbox-row .check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.95rem; color: var(--text); white-space: nowrap; }
+.checkbox-row { display: flex; flex-direction: row; flex-wrap: wrap; gap: 0.5rem; align-items: stretch; }
+.checkbox-row .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.95rem;
+  color: var(--text);
+  white-space: nowrap;
+  border: 1px solid #d8d2c4;
+  border-radius: 8px;
+  background: var(--panel-2);
+  padding: 0.35rem 0.7rem;
+  margin: 0;
+}
+.checkbox-row .check input[type="checkbox"] { margin: 0; flex: 0 0 auto; }
 
 .req-table tbody tr:nth-child(even) { background: #f7f4ec; }
 .req-table tbody tr:hover { background: #f2ede3; }
