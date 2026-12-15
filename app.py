@@ -365,7 +365,7 @@ def init_db():
         ("Wing Crest Shield", "A shield bearing a wing crest. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 1, 0),
     ]
     if not query_one("SELECT id FROM rarities WHERE name = 'Varies'"):
-        db.execute("INSERT INTO rarities (name, sort_order, color) VALUES ('Varies', 6, '#888888')")
+        db.execute("INSERT INTO rarities (name, sort_order) VALUES ('Varies', 6)")
     rarity_ids = {r["name"]: r["id"] for r in query("SELECT id, name FROM rarities")}
     for name, desc, rname, cat, attune, invis in seed_items_t1:
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
