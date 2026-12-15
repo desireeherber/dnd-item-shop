@@ -202,6 +202,14 @@ def init_db():
     for col in ("celestial", "fiend", "fey"):
         if col not in cols:
             db.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+    if not query_one("SELECT value FROM settings WHERE key = 'gold_pct'") and query_one("SELECT value FROM settings WHERE key = 'gold_factor'"):
+        for old, new in (("gold_factor", "gold_pct"), ("time_factor", "time_pct")):
+            try:
+                n, d = query_one("SELECT value FROM settings WHERE key = ?", (old,))["value"].split("/")
+                pct = round(int(n) * 100 / int(d))
+            except Exception:
+                pct = 100
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (new, str(pct)))
     u_cols = [r["name"] for r in db.execute("PRAGMA table_info(users)").fetchall()]
     if "see_invisible" not in u_cols:
         db.execute("ALTER TABLE users ADD COLUMN see_invisible INTEGER NOT NULL DEFAULT 0")
@@ -240,7 +248,7 @@ def init_db():
         "INSERT OR IGNORE INTO users (username, password_hash, password_plain, is_admin) VALUES (?, ?, ?, 1)",
         ("dm", generate_password_hash(admin_pw), admin_pw),
     )
-    for key, val in (("gold_factor", "1/1"), ("time_factor", "1/1"), ("invisible_min_tier", "1"),
+    for key, val in (("gold_pct", "100"), ("time_pct", "100"), ("invisible_min_tier", "1"),
                      ("show_celestial", "0"), ("show_fiend", "0"), ("show_fey", "0")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     uncommon = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
@@ -637,11 +645,17 @@ def index():
     sql += f" ORDER BY {pin_sql}{sort_map.get(sort, sort_map['name'])} {direction}, i.name COLLATE NOCASE"
 
     items = query(sql, args)
+    gold_pct = get_pct("gold_pct")
+    time_pct = get_pct("time_pct")
     enriched = []
     for it in items:
         d = dict(it)
         d["materials"] = item_materials(it["id"])
-        d["duration_text"] = duration_text(it)
+        base_hours = d["craft_hours_base"] if d["craft_hours_base"] is not None else math.ceil((d["craft_days"] or 0) * 12 + (d["craft_hours"] or 0))
+        d["duration_text"] = hours_text(math.ceil(base_hours * time_pct / 100))
+        d["cost_gp_adj"] = math.ceil(d["cost_gp"] * gold_pct / 100) if d["cost_gp"] is not None else None
+        d["cost_gp_orig"] = d["cost_gp"]
+        d["duration_orig_text"] = duration_text(d)
         d["image_src"] = image_src_for(d)
         enriched.append(d)
 
@@ -1140,35 +1154,14 @@ def admin_item_delete(item_id):
     return redirect(url_for("admin_items"))
 
 
-def get_factor(key):
+def get_pct(key):
     row = query_one("SELECT value FROM settings WHERE key = ?", (key,))
-    val = row["value"] if row else "1/1"
+    if not row:
+        return 100
     try:
-        num, den = val.split("/")
-        return int(num), int(den)
-    except ValueError:
-        return 1, 1
-
-
-def apply_factors_to_all_items():
-    gold_num, gold_den = get_factor("gold_factor")
-    time_num, time_den = get_factor("time_factor")
-    db = get_db()
-    updated = 0
-    for r in query("SELECT id, cost_gp, craft_days, craft_hours FROM items"):
-        new_cost = None
-        if r["cost_gp"] is not None:
-            new_cost = math.ceil(r["cost_gp"] * gold_num / gold_den)
-        total_hours = math.ceil((r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0))
-        new_total = math.ceil(total_hours * time_num / time_den)
-        days, hours = divmod(new_total, 12)
-        db.execute(
-            "UPDATE items SET cost_gp = ?, craft_days = ?, craft_hours = ? WHERE id = ?",
-            (new_cost, days, hours, r["id"]),
-        )
-        updated += 1
-    db.commit()
-    return updated
+        return max(0, min(1000, int(row["value"])))
+    except (ValueError, TypeError):
+        return 100
 
 
 @app.route("/admin/config", methods=["GET", "POST"])
@@ -1176,12 +1169,10 @@ def apply_factors_to_all_items():
 def admin_config():
     if request.method == "POST":
         try:
-            gold_num = int(request.form.get("gold_num", "1"))
-            gold_den = int(request.form.get("gold_den", "1"))
-            time_num = int(request.form.get("time_num", "1"))
-            time_den = int(request.form.get("time_den", "1"))
+            gold_pct = int(request.form.get("gold_pct", "100"))
+            time_pct = int(request.form.get("time_pct", "100"))
             inv_tier = int(request.form.get("invisible_min_tier", "1"))
-            if gold_den == 0 or time_den == 0 or min(gold_num, time_num) < 0:
+            if min(gold_pct, time_pct) < 0 or max(gold_pct, time_pct) > 1000:
                 raise ValueError
             if inv_tier not in (1, 2, 3, 4):
                 raise ValueError
@@ -1189,25 +1180,19 @@ def admin_config():
             flash("Ungültiger Faktor – Nenner darf nicht 0 sein, Zähler >= 0.", "error")
             return redirect(url_for("admin_config"))
         db = get_db()
-        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('gold_factor', ?)",
-                   (f"{gold_num}/{gold_den}",))
-        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('time_factor', ?)",
-                   (f"{time_num}/{time_den}",))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('gold_pct', ?)", (str(gold_pct),))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('time_pct', ?)", (str(time_pct),))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invisible_min_tier', ?)",
                    (str(inv_tier),))
         for kind in ("celestial", "fiend", "fey"):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                        (f"show_{kind}", "1" if request.form.get(f"show_{kind}") else "0"))
         db.commit()
-        if request.form.get("apply") == "1":
-            n = apply_factors_to_all_items()
-            flash(f"Faktoren angewendet auf {n} Item(s): Gold {gold_num}/{gold_den}, "
-                  f"Arbeitszeit {time_num}/{time_den} (immer aufgerundet).", "success")
-        else:
-            flash("Faktoren gespeichert (noch nicht angewendet).", "success")
+        flash(f"Prozentsätze gespeichert: Gold {gold_pct} %, Arbeitszeit {time_pct} % "
+              "(die Item-Werte in der Datenbank bleiben unverändert, nur die Anzeige wird skaliert).", "success")
         return redirect(url_for("admin_config"))
-    gold = get_factor("gold_factor")
-    tf = get_factor("time_factor")
+    gold_pct = get_pct("gold_pct")
+    time_pct = get_pct("time_pct")
     item_sort = request.args.get("item_sort", "name")
     item_rarity = request.args.get("item_rarity", type=int)
     item_hidden = request.args.get("item_hidden", "all")
@@ -1252,7 +1237,7 @@ def admin_config():
         enriched.append(d)
     return render_template(
         "admin_config.html", user=current_user(),
-        gold_num=gold[0], gold_den=gold[1], time_num=tf[0], time_den=tf[1],
+        gold_pct=gold_pct, time_pct=time_pct,
         invisible_min_tier=invisible_min_tier(),
         show_celestial=global_show("celestial"), show_fiend=global_show("fiend"), show_fey=global_show("fey"),
         rarities=all_rarities(), items=enriched,
@@ -1274,8 +1259,8 @@ def hours_text(total_hours):
 @app.route("/admin/export.xlsx")
 @admin_required
 def admin_export_xlsx():
-    gold_num, gold_den = get_factor("gold_factor")
-    time_num, time_den = get_factor("time_factor")
+    gold_pct = get_pct("gold_pct")
+    time_pct = get_pct("time_pct")
 
     wb = Workbook()
     ws = wb.active
@@ -1288,8 +1273,8 @@ def admin_export_xlsx():
         base_hours = it["craft_hours_base"]
         if base_hours is None:
             base_hours = math.ceil((it["craft_days"] or 0) * 12 + (it["craft_hours"] or 0))
-        adj_cost = math.ceil(base_cost * gold_num / gold_den) if base_cost is not None else None
-        adj_hours = math.ceil(base_hours * time_num / time_den)
+        adj_cost = math.ceil(base_cost * gold_pct / 100) if base_cost is not None else None
+        adj_hours = math.ceil(base_hours * time_pct / 100)
         ws.append([
             it["name"], mats,
             base_cost if base_cost is not None else "",

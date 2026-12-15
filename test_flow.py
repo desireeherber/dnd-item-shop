@@ -360,38 +360,37 @@ check("verwalter kein config-zugriff", r.status_code == 403)
 with app.app_context():
     before = {r["id"]: (r["cost_gp"], r["craft_days"], r["craft_hours"])
               for r in query("SELECT id, cost_gp, craft_days, craft_hours FROM items")}
-r = ca.post("/admin/config", data={"gold_num": "2", "gold_den": "3", "time_num": "2", "time_den": "3", "apply": "0"}, follow_redirects=True)
+r = ca.post("/admin/config", data={"gold_pct": "67", "time_pct": "67", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
 with app.app_context():
     after = {r["id"]: (r["cost_gp"], r["craft_days"], r["craft_hours"])
              for r in query("SELECT id, cost_gp, craft_days, craft_hours FROM items")}
-check("speichern ohne apply aendert nichts", before == after)
-check("faktor gespeichert", b"noch nicht angewendet" in r.data)
+check("pct speichern aendert db nicht", before == after)
+check("pct gespeichert", "Prozentsätze gespeichert".encode() in r.data)
 
-# 40. Ungültiger Nenner abgelehnt
-r = ca.post("/admin/config", data={"gold_num": "1", "gold_den": "0", "time_num": "1", "time_den": "1", "apply": "1"}, follow_redirects=True)
-check("nenner 0 abgelehnt", "Ungültiger Faktor".encode() in r.data)
+# 40. Ungültiger Prozentsatz abgelehnt
+r = ca.post("/admin/config", data={"gold_pct": "5000", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+check("pct > 1000 abgelehnt", "Ungültiger".encode() in r.data)
 
 # 41. Faktor 2/3 anwenden: Gold und Stunden aufgerundet
-r = ca.post("/admin/config", data={"gold_num": "2", "gold_den": "3", "time_num": "2", "time_den": "3", "apply": "1"}, follow_redirects=True)
-check("apply meldung", "Faktoren angewendet" in r.data.decode())
+r = ca.post("/admin/config", data={"gold_pct": "67", "time_pct": "67", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+check("pct meldung", "Prozentsätze gespeichert" in r.data.decode())
 with app.app_context():
     seed = query("SELECT * FROM items WHERE name = '+1 Waffe'")[0]
     flame = query("SELECT * FROM items WHERE id = ?", (FLAME,))[0]
     nackt = query("SELECT * FROM items WHERE name = 'Nackter Dolch'")[0]
-check("seed gold 300 -> 200", seed["cost_gp"] == 200)
-check("seed dauer 6h -> 4h", seed["craft_days"] == 0 and seed["craft_hours"] == 4)
-check("flamme gold 550 -> 367 (aufgerundet)", flame["cost_gp"] == 367)
-check("flamme dauer 16h -> 11h (aufgerundet, 1T=12h)", flame["craft_days"] == 0 and flame["craft_hours"] == 11)
+check("db-gold unveraendert (300)", seed["cost_gp"] == 300)
+check("db-dauer unveraendert (6h)", seed["craft_days"] == 0 and seed["craft_hours"] == 6)
+check("flamme db-gold unveraendert (550)", flame["cost_gp"] == 550)
+check("flamme db-dauer unveraendert (1T 4h)", flame["craft_days"] == 1 and flame["craft_hours"] == 4)
 check("item ohne kosten bleibt ohne kosten", nackt["cost_gp"] is None)
 
 # 42. Faktor 1/1 stellt Grundwerte wieder her (300/6 bzw. 500/16)
-r = ca.post("/admin/config", data={"gold_num": "3", "gold_den": "2", "time_num": "3", "time_den": "2", "apply": "1"}, follow_redirects=True)
-with app.app_context():
-    seed = query("SELECT * FROM items WHERE name = '+1 Waffe'")[0]
-check("rueckrechnung 200 -> 300", seed["cost_gp"] == 300)
-check("rueckrechnung 4h -> 6h", seed["craft_hours"] == 6)
+r = ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+r = c.get("/")
+check("anzeige 100% = original (300 GP)", "300 GP" in r.data.decode())
+check("anzeige 100% dauer 6 h", "6 h" in r.data.decode())
 
-# 43. Excel-Export: nur Admin, zwei Blätter, Original + angepasst (Faktor ist aktuell 3/2)
+# 43. Excel-Export: nur Admin, zwei Blätter, Original + angepasst (Faktor ist aktuell 100%)
 r = c.get("/admin/export.xlsx")
 check("spieler kein export (403)", r.status_code == 403)
 r = ca.get("/admin/export.xlsx")
@@ -410,9 +409,9 @@ check("seed in export", "+1 Waffe" in rows)
 seed_row = rows["+1 Waffe"]
 check("seed materialien leer", seed_row[1] in ("", None))
 check("seed kosten original 300", seed_row[2] == 300)
-check("seed kosten angepasst 450 (3/2, ceil)", seed_row[3] == 450)
+check("seed kosten angepasst 100% (300)", seed_row[3] == 300)
 check("seed dauer original 6h", seed_row[4] == "6 h")
-check("seed dauer angepasst 9h", seed_row[5] == "9 h")
+check("seed dauer angepasst 100% (6 h)", seed_row[5] == "6 h")
 ws2 = wb["Beschreibungen"]
 check("beschreibungs-blatt header", [c.value for c in ws2[1]] == ["Name", "Beschreibung"])
 desc_rows = {row[0].value: row[1].value for row in ws2.iter_rows(min_row=2)}
@@ -502,7 +501,7 @@ r = ca.get("/admin/config")
 body = r.data.decode()
 check("config enthaelt item-tabelle", "Items verwalten" in body and "Flammenschwert" in body)
 check("config enthaelt seltenheiten", "Seltenheitsstufen verwalten" in body)
-check("config enthaelt faktoren + tier-schwelle", "Goldkosten-Faktor" in body and "invisible_min_tier" in body)
+check("config enthaelt pct-felder + tier-schwelle", "gold_pct" in body and "invisible_min_tier" in body)
 r = ca.get("/")
 body = r.data.decode()
 check("nav zeigt Create Item", "Create Item" in body)
@@ -865,10 +864,10 @@ r = ca.get("/")
 check("admin sieht getaggtes item + tag", "HimmelsItem" in r.data.decode() and "✨ Celestial" in r.data.decode())
 r = ca.get("/admin/config")
 check("config hat globale schalter", 'name="show_celestial"' in r.data.decode() and 'name="show_fiend"' in r.data.decode() and 'name="show_fey"' in r.data.decode())
-r = ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "1", "show_celestial": "1", "apply": "0"}, follow_redirects=True)
+r = ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "show_celestial": "1", "apply": "0"}, follow_redirects=True)
 r = c.get("/")
 check("nach global an: spieler sieht item wieder", "HimmelsItem" in r.data.decode())
-r = ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+r = ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
 r = c.get("/")
 check("wieder aus: spieler sieht item nicht mehr", "HimmelsItem" not in r.data.decode())
 r = ca.get("/admin/items/new")
@@ -910,10 +909,10 @@ check("1 Tag = 12h (base)", it["craft_hours_base"] == 15)
 r = c.get("/")
 check("anzeige 1 T 3 h", "1 T 3 h" in r.data.decode() or "15 h" in r.data.decode())
 # Multiplikator: Zeitfaktor 2/1 -> 30 h
-ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "2", "time_den": "1", "invisible_min_tier": "1", "apply": "1"}, follow_redirects=True)
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "200", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
 r = c.get("/")
 check("mit zeitfaktor 2x (apply): 2 T 6 h (30h)", "2 T 6 h" in r.data.decode())
-ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "1", "apply": "1"}, follow_redirects=True)
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
 
 # 75. Forge Benefits: optionale Ueberschrift + Rich-Text (fett/kursiv/u/s) + Toolbar
 r = ca.post("/forge-benefits", data={"action": "add", "title": "Schmiede-Stufen", "content": "**Fett** *kursiv* __unterstrichen__ ~~durchgestrichen~~"}, follow_redirects=True)
@@ -1068,6 +1067,18 @@ r = c.get("/")
 body = r.data.decode()
 check("materialien als chips in shop-liste", 'class="mat-chip"' in body and "Mithril" in body)
 check("chip-styling (border+fill+2ch padding+1ch abstand zwischen den Umrandungen)", ".mat-chip" in open("static/style.css").read() and "padding: 0 2ch" in open("static/style.css").read() and "margin-right: 1ch" in open("static/style.css").read())
+
+# 83. Prozent-Faktoren: Anzeige skaliert, DB unveraendert, Beschreibung zeigt Original+Aktuell
+ca.post("/admin/config", data={"gold_pct": "70", "time_pct": "90", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+r = c.get("/")
+body = r.data.decode()
+check("anzeige 70% gold (300 -> 210)", "210 GP" in body)
+check("beschreibung zeigt original+aktuell", "Original:" in body and "300 GP" in body and "→" in body and "Aktuell:" in body)
+with app.app_context():
+    check("db-gold bleibt 300", query("SELECT cost_gp FROM items WHERE name = '+1 Waffe'")[0]["cost_gp"] == 300)
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+r = ca.get("/admin/config")
+check("config zeigt pct-felder", 'name="gold_pct"' in r.data.decode() and 'value="100"' in r.data.decode())
 
 print()
 if failures:

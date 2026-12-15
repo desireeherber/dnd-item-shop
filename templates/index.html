@@ -151,7 +151,7 @@
             {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           </span>
         </span>
-        <span class="col-cost {% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</span>
+        <span class="col-cost {% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp_adj is not none %}{{ item.cost_gp_adj }} GP{% else %}–{% endif %}</span>
         <span class="col-dur {% if item.duration_text == '–' %}missing{% endif %}">{{ item.duration_text }}</span>
         <span class="col-mats {% if not item.materials %}missing{% endif %}">{% if item.materials %}{% for m in item.materials %}<span class="mat-chip">{% if m.quantity and m.quantity != 1 %}{{ m.quantity }}× {% endif %}{{ m.name }}</span>{% endfor %}{% else %}–{% endif %}</span>
         <span class="col-actions">
@@ -168,6 +168,7 @@
           <summary class="strip" title="Beschreibung ausklappen"><span class="arrow">▾</span></summary>
           <div class="desc-panel">
             <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
+            <p class="orig-adj">Original: {% if item.cost_gp_orig is not none %}{{ item.cost_gp_orig }} GP{% else %}–{% endif %} · {{ item.duration_orig_text }} &nbsp;→&nbsp; Aktuell: {% if item.cost_gp_adj is not none %}{{ item.cost_gp_adj }} GP{% else %}–{% endif %} · {{ item.duration_text }}</p>
             <p>{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</p>
             {% if is_admin and item.dm_note %}<p class="dm-note">🜏 DM-Notiz: {{ item.dm_note }}</p>{% endif %}
             {% if user and (is_admin or user['is_manager']) %}
