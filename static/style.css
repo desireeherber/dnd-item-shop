@@ -302,14 +302,13 @@ td.missing { color: var(--danger); font-style: italic; }
 }
 
 /* desc panel: image left, text right; together full table width */
-.desc-panel { display: flex; gap: 1rem; align-items: stretch; width: 100%; }
+.desc-panel { display: flex; gap: 1rem; align-items: flex-start; width: 100%; }
 .desc-img-wrap { flex: 0 1 auto; width: clamp(25%, 40%, 50%); max-width: 50%; min-width: 25%; }
 .desc-panel .item-img {
   width: 100%;
-  height: 100%;
-  max-height: 100%;
+  height: auto;
   aspect-ratio: 3 / 2;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 .desc-body { flex: 1 1 0; min-width: 0; }
