@@ -1067,7 +1067,7 @@ with app.app_context():
 r = c.get("/")
 body = r.data.decode()
 check("materialien als chips in shop-liste", 'class="mat-chip"' in body and "Mithril" in body)
-check("chip-styling (border+fill+2ch padding+5ch abstand)", ".mat-chip" in open("static/style.css").read() and "padding: 0 2ch" in open("static/style.css").read() and "margin-right: 5ch" in open("static/style.css").read())
+check("chip-styling (border+fill+2ch padding+1ch abstand zwischen den Umrandungen)", ".mat-chip" in open("static/style.css").read() and "padding: 0 2ch" in open("static/style.css").read() and "margin-right: 1ch" in open("static/style.css").read())
 
 print()
 if failures:

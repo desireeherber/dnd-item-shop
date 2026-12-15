@@ -274,6 +274,6 @@ td.missing { color: var(--danger); font-style: italic; }
   background: #e9e4d8;
   border-radius: 6px;
   padding: 0 2ch;
-  margin-right: 5ch;
+  margin-right: 1ch;
   white-space: nowrap;
 }
