@@ -673,6 +673,14 @@ def index():
             r["item_id"] for r in query("SELECT item_id FROM wishlist WHERE user_id = ?", (user["id"],))
         }
 
+    hidden_nums = {
+        r["id"]: n for n, r in enumerate(
+            query("SELECT id FROM items WHERE hidden = 1 ORDER BY name COLLATE NOCASE, id"), start=1
+        )
+    }
+    for d in enriched:
+        d["hidden_num"] = hidden_nums.get(d["id"])
+
     return render_template(
         "index.html",
         items=enriched,
@@ -1078,12 +1086,18 @@ def admin_items():
     }
     sql_items += " ORDER BY " + sort_items.get(item_sort, sort_items["name"])
     items = query(sql_items, args_items)
+    hidden_nums = {
+        r["id"]: n for n, r in enumerate(
+            query("SELECT id FROM items WHERE hidden = 1 ORDER BY name COLLATE NOCASE, id"), start=1
+        )
+    }
     enriched = []
     for it in items:
         d = dict(it)
         d["materials"] = item_materials(it["id"])
         d["duration_text"] = duration_text(it)
         d["image_src"] = image_src_for(d)
+        d["hidden_num"] = hidden_nums.get(d["id"])
         enriched.append(d)
     return render_template(
         "admin_items.html", user=user, items=enriched, is_admin=bool(user["is_admin"]),
@@ -1251,6 +1265,11 @@ def admin_config():
     }
     sql_items += " ORDER BY " + sort_items.get(item_sort, sort_items["name"])
     items = query(sql_items, args_items)
+    hidden_nums = {
+        r["id"]: n for n, r in enumerate(
+            query("SELECT id FROM items WHERE hidden = 1 ORDER BY name COLLATE NOCASE, id"), start=1
+        )
+    }
     enriched = []
     for it in items:
         d = dict(it)

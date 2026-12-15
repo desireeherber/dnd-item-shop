@@ -1191,6 +1191,16 @@ js93 = open("static/app.js").read()
 check("js: 1000ms verzögertes tooltip", "setTimeout" in js93 and "1000" in js93 and "mouseleave" in js93)
 check("css: tip ausgeblendet default, .show sichtbar", ".wish-tip {" in open("static/style.css").read() and ".wish-tip.show" in open("static/style.css").read())
 
+# 95. Verdeckte Items nummeriert (spieler maskiert mit Nr., staff mit Nr.)
+r = c.get("/")
+check("spieler sehen nummeriertes maskiertes item", "❓ Unbekanntes Item #" in r.data.decode())
+r = ca.get("/")
+check("admin sieht verdeckt #Nr.", "verdeckt #" in r.data.decode())
+r = cm.get("/")
+check("verwalter sieht verdeckt #Nr.", "verdeckt #" in r.data.decode())
+r = ca.get("/admin")
+check("admin-liste zeigt verdeckt #Nr.", "verdeckt #" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)
