@@ -171,7 +171,11 @@
         <details class="desc-strip">
           <summary class="strip" title="Beschreibung ausklappen"><span class="arrow">▾</span></summary>
           <div class="desc-panel">
-            <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
+            <div class="desc-img-wrap">
+              <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
+              <button type="button" class="btn small show-img-btn" data-src="{{ item.image_src }}" data-alt="{{ item.name }}">🖼️ Show image</button>
+            </div>
+            <div class="desc-body">
             <p class="orig-adj">Original: {% if item.cost_gp_orig is not none %}{{ item.cost_gp_orig }} GP{% else %}–{% endif %} · {{ item.duration_orig_text }} &nbsp;→&nbsp; Aktuell: {% if item.cost_gp_adj is not none %}{{ item.cost_gp_adj }} GP{% else %}–{% endif %} · {{ item.duration_text }}</p>
             <p>{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</p>
             {% if is_admin and item.dm_note %}<p class="dm-note">🜏 DM-Notiz: {{ item.dm_note }}</p>{% endif %}
@@ -188,6 +192,7 @@
                 {% endif %}
               </div>
             {% endif %}
+            </div>
           </div>
         </details>
       {% endif %}

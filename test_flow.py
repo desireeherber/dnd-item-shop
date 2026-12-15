@@ -1137,6 +1137,14 @@ check("rotate-btn in base", 'id="rotate-btn"' in body and "orientation.lock" in 
 css = open("static/style.css").read()
 check("landscape media query + coarse pointer", "orientation: landscape" in css and "pointer: coarse" in css)
 
+# 89. Desc-Panel: Bild 25-50% + Text rechts (Desktop), mobil Show-image-Popup
+r = c.get("/")
+body = r.data.decode()
+check("desc-panel flex layout", ".desc-panel { display: flex" in open("static/style.css").read())
+check("bildbreite clamp 25-50%", "min-width: 25%" in open("static/style.css").read() and "max-width: 50%" in open("static/style.css").read())
+check("show-image button + overlay", "show-img-btn" in body and 'id="img-overlay"' in body and "img-overlay-close" in body)
+check("mobil: bild weg + media query", "max-width: 720px" in open("static/style.css").read() and ".desc-panel .item-img { display: none; }" in open("static/style.css").read())
+
 print()
 if failures:
     print("FAILURES:", failures)

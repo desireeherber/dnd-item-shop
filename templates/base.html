@@ -71,5 +71,26 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+<div id="img-overlay" class="img-overlay" hidden>
+  <button id="img-overlay-close" class="img-overlay-close" aria-label="Schließen">✕</button>
+  <img id="img-overlay-img" src="" alt="">
+</div>
+<script>
+document.addEventListener("click", function (e) {
+  var btn = e.target.closest && e.target.closest(".show-img-btn");
+  var ov = document.getElementById("img-overlay");
+  if (btn && ov) {
+    document.getElementById("img-overlay-img").src = btn.getAttribute("data-src");
+    document.getElementById("img-overlay-img").alt = btn.getAttribute("data-alt") || "";
+    ov.hidden = false;
+  }
+  if (e.target.id === "img-overlay-close" || (e.target.id === "img-overlay")) {
+    ov.hidden = true;
+  }
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") { var ov = document.getElementById("img-overlay"); if (ov) ov.hidden = true; }
+});
+</script>
 </body>
 </html>
