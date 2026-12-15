@@ -31,7 +31,7 @@
           <option value="{{ t }}" {% if invisible_min_tier == t %}selected{% endif %}>Tier {{ t }}</option>
         {% endfor %}
       </select>
-      <span class="muted">Items mit niedrigerem Forge-Tier können nicht unsichtbar geschaltet werden.</span>
+      <span class="muted">Items mit höherem Forge-Tier als dem gewählten Wert sind automatisch unsichtbar; Items mit niedrigerem Tier können trotzdem unsichtbar geschaltet werden.</span>
     </div>
   </fieldset>
   <div class="filter-actions" style="margin: 0.6rem 0;">
