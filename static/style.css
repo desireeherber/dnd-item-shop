@@ -302,7 +302,7 @@ td.missing { color: var(--danger); font-style: italic; }
 }
 
 /* desc panel: image left, text right; together full table width */
-.desc-panel { display: flex; gap: 0.33rem; align-items: flex-start; width: 100%; }
+.desc-panel { display: flex; gap: 0.11rem; align-items: flex-start; width: 100%; }
 .desc-img-wrap { flex: 0 1 auto; width: clamp(25%, 40%, 50%); max-width: 50%; min-width: 25%; }
 .desc-panel .item-img {
   width: 100%;
