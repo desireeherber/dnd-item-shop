@@ -267,3 +267,13 @@ td.missing { color: var(--danger); font-style: italic; }
 .item-row.row-invisible:hover, tr.row-invisible:hover { background: #f7ddd2; }
 
 .bulk-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--panel-2); border-radius: 8px; padding: 0.5rem 0.7rem; }
+
+.col-mats .mat-chip {
+  display: inline-block;
+  border: 1px solid #b9b2a4;
+  background: #e9e4d8;
+  border-radius: 6px;
+  padding: 0 2ch;
+  margin-right: 5ch;
+  white-space: nowrap;
+}

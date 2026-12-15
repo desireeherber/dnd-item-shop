@@ -1063,6 +1063,12 @@ check("edit aus shop: redirect zurueck zum shop mit anker", r.status_code == 302
 with app.app_context():
     check("+1 Waffe nicht im seed", "+1 Waffe" not in open("app.py").read().split("seed_items = [")[1].split("]")[0])
 
+# 82. Materialien als Chips in der Shop-Liste (kein Komma), Abstand/Padding per CSS
+r = c.get("/")
+body = r.data.decode()
+check("materialien als chips in shop-liste", 'class="mat-chip"' in body and "Mithril" in body)
+check("chip-styling (border+fill+2ch padding+5ch abstand)", ".mat-chip" in open("static/style.css").read() and "padding: 0 2ch" in open("static/style.css").read() and "margin-right: 5ch" in open("static/style.css").read())
+
 print()
 if failures:
     print("FAILURES:", failures)
