@@ -42,14 +42,14 @@
     <select name="action" id="bulk-action">
       <option value="released">Verwalter-Zugriff erlauben</option>
       <option value="rarity">Seltenheit ändern …</option>
-      <option value="duration">Herstelldauer skalieren …</option>
+      <option value="duration">Herstelldauer überschreiben …</option>
       {% if is_admin %}
         <option value="invisible_off">unsichtbar aufheben</option>
         <option value="hidden_off">verdeckt aufheben</option>
         <option value="delete">löschen</option>
       {% endif %}
     </select>
-    <input type="number" name="duration_pct" id="bulk-duration" min="0" max="1000" value="100" style="display:none; width: 6rem;"> %
+    <span id="bulk-duration" style="display:none;">Dauer: <input type="number" name="duration_days" min="0" value="0" style="width: 4rem;"> T <input type="number" name="duration_hours" min="0" max="11" value="0" style="width: 4rem;"> h</span>
     <select name="rarity_id" id="bulk-rarity" style="display:none;">
       {% for r in rarities %}<option value="{{ r['id'] }}">{{ r['name'] }}</option>
       {% endfor %}

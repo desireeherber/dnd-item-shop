@@ -1084,13 +1084,29 @@ check("config zeigt pct-felder", 'name="gold_pct"' in r.data.decode() and 'value
 with app.app_context():
     dids = [r["id"] for r in query("SELECT id FROM items WHERE name IN ('GeprueftItem','VollItem')")]
     base = {r["id"]: r["craft_hours_base"] for r in query("SELECT id, craft_hours_base FROM items WHERE id IN (%s)" % ",".join("?"*len(dids)), dids)}
-ca.post("/admin/bulk", data={"action": "duration", "duration_pct": "50", "sel": [str(i) for i in dids]})
+ca.post("/admin/bulk", data={"action": "duration", "duration_days": "2", "duration_hours": "5", "sel": [str(i) for i in dids]})
 with app.app_context():
     rows = query("SELECT id, craft_days, craft_hours, craft_hours_base FROM items WHERE id IN (%s)" % ",".join("?"*len(dids)), dids)
-check("dauer 50% skaliert", all(math.ceil((r["craft_hours_base"] or 0) * 0.5) == r["craft_days"]*12 + r["craft_hours"] for r in rows))
+check("dauer ueberschrieben (2T 5h)", all(r["craft_days"] == 2 and r["craft_hours"] == 5 for r in rows))
 check("basis (craft_hours_base) unveraendert", all(r["craft_hours_base"] == base[r["id"]] for r in rows))
 r = ca.get("/admin")
-check("bulk-menue hat dauer-option", "Herstelldauer skalieren" in r.data.decode())
+check("bulk-menue hat dauer-option", "Herstelldauer überschreiben" in r.data.decode())
+
+# 85. Shop-Filter Dauer < X h + Sortierung Dauer
+r = c.get("/?max_duration=10")
+body = r.data.decode()
+check("filter dauer < 10h im formular", 'name="max_duration"' in body)
+with app.app_context():
+    import math as _m
+    visible = query("SELECT name, craft_days, craft_hours FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) < 10")
+    hiddenok = query("SELECT name FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) >= 10")
+import html as _html
+for r in visible:
+    check(f"sichtbar bei <10h: {r['name']}", _html.escape(r["name"]) in body)
+for r in hiddenok[:3]:
+    check(f"nicht sichtbar bei <10h: {r['name']}", _html.escape(r["name"]) not in body)
+r = c.get("/?sort=duration&order=asc")
+check("sortierung dauer vorhanden", 'value="duration_asc"' in r.data.decode())
 
 print()
 if failures:

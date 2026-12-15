@@ -35,7 +35,7 @@
     </label>
   </div>
 
-  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.attune != 'any' or filters.only_wishlist or filters.visibility != 'all' or filters.material_1 or filters.material_2 or filters.material_3 %}open{% endif %}>
+  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.max_duration or filters.attune != 'any' or filters.only_wishlist or filters.visibility != 'all' or filters.material_1 or filters.material_2 or filters.material_3 %}open{% endif %}>
     <summary>Erweiterte Filter</summary>
     <div class="filter-grid">
       <fieldset>
@@ -73,6 +73,10 @@
         <legend>Kosten (GP)</legend>
         <label>min <input type="number" name="min_cost" min="0" value="{{ filters.min_cost }}"></label>
         <label>max <input type="number" name="max_cost" min="0" value="{{ filters.max_cost }}"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Dauer</legend>
+        <label>Dauer &lt; <input type="number" name="max_duration" min="0" value="{{ filters.max_duration }}"> h</label>
       </fieldset>
       <fieldset>
         <legend>Attunement</legend>

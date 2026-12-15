@@ -537,6 +537,7 @@ def index():
         mat_logic = "or"
     min_cost = request.args.get("min_cost", type=int)
     max_cost = request.args.get("max_cost", type=int)
+    max_duration = request.args.get("max_duration", type=int)
     attune = request.args.get("attune", "any")
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
@@ -616,6 +617,9 @@ def index():
     if max_cost is not None:
         sql += " AND i.cost_gp IS NOT NULL AND i.cost_gp <= ?"
         args.append(max_cost)
+    if max_duration is not None:
+        sql += " AND (i.craft_days * 12 + i.craft_hours) < ?"
+        args.append(max_duration)
     if attune == "yes":
         sql += " AND i.attune_required = 1"
     elif attune == "no":
@@ -680,6 +684,7 @@ def index():
             mat_logic=mat_logic, min_cost=request.args.get("min_cost", ""),
             max_cost=request.args.get("max_cost", ""), attune=attune,
             only_wishlist=only_wishlist, visibility=visibility, checked=checked,
+            max_duration=max_duration if max_duration is not None else "",
             is_staff=is_staff,
             sort=sort, order=order, pin_heritage=pin_heritage,
             material_1=request.args.get("material_1", ""), material_2=request.args.get("material_2", ""),
@@ -984,21 +989,16 @@ def admin_bulk():
                 db.commit()
                 flash(f"{len(ids)} Item(s) gelöscht.", "success")
     elif action == "duration":
-        pct = request.form.get("duration_pct", type=int)
-        if pct is not None and 0 <= pct <= 1000:
+        d_days = request.form.get("duration_days", type=int)
+        d_hours = request.form.get("duration_hours", type=int)
+        if d_days is not None and d_hours is not None and d_days >= 0 and 0 <= d_hours < 12:
             db = get_db()
-            for i in ids:
-                r = query_one("SELECT craft_hours_base, craft_days, craft_hours FROM items WHERE id = ?", (i,))
-                if not r:
-                    continue
-                base = r["craft_hours_base"] if r["craft_hours_base"] is not None else math.ceil((r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0))
-                new_total = math.ceil(base * pct / 100)
-                days, hours = divmod(new_total, 12)
-                db.execute("UPDATE items SET craft_days = ?, craft_hours = ? WHERE id = ?", (days, hours, i))
+            db.executemany("UPDATE items SET craft_days = ?, craft_hours = ? WHERE id = ?",
+                           [(d_days, d_hours, i) for i in ids])
             db.commit()
-            flash(f"Herstelldauer bei {len(ids)} Item(s) auf {pct} % skaliert (Basis bleibt erhalten).", "success")
+            flash(f"Herstelldauer bei {len(ids)} Item(s) auf {d_days} T {d_hours} h gesetzt (Basis bleibt erhalten).", "success")
         else:
-            flash("Ungültiger Prozentsatz für Dauer.", "error")
+            flash("Ungültige Dauer (Tage >= 0, Stunden 0–11).", "error")
     elif action == "invisible_off":
         if not user["is_admin"]:
             flash("Nur Admin darf 'unsichtbar' ändern.", "error")
