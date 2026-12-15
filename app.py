@@ -168,6 +168,12 @@ def init_db():
             item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id, item_id)
         );
+        CREATE TABLE IF NOT EXISTS forge_benefits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            content TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT (datetime('now'))
+        );
         CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL DEFAULT ''
@@ -895,6 +901,35 @@ def save_item(data, item_id=None):
         )
     db.commit()
     return item_id
+
+
+@app.route("/forge-benefits", methods=["GET", "POST"])
+def forge_benefits():
+    user = current_user()
+    is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
+    db = get_db()
+    if request.method == "POST" and is_staff:
+        action = request.form.get("action", "add")
+        if action == "add":
+            content = request.form.get("content", "").strip()
+            if content:
+                max_order = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM forge_benefits")["m"]
+                db.execute("INSERT INTO forge_benefits (content, sort_order) VALUES (?, ?)",
+                           (content, max_order + 1))
+                db.commit()
+                flash("Textfeld hinzugefügt.", "success")
+        elif action == "edit":
+            bid = request.form.get("benefit_id", type=int)
+            row = query_one("SELECT id FROM forge_benefits WHERE id = ?", (bid,))
+            if row:
+                content = request.form.get("content", "").strip()
+                db.execute("UPDATE forge_benefits SET content = ? WHERE id = ?", (content, bid))
+                db.commit()
+                flash("Textfeld gespeichert.", "success")
+        return redirect(url_for("forge_benefits"))
+    rows = query("SELECT * FROM forge_benefits ORDER BY sort_order, id")
+    return render_template("forge_benefits.html", user=user, is_staff=is_staff,
+                           benefits=[dict(r) for r in rows])
 
 
 @app.route("/admin")

@@ -866,6 +866,26 @@ check("wieder aus: spieler sieht item nicht mehr", "HimmelsItem" not in r.data.d
 r = ca.get("/admin/items/new")
 check("formular hat 3 typ-checkboxen", all(f'name="{k}"' in r.data.decode() for k in ("celestial", "fiend", "fey")))
 
+# 72. Forge Benefits: oeffentlich, leer am anfang, staff add/edit
+anon = app.test_client()
+r = anon.get("/forge-benefits")
+check("forge benefits oeffentlich ohne login", r.status_code == 200 and "Forge Benefits" in r.data.decode())
+check("anfangs leer", "Noch keine Forge Benefits" in r.data.decode())
+check("spieler kein add-formular", 'name="action" value="add"' not in r.data.decode())
+r = ca.post("/forge-benefits", data={"action": "add", "content": "Jede Schmiede-Stufe gibt +1 auf Würfe.\n| Stufe | Bonus |\n| --- | --- |\n| 2 | +1 |"}, follow_redirects=True)
+check("admin fuegt textfeld hinzu", "Jede Schmiede-Stufe" in r.data.decode() and "<table" in r.data.decode())
+with app.app_context():
+    bid = query("SELECT id FROM forge_benefits ORDER BY id DESC LIMIT 1")[0]["id"]
+r = ca.post("/forge-benefits", data={"action": "edit", "benefit_id": str(bid), "content": "Aktualisiert: +2 ab Stufe 2"}, follow_redirects=True)
+check("admin bearbeitet textfeld", "Aktualisiert: +2" in r.data.decode())
+r = cm.post("/forge-benefits", data={"action": "edit", "benefit_id": str(bid), "content": "Verwalter-Edit"}, follow_redirects=True)
+check("verwalter darf bearbeiten", "Verwalter-Edit" in r.data.decode())
+r = anon.get("/forge-benefits")
+check("anon sieht inhalt", "Verwalter-Edit" in r.data.decode())
+check("nav enthaelt Forge Benefits", "Forge Benefits" in anon.get("/").data.decode())
+r = c.post("/forge-benefits", data={"action": "add", "content": "hack"}, follow_redirects=True)
+check("spieler kann nicht hinzufuegen", "hack" not in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

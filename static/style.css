@@ -252,3 +252,8 @@ td.missing { color: var(--danger); font-style: italic; }
 
 .rarity-list { list-style: none; padding: 0; }
 .rarity-list li { padding: 0.4rem 0; border-bottom: 1px solid var(--panel-2); display: flex; gap: 0.8rem; align-items: center; }
+
+.benefit-block { background: var(--panel); border: 1px solid var(--panel-2); border-radius: 10px; padding: 0.8rem 1rem; margin-bottom: 0.8rem; }
+.benefit-content { white-space: pre-wrap; }
+.benefit-edit { margin-top: 0.5rem; }
+.benefit-edit form { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }

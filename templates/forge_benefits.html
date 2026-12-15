@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Forge Benefits – Mithralschmiede Katalog{% endblock %}
+{% block content %}
+<h1>🔨 Forge Benefits</h1>
+
+{% if benefits %}
+  {% for b in benefits %}
+    <div class="benefit-block">
+      <div class="benefit-content">{{ b.content|desc_html|safe }}</div>
+      {% if is_staff %}
+        <details class="benefit-edit">
+          <summary class="btn small">✏️ Bearbeiten</summary>
+          <form method="post" action="{{ url_for('forge_benefits') }}">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="benefit_id" value="{{ b.id }}">
+            <textarea name="content" rows="4">{{ b.content }}</textarea>
+            <button type="submit" class="btn small">Speichern</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  <p class="muted">Noch keine Forge Benefits hinterlegt.</p>
+{% endif %}
+
+{% if is_staff %}
+  <h2>Neues Textfeld</h2>
+  <form class="item-form" method="post" action="{{ url_for('forge_benefits') }}">
+    <input type="hidden" name="action" value="add">
+    <textarea name="content" rows="4" placeholder="Info über die Schmiede (Text, Links, Tabellen möglich)"></textarea>
+    <button type="submit">Hinzufügen</button>
+  </form>
+{% endif %}
+{% endblock %}
