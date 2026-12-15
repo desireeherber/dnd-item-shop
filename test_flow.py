@@ -886,6 +886,10 @@ check("nav enthaelt Forge Benefits", "Forge Benefits" in anon.get("/").data.deco
 r = c.post("/forge-benefits", data={"action": "add", "content": "hack"}, follow_redirects=True)
 check("spieler kann nicht hinzufuegen", "hack" not in r.data.decode())
 
+# 73. +1 Waffe bleibt erhalten (add-only)
+with app.app_context():
+    check("+1 Waffe noch da", query("SELECT id FROM items WHERE name = '+1 Waffe'") != [])
+
 print()
 if failures:
     print("FAILURES:", failures)
