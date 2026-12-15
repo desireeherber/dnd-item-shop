@@ -1019,6 +1019,7 @@ def admin_items():
     item_sort = request.args.get("item_sort", "name")
     item_rarity = request.args.get("item_rarity", type=int)
     item_hidden = request.args.get("item_hidden", "all")
+    item_status = request.args.get("item_status", "all")
     sql_items = (
         "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order FROM items i "
         "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
@@ -1033,6 +1034,18 @@ def admin_items():
         sql_items += " AND i.hidden = 1"
     elif item_hidden == "no":
         sql_items += " AND i.hidden = 0"
+    if item_status == "checked":
+        sql_items += " AND i.checked = 1"
+    elif item_status == "unchecked":
+        sql_items += " AND i.checked = 0"
+    elif item_status == "incomplete":
+        sql_items += (" AND (i.rarity_id IS NULL OR i.cost_gp IS NULL OR i.name IS NULL OR i.name = '' "
+                      "OR (COALESCE(i.craft_days,0)=0 AND COALESCE(i.craft_hours,0)=0) "
+                      "OR i.description IS NULL OR i.description = '')")
+    elif item_status == "complete":
+        sql_items += (" AND i.rarity_id IS NOT NULL AND i.cost_gp IS NOT NULL AND i.name IS NOT NULL AND i.name != '' "
+                      "AND (COALESCE(i.craft_days,0)>0 OR COALESCE(i.craft_hours,0)>0) "
+                      "AND i.description IS NOT NULL AND i.description != ''")
     sort_items = {
         "name": "i.name COLLATE NOCASE ASC",
         "rarity": "r.sort_order ASC, i.name COLLATE NOCASE",
@@ -1051,7 +1064,7 @@ def admin_items():
     return render_template(
         "admin_items.html", user=user, items=enriched, is_admin=bool(user["is_admin"]),
         rarities=all_rarities(), item_sort=item_sort,
-        item_rarity=item_rarity or "", item_hidden=item_hidden,
+        item_rarity=item_rarity or "", item_hidden=item_hidden, item_status=item_status,
     )
 
 
@@ -1209,6 +1222,7 @@ def admin_config():
     item_sort = request.args.get("item_sort", "name")
     item_rarity = request.args.get("item_rarity", type=int)
     item_hidden = request.args.get("item_hidden", "all")
+    item_status = request.args.get("item_status", "all")
     sql_items = (
         "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order FROM items i "
         "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
@@ -1221,6 +1235,18 @@ def admin_config():
         sql_items += " AND i.hidden = 1"
     elif item_hidden == "no":
         sql_items += " AND i.hidden = 0"
+    if item_status == "checked":
+        sql_items += " AND i.checked = 1"
+    elif item_status == "unchecked":
+        sql_items += " AND i.checked = 0"
+    elif item_status == "incomplete":
+        sql_items += (" AND (i.rarity_id IS NULL OR i.cost_gp IS NULL OR i.name IS NULL OR i.name = '' "
+                      "OR (COALESCE(i.craft_days,0)=0 AND COALESCE(i.craft_hours,0)=0) "
+                      "OR i.description IS NULL OR i.description = '')")
+    elif item_status == "complete":
+        sql_items += (" AND i.rarity_id IS NOT NULL AND i.cost_gp IS NOT NULL AND i.name IS NOT NULL AND i.name != '' "
+                      "AND (COALESCE(i.craft_days,0)>0 OR COALESCE(i.craft_hours,0)>0) "
+                      "AND i.description IS NOT NULL AND i.description != ''")
     sort_items = {
         "name": "i.name COLLATE NOCASE ASC",
         "rarity": "r.sort_order ASC, i.name COLLATE NOCASE",
