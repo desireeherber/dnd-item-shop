@@ -1021,17 +1021,15 @@ check("verwalter sieht kein delete im menü", "löschen" not in cm.get("/admin")
 # 80. Admin: Items filter nach geprüft/unvollständig
 r = ca.get("/admin")
 check("admin filter hat item_status", 'name="item_status"' in r.data.decode() and "nur unvollständige" in r.data.decode())
-with app.app_context():
-    mid80 = query("SELECT id FROM items WHERE name = 'MengenItem'")[0]["id"]
-ca.post(f"/admin/items/{mid80}/edit", data={
-    "name": "MengenItem", "description": "", "rarity_id": "1", "category_select": "Weapon",
+ca.post("/admin/items/new", data={
+    "name": "GeprueftItem", "description": "x", "rarity_id": "1", "category_select": "Weapon",
     "forge_tier": "1", "cost_gp": "5", "craft_days": "0", "craft_hours": "1", "checked": "on",
-    "material_0": "Mithril", "material_qty_0": "2", "material_1": "", "material_qty_1": "1", "material_2": "", "material_qty_2": "",
+    "material_0": "", "material_1": "", "material_2": "",
 })
 r = ca.get("/admin?item_status=checked")
-check("filter nur geprüfte", "MengenItem" in r.data.decode() and "Flammenschwert" not in r.data.decode())
+check("filter nur geprüfte", "GeprueftItem" in r.data.decode() and "Flammenschwert" not in r.data.decode())
 r = ca.get("/admin?item_status=unchecked")
-check("filter nur ungeprüfte", "Flammenschwert" in r.data.decode() and "MengenItem" not in r.data.decode())
+check("filter nur ungeprüfte", "Flammenschwert" in r.data.decode() and "GeprueftItem" not in r.data.decode())
 r = ca.get("/admin?item_status=incomplete")
 body = r.data.decode()
 check("filter nur unvollständige (RichItem ohne dauer? hat 1h+desc -> complete)", "VollItem" not in body and "KeineDauer" in body)
