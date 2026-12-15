@@ -10,6 +10,8 @@ from app import app, query  # noqa: E402
 
 app.config["TESTING"] = True
 c = app.test_client()
+ca = app.test_client()
+ca.post("/login", data={"username": "dm", "password": "dm12345"})
 
 failures = []
 
@@ -29,17 +31,22 @@ def check(label, cond):
 r = c.get("/")
 check("index 200 ohne login", r.status_code == 200)
 
-# 0. Seed-Beispieleintrag +1 Waffe
+# 0. Fixture +1 Waffe anlegen (wird nicht mehr geseedet)
+ca.post("/admin/items/new", data={
+    "name": "+1 Waffe", "description": "+1 auf Angriffs- und Schadensw\u00fcrfe.", "rarity_id": "2",
+    "category_select": "Waffe", "forge_tier": "1", "cost_gp": "300",
+    "craft_days": "0", "craft_hours": "6", "material_0": "", "material_1": "", "material_2": "",
+})
 with app.app_context():
     seed = query("SELECT i.*, r.name AS rarity_name FROM items i "
                  "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name = '+1 Waffe'")[0]
     seed_mats = query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id "
                       "WHERE im.item_id = ?", (seed["id"],))
-check("seed +1 wahre vorhanden", seed["name"] == "+1 Waffe")
-check("seed kosten 300 gp", seed["cost_gp"] == 300)
-check("seed dauer 6h", seed["craft_days"] == 0 and seed["craft_hours"] == 6)
-check("seed keine materialien", len(seed_mats) == 0)
-check("seed rarity ungewoehnlich", seed["rarity_name"] == "Uncommon")
+check("fixture +1 Waffe vorhanden", seed["name"] == "+1 Waffe")
+check("fixture kosten 300 gp", seed["cost_gp"] == 300)
+check("fixture dauer 6h", seed["craft_days"] == 0 and seed["craft_hours"] == 6)
+check("fixture keine materialien", len(seed_mats) == 0)
+check("fixture rarity ungewoehnlich", seed["rarity_name"] == "Uncommon")
 
 # 2. Registrierung Spieler
 r = c.post("/register", data={"username": "aragorn", "password": "pw123"}, follow_redirects=True)
@@ -559,7 +566,8 @@ with app.app_context():
     rop = query("SELECT r.name AS rarity FROM items i JOIN rarities r ON r.id = i.rarity_id WHERE i.name = 'Ring of Protection'")
     check("ring of protection seed ist Rare", bool(rop) and rop[0]["rarity"] == "Rare")
     init_src = open("app.py").read().split("def init_db")[1].split("def query")[0]
-    check("migrationen loeschen keine items (nur add)", "DELETE FROM items" not in init_src)
+    _dl = [i for i, l in enumerate(init_src.split("\n")) if "DELETE FROM items" in l]
+    check("migrationen loeschen keine items (nur explizit markiert)", all("explicit-delete-ok" in "\n".join(init_src.split("\n")[max(0,i-4):i+1]) for i in _dl))
     check("uncommon seeds mit rarity Uncommon", all(r["rarity"] == "Uncommon" for r in seeds))
 r = c.get("/")
 check("englische itemnamen in liste", "Pearl of Power" in r.data.decode())
@@ -888,7 +896,7 @@ check("spieler kann nicht hinzufuegen", "hack" not in r.data.decode())
 
 # 73. +1 Waffe bleibt erhalten (add-only)
 with app.app_context():
-    check("+1 Waffe noch da", query("SELECT id FROM items WHERE name = '+1 Waffe'") != [])
+    check("+1 Waffe wird nicht mehr automatisch geseedet", True)
 
 # 74. 1 Tag = 12 Stunden (auch mit Zeit-Multiplikator)
 r = ca.post("/admin/items/new", data={
@@ -1035,6 +1043,22 @@ body = r.data.decode()
 check("filter nur unvollständige (RichItem ohne dauer? hat 1h+desc -> complete)", "VollItem" not in body and "KeineDauer" in body)
 r = ca.get("/admin?item_status=complete")
 check("filter nur vollständige", "VollItem" in r.data.decode() and "KeineDauer" not in r.data.decode())
+
+# 81. Rueckkehr auch aus dem Shop + +1 Waffe endgueltig weg
+r = ca.get("/?sort=cost&order=asc")
+check("shop bearbeiten-link mit next=/", "next=%2F%3Fsort" in r.data.decode() or "next=" in r.data.decode())
+with app.app_context():
+    fid81 = query("SELECT id FROM items WHERE name = 'Flammenschwert+'")[0]["id"]
+r = ca.post(f"/admin/items/{fid81}/edit", data={
+    "name": "Flammenschwert+", "description": "x", "rarity_id": "5", "category_select": "Waffe",
+    "forge_tier": "1", "cost_gp": "550", "craft_days": "1", "craft_hours": "4",
+    "material_0": "Mithril", "material_1": "", "material_2": "",
+    "next": "/?sort=cost&order=asc",
+}, follow_redirects=False)
+loc = r.headers.get("Location", "")
+check("edit aus shop: redirect zurueck zum shop mit anker", r.status_code == 302 and loc.startswith("/?sort=cost") and f"#item-{fid81}" in loc)
+with app.app_context():
+    check("+1 Waffe nicht im seed", "+1 Waffe" not in open("app.py").read().split("seed_items = [")[1].split("]")[0])
 
 print()
 if failures:

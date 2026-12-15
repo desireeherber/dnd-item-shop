@@ -214,6 +214,12 @@ def init_db():
     if not query_one("SELECT value FROM settings WHERE key = 'released_default_migrated'"):
         db.execute("UPDATE items SET released = 1 WHERE released = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('released_default_migrated', '1')")
+    if not query_one("SELECT value FROM settings WHERE key = 'explicit_delete_plus1waffe_v2'"):
+        # explicit-delete-ok: vom Nutzer explizit angefordert ("+1 Waffe" aus DB entfernen)
+        db.execute("DELETE FROM wishlist WHERE item_id IN (SELECT id FROM items WHERE name = '+1 Waffe')")
+        db.execute("DELETE FROM item_materials WHERE item_id IN (SELECT id FROM items WHERE name = '+1 Waffe')")
+        db.execute("DELETE FROM items WHERE name = '+1 Waffe'")
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('explicit_delete_plus1waffe_v2', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'release_visible_v1'"):
         db.execute("UPDATE items SET released = 1 WHERE invisible = 0")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('release_visible_v1', '1')")
@@ -324,23 +330,6 @@ def init_db():
                 "attune_required, invisible) VALUES (?, ?, ?, ?, 1, ?, ?)",
                 (name, desc, rarity_ids.get(rname), cat, attune, invis),
             )
-    if not query_one("SELECT id FROM items WHERE name = '+1 Waffe'"):
-        rarity = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
-        db.execute(
-            "INSERT INTO items (name, description, rarity_id, category, cost_gp, "
-            "craft_days, craft_hours, attune_required) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                "+1 Waffe",
-                "Eine magische Waffe mit +1 auf Angriffs- und Schadenswürfe. "
-                "Es werden keine besonderen Materialien benötigt – reine Verzauberungsarbeit.",
-                rarity["id"] if rarity else None,
-                "Waffe",
-                300,
-                0,
-                6,
-                0,
-            ),
-        )
     db.commit()
 
 
@@ -996,7 +985,7 @@ def admin_bulk():
             db.executemany("UPDATE items SET hidden = 0 WHERE id = ?", [(i,) for i in ids])
             db.commit()
             flash(f"Verdeckt-Status bei {len(ids)} Item(s) aufgehoben.", "success")
-    if nxt.startswith("/admin"):
+    if nxt.startswith("/") and not nxt.startswith("//"):
         return redirect(nxt)
     return redirect(url_for("admin_items"))
 
@@ -1088,7 +1077,7 @@ def admin_item_new():
             item_id = save_item(data)
             flash("Item angelegt.", "success")
         nxt = request.form.get("next", "")
-        if nxt.startswith("/admin"):
+        if nxt.startswith("/") and not nxt.startswith("//"):
             sep = "&" if "?" in nxt else "?"
             return redirect(nxt + sep + f"_anchor=item-{item_id}#item-{item_id}")
         return redirect(url_for("admin_items"))
@@ -1123,7 +1112,7 @@ def admin_item_edit(item_id):
         save_item(data, item_id=item_id)
         flash("Änderungen gespeichert.", "success")
         nxt = request.form.get("next", "")
-        if nxt.startswith("/admin"):
+        if nxt.startswith("/") and not nxt.startswith("//"):
             sep = "&" if "?" in nxt else "?"
             return redirect(nxt + sep + f"_anchor=item-{item_id}#item-{item_id}")
         return redirect(url_for("admin_items"))
