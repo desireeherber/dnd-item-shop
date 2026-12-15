@@ -301,7 +301,7 @@ td.missing { color: var(--danger); font-style: italic; }
 }
 
 /* desc panel: image left, text right; together full table width */
-.desc-panel { display: flex; gap: 2px; align-items: flex-start; width: 100%; }
+.desc-panel { display: flex; gap: 0.5cm; align-items: flex-start; width: 100%; }
 .desc-img-wrap { flex: 0 1 auto; width: clamp(25%, 40%, 50%); max-width: 50%; min-width: 25%; }
 .desc-panel .item-img {
   width: 100%;
@@ -309,6 +309,9 @@ td.missing { color: var(--danger); font-style: italic; }
   aspect-ratio: 3 / 2;
   object-fit: contain;
   display: block;
+  border: 1px solid #6d150c;
+  outline: 1px solid #6d150c;
+  outline-offset: 3px;
 }
 .desc-body { flex: 1 1 0; min-width: 0; }
 .show-img-btn { display: none; }
