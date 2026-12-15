@@ -1109,6 +1109,18 @@ for r in hiddenok[:3]:
 r = c.get("/?sort=duration&order=asc")
 check("sortierung dauer vorhanden", 'value="duration_asc"' in r.data.decode())
 
+# 86. Admin: Items sortierung nach dauer
+r = ca.get("/admin?item_sort=duration")
+body = r.data.decode()
+check("admin sortieroption dauer vorhanden", 'value="duration"' in body)
+import re as _re86
+names = _re86.findall(r'<summary class="strip" title="[^"]*">([^<]+)</summary>', body)
+with app.app_context():
+    from app import query as _q
+    durs = {r["name"]: (r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0) for r in _q("SELECT name, craft_days, craft_hours FROM items")}
+seq = [durs.get(n, 999) for n in names]
+check("dauer-sortierung stimmt (aufsteigend)", seq == sorted(seq) and len(names) > 5)
+
 print()
 if failures:
     print("FAILURES:", failures)

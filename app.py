@@ -1070,6 +1070,7 @@ def admin_items():
         "rarity": "r.sort_order ASC, i.name COLLATE NOCASE",
         "hidden": "i.hidden DESC, i.name COLLATE NOCASE",
         "checked": "i.checked DESC, i.name COLLATE NOCASE",
+        "duration": "(i.craft_days * 12 + i.craft_hours) ASC, i.name COLLATE NOCASE",
     }
     sql_items += " ORDER BY " + sort_items.get(item_sort, sort_items["name"])
     items = query(sql_items, args_items)
@@ -1242,6 +1243,7 @@ def admin_config():
         "rarity": "r.sort_order ASC, i.name COLLATE NOCASE",
         "hidden": "i.hidden DESC, i.name COLLATE NOCASE",
         "checked": "i.checked DESC, i.name COLLATE NOCASE",
+        "duration": "(i.craft_days * 12 + i.craft_hours) ASC, i.name COLLATE NOCASE",
     }
     sql_items += " ORDER BY " + sort_items.get(item_sort, sort_items["name"])
     items = query(sql_items, args_items)
