@@ -1141,7 +1141,10 @@ check("landscape media query + coarse pointer", "orientation: landscape" in css 
 r = c.get("/")
 body = r.data.decode()
 check("desc-panel flex layout", ".desc-panel { display: flex" in open("static/style.css").read())
-check("bildbreite clamp 25-50%", "min-width: 25%" in open("static/style.css").read() and "max-width: 50%" in open("static/style.css").read())
+css89 = open("static/style.css").read()
+check("bildbreite clamp(174px, 40%, 50%)", "clamp(174px, 40%, 50%)" in css89 and "max-width: 50%" in css89)
+check("seitenverhaeltnis 3:2 + hoehe bis 100%", "aspect-ratio: 3 / 2" in css89 and "max-height: 100%" in css89 and "height: 100%" in css89)
+check("bild+text = volle breite", ".desc-body { flex: 1 1 0" in css89 and "width: 100%" in css89)
 check("show-image button + overlay", "show-img-btn" in body and 'id="img-overlay"' in body and "img-overlay-close" in body)
 check("mobil: bild weg + media query", "max-width: 720px" in open("static/style.css").read() and ".desc-panel .item-img { display: none; }" in open("static/style.css").read())
 
