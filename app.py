@@ -1070,7 +1070,7 @@ def apply_factors_to_all_items():
             new_cost = math.ceil(r["cost_gp"] * gold_num / gold_den)
         total_hours = math.ceil((r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0))
         new_total = math.ceil(total_hours * time_num / time_den)
-        days, hours = divmod(new_total, 24)
+        days, hours = divmod(new_total, 12)
         db.execute(
             "UPDATE items SET cost_gp = ?, craft_days = ?, craft_hours = ? WHERE id = ?",
             (new_cost, days, hours, r["id"]),
