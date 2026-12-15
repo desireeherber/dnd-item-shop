@@ -333,3 +333,10 @@ td.missing { color: var(--danger); font-style: italic; }
   .desc-panel .item-img { display: none; }
   .show-img-btn { display: inline-block; margin: 0.3rem 0; }
 }
+
+.mat-chip.rar-normal { border-color: #b9b2a4; background: #e9e4d8; color: var(--text); }
+.mat-chip.rar-rare { border-color: #c96a3b; background: #f3d9c8; color: #7a3416; }
+.mat-chip.rar-very_rare { border-color: #b02a1e; background: #f0b8ae; color: #6d150c; }
+.rar-tag-normal { background: var(--panel-2); color: var(--text); }
+.rar-tag-rare { background: #f3d9c8; color: #7a3416; }
+.rar-tag-very_rare { background: #f0b8ae; color: #6d150c; font-weight: 600; }

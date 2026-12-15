@@ -1148,6 +1148,25 @@ check("bild+text = volle breite", ".desc-body { flex: 1 1 0" in css89 and "width
 check("show-image button + overlay", "show-img-btn" in body and 'id="img-overlay"' in body and "img-overlay-close" in body)
 check("mobil: bild weg + media query", "max-width: 720px" in open("static/style.css").read() and ".desc-panel .item-img { display: none; }" in open("static/style.css").read())
 
+# 90. Materialübersicht (nur verwendete), Seltenheit mit Farbverlauf
+r = ca.get("/admin/materials")
+body = r.data.decode()
+check("materialuebersicht nur verwendete materialien", "Mithril" in body and "Unobtainium" not in body)
+check("nav hat materialuebersicht (admin)", "Materialübersicht" in ca.get("/").data.decode())
+check("verwalter sieht tab nicht", "Materialübersicht" not in cm.get("/").data.decode())
+with app.app_context():
+    mid90 = query("SELECT id FROM materials WHERE name = 'Mithril'")[0]["id"]
+r = ca.post("/admin/materials", data={"material_id": str(mid90), "rarity": "very_rare"}, follow_redirects=True)
+check("rarity very_rare gespeichert + farb-tag", "rar-very_rare" in r.data.decode() and "rar-tag-very_rare" in r.data.decode())
+with app.app_context():
+    check("db rarity very_rare", query("SELECT rarity FROM materials WHERE id = ?", (mid90,))[0]["rarity"] == "very_rare")
+r = ca.post("/admin/materials", data={"material_id": str(mid90), "rarity": "rare"}, follow_redirects=True)
+check("rarity rare", "rar-rare" in r.data.decode())
+css90 = open("static/style.css").read()
+check("farbverlauf normal->rare->very_rare (zunehmend rot)", "rar-normal" in css90 and "rar-rare" in css90 and "rar-very_rare" in css90)
+r = cm.get("/admin/materials")
+check("verwalter kein zugriff auf materialuebersicht", r.status_code == 403)
+
 print()
 if failures:
     print("FAILURES:", failures)

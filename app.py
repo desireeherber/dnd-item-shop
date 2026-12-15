@@ -133,7 +133,8 @@ def init_db():
         );
         CREATE TABLE IF NOT EXISTS materials (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL UNIQUE
+            name TEXT NOT NULL UNIQUE,
+            rarity TEXT NOT NULL DEFAULT 'normal'
         );
         CREATE TABLE IF NOT EXISTS items (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -210,6 +211,9 @@ def init_db():
             except Exception:
                 pct = 100
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (new, str(pct)))
+    m_cols = [r["name"] for r in db.execute("PRAGMA table_info(materials)").fetchall()]
+    if "rarity" not in m_cols:
+        db.execute("ALTER TABLE materials ADD COLUMN rarity TEXT NOT NULL DEFAULT 'normal'")
     u_cols = [r["name"] for r in db.execute("PRAGMA table_info(users)").fetchall()]
     if "see_invisible" not in u_cols:
         db.execute("ALTER TABLE users ADD COLUMN see_invisible INTEGER NOT NULL DEFAULT 0")
@@ -1314,6 +1318,28 @@ def admin_export_xlsx():
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.route("/admin/materials", methods=["GET", "POST"])
+@admin_required
+def admin_materials():
+    db = get_db()
+    if request.method == "POST":
+        mid = request.form.get("material_id", type=int)
+        rar = request.form.get("rarity", "normal")
+        if rar not in ("normal", "rare", "very_rare"):
+            rar = "normal"
+        db.execute("UPDATE materials SET rarity = ? WHERE id = ?", (rar, mid))
+        db.commit()
+        flash("Material-Seltenheit gespeichert.", "success")
+        return redirect(url_for("admin_materials"))
+    # nur Materialien, die aktuell im Katalog verwendet werden
+    mats = query(
+        "SELECT m.id, m.name, m.rarity, COUNT(im.item_id) AS used_count "
+        "FROM materials m JOIN item_materials im ON im.material_id = m.id "
+        "GROUP BY m.id ORDER BY m.name COLLATE NOCASE"
+    )
+    return render_template("admin_materials.html", user=current_user(), materials=[dict(r) for r in mats])
 
 
 @app.route("/admin/users", methods=["GET", "POST"])

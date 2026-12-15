@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Materialübersicht – Mithralschmiede Katalog{% endblock %}
+{% block content %}
+<h1>🧪 Materialübersicht</h1>
+<p class="muted">Alle Materialien, die aktuell im Itemkatalog verwendet werden. Seltenheit wirkt sich auf die Farbe aus (normal = Standard, seltener = röter).</p>
+
+<table class="req-table">
+  <thead>
+    <tr><th>Material</th><th>Verwendet in</th><th>Seltenheit</th><th>Aktion</th></tr>
+  </thead>
+  <tbody>
+    {% for m in materials %}
+      <tr>
+        <td><span class="mat-chip rar-{{ m.rarity }}">{{ m.name }}</span></td>
+        <td>{{ m.used_count }} Item(s)</td>
+        <td>
+          <span class="tag rar-tag-{{ m.rarity }}">
+            {% if m.rarity == 'very_rare' %}Very Rare{% elif m.rarity == 'rare' %}Rare{% else %}Normal{% endif %}
+          </span>
+        </td>
+        <td>
+          <form method="post" action="{{ url_for('admin_materials') }}" class="inline-form">
+            <input type="hidden" name="material_id" value="{{ m.id }}">
+            <select name="rarity">
+              <option value="normal" {% if m.rarity == 'normal' %}selected{% endif %}>Normal</option>
+              <option value="rare" {% if m.rarity == 'rare' %}selected{% endif %}>Rare</option>
+              <option value="very_rare" {% if m.rarity == 'very_rare' %}selected{% endif %}>Very Rare</option>
+            </select>
+            <button type="submit" class="btn small">Speichern</button>
+          </form>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="muted">Keine Materialien im Katalog verwendet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

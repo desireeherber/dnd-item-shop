@@ -18,6 +18,7 @@
           <a href="{{ url_for('admin_item_new') }}">Create Item</a>
           <a href="{{ url_for('admin_items') }}">Items verwalten</a>
           <a href="{{ url_for('admin_config') }}">Admin: Config</a>
+          <a href="{{ url_for('admin_materials') }}">Materialübersicht</a>
           <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
           <a href="{{ url_for('admin_export_xlsx') }}">Admin: Export (Excel)</a>
         {% elif user['is_manager'] %}
