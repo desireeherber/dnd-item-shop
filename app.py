@@ -210,7 +210,7 @@ def init_db():
         db.execute("ALTER TABLE items ADD COLUMN cost_gp_base INTEGER")
         db.execute("ALTER TABLE items ADD COLUMN craft_hours_base INTEGER")
         db.execute("UPDATE items SET cost_gp_base = cost_gp, "
-                   "craft_hours_base = CAST(CEIL(craft_days * 24 + craft_hours) AS INTEGER)")
+                   "craft_hours_base = CAST(CEIL(craft_days * 12 + craft_hours) AS INTEGER)")
     for old, new in RARITY_MIGRATION.items():
         db.execute("UPDATE rarities SET name = ? WHERE name = ? AND custom = 0", (new, old))
     for i, name in enumerate(OFFICIAL_RARITIES, start=1):
@@ -420,7 +420,7 @@ def duration_text(item):
 
 
 def duration_hours(item):
-    return (item["craft_days"] or 0) * 24 + (item["craft_hours"] or 0)
+    return (item["craft_days"] or 0) * 12 + (item["craft_hours"] or 0)
 
 
 @app.route("/uploads/<path:filename>")
@@ -630,7 +630,7 @@ def index():
         "name": "i.name COLLATE NOCASE",
         "cost": "i.cost_gp",
         "rarity": "r.sort_order",
-        "duration": "(i.craft_days * 24 + i.craft_hours)",
+        "duration": "(i.craft_days * 12 + i.craft_hours)",
     }
     direction = "DESC" if order == "desc" else "ASC"
     pin_sql = f"CASE WHEN i.category = '{HERITAGE_CATEGORY}' THEN 0 ELSE 1 END, " if pin_heritage else ""
@@ -855,7 +855,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
 def save_item(data, item_id=None):
     db = get_db()
     if item_id is None:
-        base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
+        base_hours = math.ceil(data["craft_days"] * 12 + data["craft_hours"])
         cur = db.execute(
             "INSERT INTO items (name, description, rarity_id, category, forge_tier, checked, celestial, fiend, fey, "
             "cost_gp, craft_days, "
@@ -876,7 +876,7 @@ def save_item(data, item_id=None):
         old = query_one("SELECT image_file FROM items WHERE id = ?", (item_id,))
         if old and old["image_file"] and old["image_file"] != data["image_file"]:
             delete_upload(old["image_file"])
-        base_hours = math.ceil(data["craft_days"] * 24 + data["craft_hours"])
+        base_hours = math.ceil(data["craft_days"] * 12 + data["craft_hours"])
         db.execute(
             "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, forge_tier = ?, "
             "checked = ?, celestial = ?, fiend = ?, fey = ?, cost_gp = ?, craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
@@ -1068,7 +1068,7 @@ def apply_factors_to_all_items():
         new_cost = None
         if r["cost_gp"] is not None:
             new_cost = math.ceil(r["cost_gp"] * gold_num / gold_den)
-        total_hours = math.ceil((r["craft_days"] or 0) * 24 + (r["craft_hours"] or 0))
+        total_hours = math.ceil((r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0))
         new_total = math.ceil(total_hours * time_num / time_den)
         days, hours = divmod(new_total, 24)
         db.execute(
@@ -1158,7 +1158,7 @@ def admin_config():
 
 
 def hours_text(total_hours):
-    days, hours = divmod(int(total_hours), 24)
+    days, hours = divmod(int(total_hours), 12)
     parts = []
     if days:
         parts.append(f"{days} T")
@@ -1183,7 +1183,7 @@ def admin_export_xlsx():
         base_cost = it["cost_gp_base"] if it["cost_gp_base"] is not None else it["cost_gp"]
         base_hours = it["craft_hours_base"]
         if base_hours is None:
-            base_hours = math.ceil((it["craft_days"] or 0) * 24 + (it["craft_hours"] or 0))
+            base_hours = math.ceil((it["craft_days"] or 0) * 12 + (it["craft_hours"] or 0))
         adj_cost = math.ceil(base_cost * gold_num / gold_den) if base_cost is not None else None
         adj_hours = math.ceil(base_hours * time_num / time_den)
         ws.append([

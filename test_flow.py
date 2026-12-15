@@ -374,10 +374,10 @@ with app.app_context():
 check("seed gold 300 -> 200", seed["cost_gp"] == 200)
 check("seed dauer 6h -> 4h", seed["craft_days"] == 0 and seed["craft_hours"] == 4)
 check("flamme gold 550 -> 367 (aufgerundet)", flame["cost_gp"] == 367)
-check("flamme dauer 28h -> 19h (aufgerundet)", flame["craft_days"] == 0 and flame["craft_hours"] == 19)
+check("flamme dauer 16h -> 11h (aufgerundet, 1T=12h)", flame["craft_days"] == 0 and flame["craft_hours"] == 11)
 check("item ohne kosten bleibt ohne kosten", nackt["cost_gp"] is None)
 
-# 42. Faktor 1/1 stellt Grundwerte wieder her (300/6 bzw. 500/28)
+# 42. Faktor 1/1 stellt Grundwerte wieder her (300/6 bzw. 500/16)
 r = ca.post("/admin/config", data={"gold_num": "3", "gold_den": "2", "time_num": "3", "time_den": "2", "apply": "1"}, follow_redirects=True)
 with app.app_context():
     seed = query("SELECT * FROM items WHERE name = '+1 Waffe'")[0]
@@ -889,6 +889,23 @@ check("spieler kann nicht hinzufuegen", "hack" not in r.data.decode())
 # 73. +1 Waffe bleibt erhalten (add-only)
 with app.app_context():
     check("+1 Waffe noch da", query("SELECT id FROM items WHERE name = '+1 Waffe'") != [])
+
+# 74. 1 Tag = 12 Stunden (auch mit Zeit-Multiplikator)
+r = ca.post("/admin/items/new", data={
+    "name": "ZeitTest", "description": "", "rarity_id": "1", "category_select": "Weapon",
+    "forge_tier": "1", "cost_gp": "5", "craft_days": "1", "craft_hours": "3",
+    "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+with app.app_context():
+    it = query("SELECT craft_hours_base FROM items WHERE name = 'ZeitTest'")[0]
+check("1 Tag = 12h (base)", it["craft_hours_base"] == 15)
+r = c.get("/")
+check("anzeige 1 T 3 h", "1 T 3 h" in r.data.decode() or "15 h" in r.data.decode())
+# Multiplikator: Zeitfaktor 2/1 -> 30 h
+ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "2", "time_den": "1", "invisible_min_tier": "1", "apply": "1"}, follow_redirects=True)
+r = c.get("/")
+check("mit zeitfaktor 2x (apply): 2 T 6 h (30h)", "2 T 6 h" in r.data.decode())
+ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "1", "apply": "1"}, follow_redirects=True)
 
 print()
 if failures:
