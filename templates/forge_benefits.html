@@ -6,6 +6,7 @@
 {% if benefits %}
   {% for b in benefits %}
     <div class="benefit-block">
+      {% if b.title %}<h3 class="benefit-title">{{ b.title }}</h3>{% endif %}
       <div class="benefit-content">{{ b.content|desc_html|safe }}</div>
       {% if is_staff %}
         <details class="benefit-edit">
@@ -13,7 +14,14 @@
           <form method="post" action="{{ url_for('forge_benefits') }}">
             <input type="hidden" name="action" value="edit">
             <input type="hidden" name="benefit_id" value="{{ b.id }}">
-            <textarea name="content" rows="4">{{ b.content }}</textarea>
+            <input type="text" name="title" placeholder="Überschrift (optional)" value="{{ b.title }}">
+            <div class="rich-toolbar">
+      <button type="button" class="rich-btn" data-md="**" title="Fett"><b>B</b></button>
+      <button type="button" class="rich-btn" data-md="*" title="Kursiv"><i>I</i></button>
+      <button type="button" class="rich-btn" data-md="__" title="Unterstrichen"><u>U</u></button>
+      <button type="button" class="rich-btn" data-md="~~" title="Durchgestrichen"><s>S</s></button>
+    </div>
+<textarea name="content" rows="4" class="rich-area">{{ b.content }}</textarea>
             <button type="submit" class="btn small">Speichern</button>
           </form>
         </details>
@@ -28,7 +36,14 @@
   <h2>Neues Textfeld</h2>
   <form class="item-form" method="post" action="{{ url_for('forge_benefits') }}">
     <input type="hidden" name="action" value="add">
-    <textarea name="content" rows="4" placeholder="Info über die Schmiede (Text, Links, Tabellen möglich)"></textarea>
+    <input type="text" name="title" placeholder="Überschrift (optional)">
+    <div class="rich-toolbar">
+      <button type="button" class="rich-btn" data-md="**" title="Fett"><b>B</b></button>
+      <button type="button" class="rich-btn" data-md="*" title="Kursiv"><i>I</i></button>
+      <button type="button" class="rich-btn" data-md="__" title="Unterstrichen"><u>U</u></button>
+      <button type="button" class="rich-btn" data-md="~~" title="Durchgestrichen"><s>S</s></button>
+    </div>
+<textarea name="content" rows="4" class="rich-area" placeholder="Info über die Schmiede (Text, Links, Tabellen, **fett**, *kursiv*, __unterstrichen__, ~~durchgestrichen~~)"></textarea>
     <button type="submit">Hinzufügen</button>
   </form>
 {% endif %}

@@ -90,6 +90,10 @@ def desc_html(text):
         lambda m: f'<a href="{m.group(2)}" target="_blank" rel="noopener noreferrer">{m.group(1)}</a>',
         result,
     )
+    result = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", result)
+    result = re.sub(r"__([^_]+)__", r"<u>\1</u>", result)
+    result = re.sub(r"~~([^~]+)~~", r"<s>\1</s>", result)
+    result = re.sub(r"(?<![*\w])\*([^*\n]+)\*(?![*])", r"<em>\1</em>", result)
     return result
 
 
@@ -170,6 +174,7 @@ def init_db():
         );
         CREATE TABLE IF NOT EXISTS forge_benefits (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL DEFAULT '',
             content TEXT NOT NULL DEFAULT '',
             sort_order INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -197,6 +202,9 @@ def init_db():
     for col in ("celestial", "fiend", "fey"):
         if col not in cols:
             db.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+    fb_cols = [r["name"] for r in db.execute("PRAGMA table_info(forge_benefits)").fetchall()]
+    if "title" not in fb_cols:
+        db.execute("ALTER TABLE forge_benefits ADD COLUMN title TEXT NOT NULL DEFAULT ''")
     im_cols = [r["name"] for r in db.execute("PRAGMA table_info(item_materials)").fetchall()]
     if "quantity" not in im_cols:
         db.execute("ALTER TABLE item_materials ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1")
@@ -911,19 +919,21 @@ def forge_benefits():
     if request.method == "POST" and is_staff:
         action = request.form.get("action", "add")
         if action == "add":
+            title = request.form.get("title", "").strip()
             content = request.form.get("content", "").strip()
             if content:
                 max_order = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM forge_benefits")["m"]
-                db.execute("INSERT INTO forge_benefits (content, sort_order) VALUES (?, ?)",
-                           (content, max_order + 1))
+                db.execute("INSERT INTO forge_benefits (title, content, sort_order) VALUES (?, ?, ?)",
+                           (title, content, max_order + 1))
                 db.commit()
                 flash("Textfeld hinzugefügt.", "success")
         elif action == "edit":
             bid = request.form.get("benefit_id", type=int)
             row = query_one("SELECT id FROM forge_benefits WHERE id = ?", (bid,))
             if row:
+                title = request.form.get("title", "").strip()
                 content = request.form.get("content", "").strip()
-                db.execute("UPDATE forge_benefits SET content = ? WHERE id = ?", (content, bid))
+                db.execute("UPDATE forge_benefits SET title = ?, content = ? WHERE id = ?", (title, content, bid))
                 db.commit()
                 flash("Textfeld gespeichert.", "success")
         return redirect(url_for("forge_benefits"))

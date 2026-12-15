@@ -257,3 +257,8 @@ td.missing { color: var(--danger); font-style: italic; }
 .benefit-content { white-space: pre-wrap; }
 .benefit-edit { margin-top: 0.5rem; }
 .benefit-edit form { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.4rem; }
+
+.rich-toolbar { display: flex; gap: 0.25rem; margin-bottom: 0.25rem; }
+.rich-btn { background: var(--panel-2); color: var(--text); border: 1px solid #d8d2c4; border-radius: 6px; padding: 0.15rem 0.55rem; font-size: 0.85rem; }
+.rich-btn:hover { background: var(--accent); color: #fff; }
+.benefit-title { margin: 0 0 0.4rem; color: var(--accent-2); }

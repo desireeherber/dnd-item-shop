@@ -907,6 +907,24 @@ r = c.get("/")
 check("mit zeitfaktor 2x (apply): 2 T 6 h (30h)", "2 T 6 h" in r.data.decode())
 ca.post("/admin/config", data={"gold_num": "1", "gold_den": "1", "time_num": "1", "time_den": "1", "invisible_min_tier": "1", "apply": "1"}, follow_redirects=True)
 
+# 75. Forge Benefits: optionale Ueberschrift + Rich-Text (fett/kursiv/u/s) + Toolbar
+r = ca.post("/forge-benefits", data={"action": "add", "title": "Schmiede-Stufen", "content": "**Fett** *kursiv* __unterstrichen__ ~~durchgestrichen~~"}, follow_redirects=True)
+body = r.data.decode()
+check("benefit titel gespeichert+angezeigt", "Schmiede-Stufen" in body and "benefit-title" in body)
+check("rich text in benefits gerendert", "<strong>Fett</strong>" in body and "<em>kursiv</em>" in body and "<u>unterstrichen</u>" in body and "<s>durchgestrichen</s>" in body)
+r = ca.get("/forge-benefits")
+check("benefit formular hat titel-feld + toolbar", 'name="title"' in r.data.decode() and 'class="rich-toolbar"' in r.data.decode() and 'data-md="**"' in r.data.decode())
+r = ca.get("/admin/items/new")
+check("item formular hat rich-toolbar", 'class="rich-toolbar"' in r.data.decode() and 'data-md="~~"' in r.data.decode())
+r = ca.post("/admin/items/new", data={
+    "name": "RichItem", "description": "**fett** und *kursiv* und __u__ und ~~s~~",
+    "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "5",
+    "craft_days": "0", "craft_hours": "1", "material_0": "", "material_1": "", "material_2": "",
+}, follow_redirects=True)
+r = c.get("/")
+body = r.data.decode()
+check("rich text in item-beschreibung gerendert", "<strong>fett</strong>" in body and "<em>kursiv</em>" in body and "<u>u</u>" in body and "<s>s</s>" in body)
+
 print()
 if failures:
     print("FAILURES:", failures)

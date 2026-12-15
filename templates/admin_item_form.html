@@ -8,7 +8,13 @@
   </label>
 
   <label>Beschreibung (Pipe-Tabelle möglich: | Sp1 | Sp2 |)
-    <textarea name="description" rows="5" id="description">{{ item.description if item else '' }}</textarea>
+    <div class="rich-toolbar">
+      <button type="button" class="rich-btn" data-md="**" title="Fett"><b>B</b></button>
+      <button type="button" class="rich-btn" data-md="*" title="Kursiv"><i>I</i></button>
+      <button type="button" class="rich-btn" data-md="__" title="Unterstrichen"><u>U</u></button>
+      <button type="button" class="rich-btn" data-md="~~" title="Durchgestrichen"><s>S</s></button>
+    </div>
+    <textarea name="description" rows="5" id="description" class="rich-area">{{ item.description if item else '' }}</textarea>
   </label>
   <button type="button" class="btn small" id="insert-table">▦ Tabelle einfügen</button>
   <button type="button" class="btn small" id="insert-link">🔗 Markierten Text verlinken</button>

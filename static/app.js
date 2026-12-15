@@ -57,6 +57,23 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  document.querySelectorAll(".rich-area").forEach(function (ta) {
+    var bar = ta.closest("label") ? ta.closest("label").querySelector(".rich-toolbar") : ta.parentElement.querySelector(".rich-toolbar");
+    if (!bar) { bar = ta.previousElementSibling; }
+    if (!bar || !bar.classList.contains("rich-toolbar")) { return; }
+    bar.querySelectorAll(".rich-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var md = btn.getAttribute("data-md");
+        var start = ta.selectionStart, end = ta.selectionEnd;
+        var sel = ta.value.slice(start, end);
+        ta.value = ta.value.slice(0, start) + md + sel + md + ta.value.slice(end);
+        ta.focus();
+        ta.selectionStart = start + md.length;
+        ta.selectionEnd = start + md.length + sel.length;
+      });
+    });
+  });
+
   var form = document.getElementById("filter-form");
   if (!form) return;
 
