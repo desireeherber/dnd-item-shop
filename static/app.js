@@ -74,36 +74,37 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
-  var bulkForm = document.getElementById("bulk-form") || document.getElementById("bulk-form2");
-  if (bulkForm) {
-    var boxes = bulkForm.querySelectorAll(".sel-box");
-    var countLbl = document.getElementById("bulk-count");
-    var selAll = document.getElementById("sel-all");
-    var raritySel = document.getElementById("bulk-rarity");
-    var actionSel = document.getElementById("bulk-action");
-    var updateCount = function () {
-      var n = bulkForm.querySelectorAll(".sel-box:checked").length;
-      if (countLbl) { countLbl.textContent = n + " ausgewählt"; }
-      if (raritySel && actionSel) { raritySel.style.display = actionSel.value === "rarity" ? "" : "none"; }
-    };
-    boxes.forEach(function (b) { b.addEventListener("change", updateCount); });
-    if (selAll) { selAll.addEventListener("change", function () {
-      boxes.forEach(function (b) { b.checked = selAll.checked; });
+  var bulkForm = document.getElementById("bulk-form");
+  var countLbl = document.getElementById("bulk-count");
+  var selAll = document.getElementById("sel-all");
+  var raritySel = document.getElementById("bulk-rarity");
+  var actionSel = document.getElementById("bulk-action");
+  var updateCount = function () {
+    var n = document.querySelectorAll(".sel-box:checked").length;
+    if (countLbl) { countLbl.textContent = n + " ausgew\u00e4hlt"; }
+    if (raritySel && actionSel) { raritySel.style.display = actionSel.value === "rarity" ? "" : "none"; }
+  };
+  document.addEventListener("change", function (e) {
+    if (e.target.classList && e.target.classList.contains("sel-box")) { updateCount(); }
+    if (e.target === selAll) {
+      document.querySelectorAll(".sel-box").forEach(function (b) { b.checked = selAll.checked; });
       updateCount();
-    }); }
-    if (actionSel) { actionSel.addEventListener("change", updateCount); }
+    }
+    if (e.target === actionSel) { updateCount(); }
+  });
+  if (bulkForm) {
     bulkForm.addEventListener("submit", function (e) {
-      var n = bulkForm.querySelectorAll(".sel-box:checked").length;
+      var n = document.querySelectorAll(".sel-box:checked").length;
       if (n === 0) { e.preventDefault(); return; }
       if (actionSel && actionSel.value === "delete") {
-        if (!confirm("Wirklich " + n + " Item(s) löschen?")) { e.preventDefault(); return; }
+        if (!confirm("Wirklich " + n + " Item(s) l\u00f6schen?")) { e.preventDefault(); return; }
         var inp = document.createElement("input");
         inp.type = "hidden"; inp.name = "confirm_count"; inp.value = String(n);
         bulkForm.appendChild(inp);
       }
     });
-    updateCount();
   }
+  updateCount();
 
   var form = document.getElementById("filter-form");
   if (!form) return;
