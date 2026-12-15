@@ -161,7 +161,11 @@
         <span class="col-actions">
           {% if user %}
             <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}" class="inline-form">
-              <button type="submit" class="btn small {% if item.id in wishlisted %}active{% endif %}" title="Merken">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
+              <span class="wish-wrap">
+                <button type="submit" class="btn small wish-btn {% if item.id in wishlisted %}active{% endif %}"
+                        data-tip="{% if item.id in wishlisted %}Aus Favoriten entfernen{% else %}Zu Favoriten hinzufügen{% endif %}">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
+                <span class="wish-tip" aria-hidden="true"></span>
+              </span>
             </form>
           {% endif %}
         </span>

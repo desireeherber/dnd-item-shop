@@ -114,6 +114,20 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   updateCount();
 
+  document.querySelectorAll(".wish-btn").forEach(function (btn) {
+    var tip = btn.parentElement.querySelector(".wish-tip");
+    var timer = null;
+    if (!tip) { return; }
+    tip.textContent = btn.getAttribute("data-tip") || "";
+    btn.addEventListener("mouseenter", function () {
+      timer = setTimeout(function () { tip.classList.add("show"); }, 1000);
+    });
+    btn.addEventListener("mouseleave", function () {
+      clearTimeout(timer);
+      tip.classList.remove("show");
+    });
+  });
+
   var form = document.getElementById("filter-form");
   if (!form) return;
 

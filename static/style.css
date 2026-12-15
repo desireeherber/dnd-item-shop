@@ -355,3 +355,16 @@ td.missing { color: var(--danger); font-style: italic; }
 }
 .nav-dd-menu a { padding: 0.35rem 0.5rem; border-radius: 6px; white-space: nowrap; }
 .nav-dd-menu a:hover { background: var(--panel-2); }
+
+.wish-wrap { position: relative; display: inline-block; }
+.wish-tip {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg); font-size: 0.78rem; white-space: nowrap;
+  padding: 0.25rem 0.55rem; border-radius: 6px;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s;
+}
+.wish-tip::after {
+  content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 5px solid transparent; border-top-color: var(--text);
+}
+.wish-tip.show { opacity: 1; }
