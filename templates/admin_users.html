@@ -31,6 +31,13 @@
         </td>
         <td>{{ u.created_at }}</td>
         <td>
+          {% if u.is_manager and not u.is_admin %}
+            <form method="post" action="{{ url_for('user_toggle_invisible', uid=u.id) }}" class="inline-form">
+              <label class="check"><input type="checkbox" name="see_invisible" value="1" {% if u.see_invisible %}checked{% endif %} onchange="this.form.submit()"> sieht unsichtbare Items</label>
+            </form>
+          {% endif %}
+        </td>
+        <td>
           {% if not u.is_admin or u.id != user['id'] %}
             <form method="post" action="{{ url_for('admin_users') }}" class="inline-form">
               <input type="hidden" name="action" value="edit">

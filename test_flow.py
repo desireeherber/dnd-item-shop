@@ -925,6 +925,39 @@ r = c.get("/")
 body = r.data.decode()
 check("rich text in item-beschreibung gerendert", "<strong>fett</strong>" in body and "<em>kursiv</em>" in body and "<u>u</u>" in body and "<s>s</s>" in body)
 
+# 76. Edit-Redirect mit Anker + see_invisible Toggle für Verwalter
+r = ca.get("/admin?item_sort=name")
+body = r.data.decode()
+check("admin-liste zeilen habenanker", 'id="item-' in body)
+check("bearbeiten-link traegt next-param", "next=" in body)
+with app.app_context():
+    mid_uid = query("SELECT id FROM users WHERE username = 'verteiler'")[0]["id"]
+r = ca.get("/admin/users")
+check("nutzerliste hat see_invisible toggle", "see_invisible" in r.data.decode())
+# manager sieht unsichtbares NICHT
+r = cm.get("/admin")
+check("verwalter sieht unsichtbares NICHT (default)", "Trank der unsichtbaren Tranke" not in r.data.decode())
+r = ca.post(f"/admin/users/{mid_uid}/see_invisible", data={"see_invisible": "1"}, follow_redirects=True)
+r = cm.get("/admin")
+check("nach toggle: verwalter sieht unsichtbare items", "Trank der unsichtbaren Tranke" in r.data.decode())
+r = cm.get("/")
+check("verwalter sieht unsichtbares auch im shop", "Trank der unsichtbaren Tranke" in r.data.decode())
+r = c.get("/")
+check("spieler weiterhin ohne unsichtbare", "Trank der unsichtbaren Tranke" not in r.data.decode())
+r = ca.post(f"/admin/users/{mid_uid}/see_invisible", data={}, follow_redirects=True)
+r = cm.get("/admin")
+check("toggle aus: wieder unsichtbar", "Trank der unsichtbaren Tranke" not in r.data.decode())
+# edit -> redirect mit anker
+with app.app_context():
+    fid2 = query("SELECT id FROM items WHERE name = 'Flammenschwert+'")[0]["id"]
+r = ca.post(f"/admin/items/{fid2}/edit", data={
+    "name": "Flammenschwert+", "description": "x", "rarity_id": "5", "category_select": "Waffe",
+    "forge_tier": "1", "cost_gp": "550", "craft_days": "1", "craft_hours": "4",
+    "material_0": "Mithril", "material_1": "", "material_2": "",
+    "next": "/admin?item_sort=name",
+}, follow_redirects=False)
+check("edit-redirect enthaelt listen-param + anker", r.status_code == 302 and "item_sort=name" in r.headers["Location"] and f"#item-{fid2}" in r.headers["Location"])
+
 print()
 if failures:
     print("FAILURES:", failures)

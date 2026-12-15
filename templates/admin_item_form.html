@@ -3,6 +3,7 @@
 {% block content %}
 <h1>{% if item %}Item bearbeiten: {{ item.name }}{% else %}Neues Item{% endif %}</h1>
 <form class="item-form" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
   <label>Name *
     <input type="text" name="name" required value="{{ item.name if item else '' }}">
   </label>

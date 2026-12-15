@@ -33,7 +33,7 @@
   </thead>
   <tbody>
     {% for item in items %}
-      <tr>
+      <tr id="item-{{ item.id }}">
         <td><details class="desc-strip">
           <summary class="strip" title="Beschreibung ausklappen">{{ item.name }}</summary>
           <div class="desc-panel">{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</div>
@@ -52,7 +52,7 @@
         </td>
         <td class="row-actions">
           {% if is_admin or item.released %}
-            <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}">Bearbeiten</a>
+            <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}?next={{ (request.full_path if request.args else url_for('admin_items'))|urlencode }}">Bearbeiten</a>
           {% endif %}
           {% if is_admin %}
             <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}" onsubmit="return confirm('Item wirklich löschen?');">

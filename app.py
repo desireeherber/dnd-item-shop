@@ -202,6 +202,9 @@ def init_db():
     for col in ("celestial", "fiend", "fey"):
         if col not in cols:
             db.execute(f"ALTER TABLE items ADD COLUMN {col} INTEGER NOT NULL DEFAULT 0")
+    u_cols = [r["name"] for r in db.execute("PRAGMA table_info(users)").fetchall()]
+    if "see_invisible" not in u_cols:
+        db.execute("ALTER TABLE users ADD COLUMN see_invisible INTEGER NOT NULL DEFAULT 0")
     fb_cols = [r["name"] for r in db.execute("PRAGMA table_info(forge_benefits)").fetchall()]
     if "title" not in fb_cols:
         db.execute("ALTER TABLE forge_benefits ADD COLUMN title TEXT NOT NULL DEFAULT ''")
@@ -567,7 +570,7 @@ def index():
     )
     args = []
 
-    if not is_admin:
+    if not (user and (user["is_admin"] or user["see_invisible"])):
         sql += " AND i.invisible = 0"
         for kind in ("celestial", "fiend", "fey"):
             if not global_show(kind):
@@ -942,6 +945,17 @@ def forge_benefits():
                            benefits=[dict(r) for r in rows])
 
 
+@app.route("/admin/users/<int:uid>/see_invisible", methods=["POST"])
+@admin_required
+def user_toggle_invisible(uid):
+    db = get_db()
+    val = 1 if request.form.get("see_invisible") else 0
+    db.execute("UPDATE users SET see_invisible = ? WHERE id = ?", (val, uid))
+    db.commit()
+    flash("Einstellung gespeichert.", "success")
+    return redirect(url_for("admin_config"))
+
+
 @app.route("/admin")
 @staff_required
 def admin_items():
@@ -954,7 +968,7 @@ def admin_items():
         "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
     )
     args_items = []
-    if not user["is_admin"]:
+    if not user["is_admin"] and not user["see_invisible"]:
         sql_items += " AND i.invisible = 0"
     if item_rarity:
         sql_items += " AND i.rarity_id = ?"
@@ -998,11 +1012,16 @@ def admin_item_new():
             data["released"] = 1
         existing = query_one("SELECT id FROM items WHERE name = ?", (data["name"],))
         if existing:
-            save_item(data, item_id=existing["id"])
+            item_id = existing["id"]
+            save_item(data, item_id=item_id)
             flash(f"Bestehendes Item '{data['name']}' wurde aktualisiert (keine Kopie, ID bleibt gleich).", "success")
         else:
-            save_item(data)
+            item_id = save_item(data)
             flash("Item angelegt.", "success")
+        nxt = request.form.get("next", "")
+        if nxt.startswith("/admin"):
+            sep = "&" if "?" in nxt else "?"
+            return redirect(nxt + sep + f"_anchor=item-{item_id}#item-{item_id}")
         return redirect(url_for("admin_items"))
     return render_template(
         "admin_item_form.html", user=current_user(), item=None, is_admin=True,
@@ -1033,7 +1052,11 @@ def admin_item_edit(item_id):
             flash(str(e), "error")
             return redirect(url_for("admin_item_edit", item_id=item_id))
         save_item(data, item_id=item_id)
-        flash("Item gespeichert.", "success")
+        flash("Änderungen gespeichert.", "success")
+        nxt = request.form.get("next", "")
+        if nxt.startswith("/admin"):
+            sep = "&" if "?" in nxt else "?"
+            return redirect(nxt + sep + f"_anchor=item-{item_id}#item-{item_id}")
         return redirect(url_for("admin_items"))
     d = dict(item)
     d["materials"] = item_materials(item_id)
