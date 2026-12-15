@@ -130,7 +130,7 @@
   {% for item in items %}
     {% set masked = item.hidden and not is_admin %}
     <div class="item-block {% if masked %}masked{% endif %}">
-      <div class="item-row">
+      <div class="item-row{% if is_admin and item.invisible %} row-invisible{% endif %}">
       <div class="row-main">
         <span class="col-name">
           {% if masked %}❓ Unbekanntes Item{% else %}{{ item.name }}{% endif %}

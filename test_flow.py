@@ -958,6 +958,12 @@ r = ca.post(f"/admin/items/{fid2}/edit", data={
 }, follow_redirects=False)
 check("edit-redirect enthaelt listen-param + anker", r.status_code == 302 and "item_sort=name" in r.headers["Location"] and f"#item-{fid2}" in r.headers["Location"])
 
+# 77. Unsichtbare items blass orangerote hervorheben (nur wo sichtbar: admin/see_invisible)
+r = ca.get("/")
+check("admin-liste: row-invisible klasse + css", "row-invisible" in r.data.decode() and "#fbe9e2" in open("static/style.css").read())
+r = ca.get("/admin")
+check("admin items tabelle hebt unsichtbare hervor", 'class="row-invisible"' in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

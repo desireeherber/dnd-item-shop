@@ -262,3 +262,6 @@ td.missing { color: var(--danger); font-style: italic; }
 .rich-btn { background: var(--panel-2); color: var(--text); border: 1px solid #d8d2c4; border-radius: 6px; padding: 0.15rem 0.55rem; font-size: 0.85rem; }
 .rich-btn:hover { background: var(--accent); color: #fff; }
 .benefit-title { margin: 0 0 0.4rem; color: var(--accent-2); }
+
+.item-row.row-invisible, tr.row-invisible { background: #fbe9e2; }
+.item-row.row-invisible:hover, tr.row-invisible:hover { background: #f7ddd2; }
