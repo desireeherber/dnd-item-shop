@@ -115,7 +115,7 @@ button:hover, .btn:hover { background: var(--accent-2); }
 
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
 
-.item-list { border: 1px solid #d8d2c4; border-radius: 10px; overflow: hidden; background: var(--panel); }
+.item-list { border: 1px solid #d8d2c4; border-radius: 10px; overflow: visible; background: var(--panel); }
 .item-block { display: flow-root; border-bottom: 1px solid var(--panel-2); background: var(--panel); }
 .item-block:last-child { border-bottom: none; }
 .item-block.masked { border-left: 3px dashed var(--danger); }
@@ -362,6 +362,7 @@ td.missing { color: var(--danger); font-style: italic; }
   background: var(--text); color: var(--bg); font-size: 0.78rem; white-space: nowrap;
   padding: 0.25rem 0.55rem; border-radius: 6px;
   opacity: 0; pointer-events: none; transition: opacity 0.15s;
+  z-index: 40;
 }
 .wish-tip::after {
   content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);

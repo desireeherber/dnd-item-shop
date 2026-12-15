@@ -120,7 +120,17 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!tip) { return; }
     tip.textContent = btn.getAttribute("data-tip") || "";
     btn.addEventListener("mouseenter", function () {
-      timer = setTimeout(function () { tip.classList.add("show"); }, 1000);
+      timer = setTimeout(function () {
+        tip.classList.add("show");
+        tip.style.whiteSpace = "nowrap";
+        var w = tip.offsetWidth, h = tip.offsetHeight;
+        if (h > 0 && w / h > 3 / 2) {
+          var txt = tip.textContent;
+          var mid = Math.ceil(txt.length / 2);
+          tip.style.whiteSpace = "normal";
+          tip.textContent = txt.slice(0, mid) + "\n" + txt.slice(mid);
+        }
+      }, 1000);
     });
     btn.addEventListener("mouseleave", function () {
       clearTimeout(timer);
