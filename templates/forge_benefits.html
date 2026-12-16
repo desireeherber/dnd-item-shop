@@ -9,8 +9,10 @@
       {% if b.title %}<h3 class="benefit-title">{{ b.title }}</h3>{% endif %}
       <div class="benefit-content">{{ b.content|desc_html|safe }}</div>
       {% if is_staff %}
-        <form method="post" action="{{ url_for('forge_benefit_toggle_hidden', bid=b.id) }}" class="inline-form">
-          <button type="submit" class="btn small">{% if b.hidden %}🔓 Sichtbar machen{% else %}🙈 Unsichtbar machen{% endif %}</button>
+        <form method="post" action="{{ url_for('forge_benefit_toggle_hidden', bid=b.id) }}" class="vis-form">
+          <button type="submit" class="vis-btn {% if b.hidden %}off{% endif %}"
+                  title="{% if b.hidden %}Klicken: für Spieler & Verwalter sichtbar machen{% else %}Klicken: für Spieler & Verwalter unsichtbar machen{% endif %}"
+                  aria-label="Sichtbarkeit umschalten">👁</button>
         </form>
         {% if is_admin and b.hidden %}<span class="tag hidden-tag">unsichtbar für Spieler &amp; Verwalter</span>{% endif %}
         <details class="benefit-edit">

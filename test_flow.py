@@ -1257,9 +1257,9 @@ ca.post("/forge-benefits", data={"action": "add", "title": "ToggleTest", "conten
 with app.app_context():
     bid100 = query("SELECT id FROM forge_benefits WHERE title = 'ToggleTest'")[0]["id"]
 r = ca.get("/forge-benefits")
-check("admin sieht toggle-button", "Unsichtbar machen" in r.data.decode())
+check("admin sieht augen-button", 'class="vis-btn "' in r.data.decode() and "👁" in r.data.decode())
 r = ca.post(f"/admin/forge-benefits/{bid100}/toggle_hidden", follow_redirects=True)
-check("toggle gesetzt", "Sichtbar machen" in r.data.decode())
+check("toggle gesetzt (auge durchgestrichen)", 'vis-btn off' in r.data.decode())
 r = c.get("/forge-benefits")
 check("spieler sieht versteckten eintrag NICHT", "ToggleTest" not in r.data.decode())
 r = cm.get("/forge-benefits")

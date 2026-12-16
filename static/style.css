@@ -382,3 +382,14 @@ td.missing { color: var(--danger); font-style: italic; }
   border: 5px solid transparent; border-top-color: var(--text);
 }
 .wish-tip.show { opacity: 1; }
+
+.benefit-block { position: relative; }
+.vis-form { position: absolute; top: 0.4rem; right: 0.4rem; margin: 0; }
+.vis-btn {
+  width: 1.9rem; height: 1.5rem;
+  border: 1px solid #d8d2c4; border-radius: 5px;
+  background: var(--panel-2); font-size: 0.95rem; line-height: 1;
+  cursor: pointer; padding: 0;
+}
+.vis-btn:hover { background: #e0d9c8; }
+.vis-btn.off { text-decoration: line-through; color: #a33; }
