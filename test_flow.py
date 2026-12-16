@@ -1252,6 +1252,24 @@ r = ca.post(f"/admin/items/{t99['id']}/toggle_hidden", data={"next": "/"}, follo
 with app.app_context():
     check("toggle hidden 1->0", query("SELECT hidden FROM items WHERE id = ?", (t99["id"],))[0]["hidden"] == 0)
 
+# 100. Forge Benefits: hidden-toggle pro Eintrag (staff), nur Admin sieht versteckte
+ca.post("/forge-benefits", data={"action": "add", "title": "ToggleTest", "content": "inhalt"})
+with app.app_context():
+    bid100 = query("SELECT id FROM forge_benefits WHERE title = 'ToggleTest'")[0]["id"]
+r = ca.get("/forge-benefits")
+check("admin sieht toggle-button", "Unsichtbar machen" in r.data.decode())
+r = ca.post(f"/admin/forge-benefits/{bid100}/toggle_hidden", follow_redirects=True)
+check("toggle gesetzt", "Sichtbar machen" in r.data.decode())
+r = c.get("/forge-benefits")
+check("spieler sieht versteckten eintrag NICHT", "ToggleTest" not in r.data.decode())
+r = cm.get("/forge-benefits")
+check("verwalter sieht versteckten eintrag NICHT", "ToggleTest" not in r.data.decode())
+r = ca.get("/forge-benefits")
+check("admin sieht versteckten eintrag (markiert)", "ToggleTest" in r.data.decode() and "unsichtbar für Spieler" in r.data.decode())
+r = ca.post(f"/admin/forge-benefits/{bid100}/toggle_hidden", follow_redirects=True)
+r = c.get("/forge-benefits")
+check("wieder sichtbar für spieler", "ToggleTest" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

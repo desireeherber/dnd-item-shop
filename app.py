@@ -218,6 +218,8 @@ def init_db():
     if "see_invisible" not in u_cols:
         db.execute("ALTER TABLE users ADD COLUMN see_invisible INTEGER NOT NULL DEFAULT 0")
     fb_cols = [r["name"] for r in db.execute("PRAGMA table_info(forge_benefits)").fetchall()]
+    if "hidden" not in fb_cols:
+        db.execute("ALTER TABLE forge_benefits ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
     if "title" not in fb_cols:
         db.execute("ALTER TABLE forge_benefits ADD COLUMN title TEXT NOT NULL DEFAULT ''")
     im_cols = [r["name"] for r in db.execute("PRAGMA table_info(item_materials)").fetchall()]
@@ -1006,9 +1008,26 @@ def forge_benefits():
                 db.commit()
                 flash("Textfeld gespeichert.", "success")
         return redirect(url_for("forge_benefits"))
-    rows = query("SELECT * FROM forge_benefits ORDER BY sort_order, id")
-    return render_template("forge_benefits.html", user=user, is_staff=is_staff,
+    sql = "SELECT * FROM forge_benefits"
+    if not (user and user["is_admin"]):
+        sql += " WHERE hidden = 0"
+    rows = query(sql + " ORDER BY sort_order, id")
+    return render_template("forge_benefits.html", user=user, is_staff=is_staff, is_admin=bool(user and user["is_admin"]),
                            benefits=[dict(r) for r in rows])
+
+
+@app.route("/admin/forge-benefits/<int:bid>/toggle_hidden", methods=["POST"])
+@staff_required
+def forge_benefit_toggle_hidden(bid):
+    db = get_db()
+    row = query_one("SELECT hidden, title FROM forge_benefits WHERE id = ?", (bid,))
+    if not row:
+        abort(404)
+    new = 0 if row["hidden"] else 1
+    db.execute("UPDATE forge_benefits SET hidden = ? WHERE id = ?", (new, bid))
+    db.commit()
+    flash(f"Eintrag ist jetzt {'unsichtbar (nur Admin)' if new else 'sichtbar'}.", "success")
+    return redirect(url_for("forge_benefits"))
 
 
 @app.route("/admin/items/<int:item_id>/toggle_hidden", methods=["POST"])
