@@ -262,7 +262,7 @@ def init_db():
     )
     for key, val in (("gold_pct", "100"), ("time_pct", "100"), ("invisible_min_tier", "1"),
                      ("show_celestial", "0"), ("show_fiend", "0"), ("show_fey", "0"),
-                     ("manager_see_hidden", "0")):
+                     ("manager_see_hidden", "0"), ("manager_see_invisible", "0")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     uncommon = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
     seed_items = [
@@ -618,7 +618,7 @@ def index():
     attune = request.args.get("attune", "any")
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
-    staff_sees_hidden = bool(user and (user["is_admin"] or (user["is_manager"] and global_show("manager_see_hidden"))))
+    staff_sees_hidden = bool(user and (user["is_admin"] or (user["is_manager"] and setting_on("manager_see_hidden"))))
     checked = request.args.get("checked", "all")
     if checked not in ("all", "yes", "no"):
         checked = "all"
@@ -646,7 +646,9 @@ def index():
     )
     args = []
 
-    if not (user and (user["is_admin"] or user["see_invisible"])):
+    sees_invisible = bool(user and (user["is_admin"] or user["see_invisible"]
+                                    or (user["is_manager"] and setting_on("manager_see_invisible"))))
+    if not sees_invisible:
         sql += " AND i.invisible = 0"
         for kind in ("celestial", "fiend", "fey"):
             if not global_show(kind):
@@ -872,8 +874,19 @@ def my_page():
 
 
 def global_show(kind):
-    row = query_one("SELECT value FROM settings WHERE key = ?", (f"show_{kind}",))
+    return setting_on(f"show_{kind}")
+
+
+def setting_on(key):
+    row = query_one("SELECT value FROM settings WHERE key = ?", (key,))
     return bool(row and row["value"] == "1")
+
+
+def enforce_invisible_tier(db=None):
+    db = db or get_db()
+    t = int(query_one("SELECT value FROM settings WHERE key = 'invisible_min_tier'")["value"] or 1)
+    cur = db.execute("UPDATE items SET invisible = 1 WHERE forge_tier > ?", (t,))
+    return cur.rowcount
 
 
 def invisible_min_tier():
@@ -928,6 +941,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
     if forge_tier not in (1, 2, 3, 4):
         forge_tier = 1
     invisible_allowed = forge_tier >= invisible_min_tier()
+    force_invisible = forge_tier > invisible_min_tier()
     cat_select = form.get("category_select", "").strip()
     cat_custom = form.get("category_custom", "").strip()
     if cat_select == "__custom__":
@@ -1018,7 +1032,7 @@ def save_item(data, item_id=None):
 def forge_benefits():
     user = current_user()
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
-    staff_sees_hidden = bool(user and (user["is_admin"] or (user["is_manager"] and global_show("manager_see_hidden"))))
+    staff_sees_hidden = bool(user and (user["is_admin"] or (user["is_manager"] and setting_on("manager_see_hidden"))))
     db = get_db()
     if request.method == "POST" and is_staff:
         action = request.form.get("action", "add")
@@ -1173,7 +1187,8 @@ def admin_items():
         "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
     )
     args_items = []
-    if not user["is_admin"] and not user["see_invisible"]:
+    if not (user["is_admin"] or user["see_invisible"]
+            or (user["is_manager"] and setting_on("manager_see_invisible"))):
         sql_items += " AND i.invisible = 0"
     if item_rarity:
         sql_items += " AND i.rarity_id = ?"
@@ -1341,6 +1356,12 @@ def admin_config():
                        (f"show_{kind}", "1" if request.form.get(f"show_{kind}") else "0"))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('manager_see_hidden', ?)",
                    ("1" if request.form.get("manager_see_hidden") else "0",))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('manager_see_invisible', ?)",
+                   ("1" if request.form.get("manager_see_invisible") else "0",))
+        n_inv = enforce_invisible_tier(db)
+        db.commit()
+        if n_inv:
+            flash(f"{n_inv} Item(s) mit Forge-Tier über der Schwelle automatisch unsichtbar gesetzt.", "success")
         db.commit()
         flash(f"Prozentsätze gespeichert: Gold {gold_pct} %, Arbeitszeit {time_pct} % "
               "(die Item-Werte in der Datenbank bleiben unverändert, nur die Anzeige wird skaliert).", "success")
@@ -1400,7 +1421,8 @@ def admin_config():
         gold_pct=gold_pct, time_pct=time_pct,
         invisible_min_tier=invisible_min_tier(),
         show_celestial=global_show("celestial"), show_fiend=global_show("fiend"), show_fey=global_show("fey"),
-        manager_see_hidden=global_show("manager_see_hidden"),
+        manager_see_hidden=setting_on("manager_see_hidden"),
+        manager_see_invisible=setting_on("manager_see_invisible"),
         rarities=all_rarities(), items=enriched,
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         item_sort=item_sort, item_rarity=item_rarity or "", item_hidden=item_hidden,

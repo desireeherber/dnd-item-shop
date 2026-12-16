@@ -1288,6 +1288,31 @@ check("alle rare + leere desc + tier/attune", all(v["rarity"] == "Rare" and (v["
       and d["Armor, +1"]["forge_tier"] == 2 and d["Armor, +1"]["attune_required"] == 0
       and d["Breastplate of Balance"]["forge_tier"] == 1)
 
+# 103. Tier > Schwelle => automatisch unsichtbar (enforced) + globaler Manager-Toggle
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible) VALUES ('T4Item', '', 1, 'Weapon', 4, 0)")
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible) VALUES ('T1Item', '', 1, 'Weapon', 1, 0)")
+    db.commit()
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "2", "apply": "0"}, follow_redirects=True)
+with app.app_context():
+    check("T4 item auto-unsichtbar bei schwelle 2", query("SELECT invisible FROM items WHERE name = 'T4Item'")[0]["invisible"] == 1)
+    check("T1 item bleibt sichtbar", query("SELECT invisible FROM items WHERE name = 'T1Item'")[0]["invisible"] == 0)
+r = c.get("/")
+check("spieler sieht T4Item nicht", "T4Item" not in r.data.decode())
+r = cm.get("/")
+check("verwalter sieht T4Item NICHT (toggle aus)", "T4Item" not in r.data.decode())
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "2", "manager_see_invisible": "1", "apply": "0"}, follow_redirects=True)
+r = cm.get("/")
+check("verwalter sieht T4Item (globaler toggle an)", "T4Item" in r.data.decode())
+r = ca.get("/admin/config")
+check("config hat manager_see_invisible toggle", 'name="manager_see_invisible"' in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM items WHERE name IN ('T4Item','T1Item')")
+    db.commit()
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+
 print()
 if failures:
     print("FAILURES:", failures)

@@ -31,7 +31,7 @@
           <option value="{{ t }}" {% if invisible_min_tier == t %}selected{% endif %}>Tier {{ t }}</option>
         {% endfor %}
       </select>
-      <span class="muted">Items mit höherem Forge-Tier als dem gewählten Wert sind automatisch unsichtbar; Items mit niedrigerem Tier können trotzdem unsichtbar geschaltet werden.</span>
+      <span class="muted">Items mit Forge-Tier HÖHER als der gewählte Wert (max. T4) werden automatisch unsichtbar gesetzt (bei allen bestehenden Items durchgesetzt); niedrigere Tier-Items können zusätzlich manuell unsichtbar sein.</span>
     </div>
   </fieldset>
   <div class="filter-actions" style="margin: 0.6rem 0;">
@@ -45,6 +45,7 @@
     <label class="check"><input type="checkbox" name="show_fiend" value="1" {% if show_fiend %}checked{% endif %}> 😈 Fiend-Tags anzeigen</label>
     <label class="check"><input type="checkbox" name="show_fey" value="1" {% if show_fey %}checked{% endif %}> 🧚 Fey-Tags anzeigen</label>
     <label class="check"><input type="checkbox" name="manager_see_hidden" value="1" {% if manager_see_hidden %}checked{% endif %}> 👁️ Verwalter sieht verdeckte Items (unmaskiert)</label>
+    <label class="check"><input type="checkbox" name="manager_see_invisible" value="1" {% if manager_see_invisible %}checked{% endif %}> 👁️ Verwalter sieht unsichtbare Items</label>
     <div class="filter-actions" style="margin-top: 0.5rem;">
       <button type="submit" name="save_visibility" value="1" class="btn">Sichtbarkeit speichern &amp; durchsetzen</button>
     </div>
