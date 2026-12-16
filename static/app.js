@@ -9,18 +9,27 @@ document.addEventListener("DOMContentLoaded", function () {
     sync();
   }
 
-  var desc = document.getElementById("description") || document.querySelector(".benefit-edit .rich-area");
-  var insBtn = document.getElementById("insert-table");
+  var desc = document.getElementById("description") || document.querySelector(".rich-area");
+  var insBtns = document.querySelectorAll(".insert-table, #insert-table");
   var dlg = document.getElementById("table-dialog");
-  if (insBtn && desc && dlg) {
+  if (insBtns.length && desc && dlg) {
     var lastPos = 0;
-    var track = function () { lastPos = desc.selectionStart; };
-    desc.addEventListener("click", track);
-    desc.addEventListener("keyup", track);
-    desc.addEventListener("select", track);
-    insBtn.addEventListener("click", function () {
-      lastPos = desc.selectionStart;
-      if (dlg.showModal) { dlg.showModal(); }
+    var activeArea = desc;
+    var track = function (e) {
+      if (e && e.target && e.target.classList.contains("rich-area")) { activeArea = e.target; }
+      lastPos = activeArea.selectionStart;
+    };
+    document.querySelectorAll(".rich-area").forEach(function (a) {
+      a.addEventListener("click", track);
+      a.addEventListener("keyup", track);
+      a.addEventListener("select", track);
+      a.addEventListener("focus", track);
+    });
+    insBtns.forEach(function (insBtn) {
+      insBtn.addEventListener("click", function () {
+        lastPos = activeArea.selectionStart;
+        if (dlg.showModal) { dlg.showModal(); }
+      });
     });
     var okBtn = document.getElementById("tbl-ok");
     if (okBtn) {
@@ -36,9 +45,9 @@ document.addEventListener("DOMContentLoaded", function () {
         var sep = "| " + Array.from({ length: cols }, function () { return "---"; }).join(" | ") + " |";
         var tpl = "\n" + line(0) + "\n" + sep + "\n";
         for (var r = 1; r < rows; r++) { tpl += line(r) + "\n"; }
-        desc.value = desc.value.slice(0, lastPos) + tpl + desc.value.slice(lastPos);
-        desc.focus();
-        desc.selectionStart = desc.selectionEnd = lastPos + tpl.length;
+        activeArea.value = activeArea.value.slice(0, lastPos) + tpl + activeArea.value.slice(lastPos);
+        activeArea.focus();
+        activeArea.selectionStart = activeArea.selectionEnd = lastPos + tpl.length;
         dlg.close();
       });
     }
@@ -64,6 +73,7 @@ document.addEventListener("DOMContentLoaded", function () {
     bar.querySelectorAll(".rich-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var md = btn.getAttribute("data-md");
+        if (!md) { return; }
         var start = ta.selectionStart, end = ta.selectionEnd;
         var sel = ta.value.slice(start, end);
         if (md === "NEWLINE") {

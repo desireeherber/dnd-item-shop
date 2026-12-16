@@ -1272,9 +1272,10 @@ check("wieder sichtbar für spieler", "ToggleTest" in r.data.decode())
 
 # 101. Forge Benefits: Tabellen-Button in der Bearbeitung
 r = ca.get("/forge-benefits")
-check("benefits hat insert-table button + dialog", 'id="insert-table"' in r.data.decode() and 'id="table-dialog"' in r.data.decode())
+check("benefits hat insert-table button + dialog", 'insert-table' in r.data.decode() and 'id="table-dialog"' in r.data.decode())
 js101 = open("static/app.js").read()
-check("js bindet auch benefits-textarea", "benefit-edit .rich-area" in js101)
+check("js bindet auch benefits-textarea", "activeArea" in js101 and "if (!md) { return; }" in js101)
+check("kein null-insert bei tabellen-button", js101.count('if (!md) { return; }') >= 1)
 
 print()
 if failures:
