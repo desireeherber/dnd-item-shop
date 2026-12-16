@@ -188,6 +188,12 @@
                 {% if is_admin or item.released %}
                   <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}?next={{ (request.full_path if request.args else url_for('index'))|urlencode }}">✏️ Bearbeiten</a>
                 {% endif %}
+                {% if is_admin or user['is_manager'] %}
+                  <form method="post" action="{{ url_for('toggle_hidden', item_id=item.id) }}" class="inline-form">
+                    <input type="hidden" name="next" value="{{ request.full_path if request.args else url_for('index') }}">
+                    <button type="submit" class="btn small">{% if item.hidden %}🔓 Sichtbar machen{% else %}🙈 Verdecken{% endif %}</button>
+                  </form>
+                {% endif %}
                 {% if is_admin %}
                   <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}"
                         onsubmit="return confirm('Item „{{ item.name }}“ wirklich löschen?');">

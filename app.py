@@ -1011,6 +1011,25 @@ def forge_benefits():
                            benefits=[dict(r) for r in rows])
 
 
+@app.route("/admin/items/<int:item_id>/toggle_hidden", methods=["POST"])
+@staff_required
+def toggle_hidden(item_id):
+    user = current_user()
+    db = get_db()
+    row = query_one("SELECT hidden, name FROM items WHERE id = ?", (item_id,))
+    if not row:
+        abort(404)
+    new = 0 if row["hidden"] else 1
+    db.execute("UPDATE items SET hidden = ? WHERE id = ?", (new, item_id))
+    db.commit()
+    flash(f"'{row['name']}' ist jetzt {'verdeckt' if new else 'sichtbar'}.", "success")
+    nxt = request.form.get("next", "")
+    if nxt.startswith("/") and not nxt.startswith("//"):
+        sep = "&" if "?" in nxt else "?"
+        return redirect(nxt + sep + f"_anchor=item-{item_id}#item-{item_id}")
+    return redirect(url_for("index"))
+
+
 @app.route("/admin/bulk", methods=["POST"])
 @staff_required
 def admin_bulk():

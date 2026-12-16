@@ -1236,6 +1236,22 @@ if hid98:
     pos_last_visible = max(body.rfind("Wing Crest Shield"), body.rfind("Weapon of Warning"))
     check("unbekannt-einträge am ende (name-sort)", pos_unk > pos_last_visible >= 0)
 
+# 99. Shop: 1-Klick Verdeckt-Toggle im aufgeklappten Panel (staff)
+r = ca.get("/")
+check("admin sieht verdecken-button im panel", "Verdecken" in r.data.decode())
+r = cm.get("/")
+check("verwalter sieht verdecken-button", "Verdecken" in r.data.decode() or "Sichtbar machen" in r.data.decode())
+r = c.get("/")
+check("spieler sehen keinen verdecken-button", "Verdecken" not in r.data.decode())
+with app.app_context():
+    t99 = query("SELECT id, hidden FROM items WHERE name = 'Nackter Dolch'")[0]
+r = ca.post(f"/admin/items/{t99['id']}/toggle_hidden", data={"next": "/"}, follow_redirects=True)
+with app.app_context():
+    check("toggle hidden 0->1", query("SELECT hidden FROM items WHERE id = ?", (t99["id"],))[0]["hidden"] == 1)
+r = ca.post(f"/admin/items/{t99['id']}/toggle_hidden", data={"next": "/"}, follow_redirects=True)
+with app.app_context():
+    check("toggle hidden 1->0", query("SELECT hidden FROM items WHERE id = ?", (t99["id"],))[0]["hidden"] == 0)
+
 print()
 if failures:
     print("FAILURES:", failures)
