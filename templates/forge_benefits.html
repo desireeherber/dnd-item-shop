@@ -1,5 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Forge Benefits – Mithralschmiede Katalog{% endblock %}
+{% block title %}Forge Benefits – Mithralschmiede Katalog  <dialog id="table-dialog">
+    <form method="dialog">
+      <button type="submit" class="dialog-close" id="tbl-x" title="Schließen" aria-label="Schließen">✕</button>
+      <h3>Tabelle einfügen</h3>
+      <label>Zeilen <input type="number" id="tbl-rows" min="1" max="50" value="3"></label>
+      <label>Spalten <input type="number" id="tbl-cols" min="1" max="10" value="2"></label>
+      <label class="check"><input type="checkbox" id="tbl-header" checked> mit Kopfzeile</label>
+      <div class="filter-actions">
+        <button type="submit" class="btn small" id="tbl-ok">Einfügen</button>
+        <button type="submit" class="btn small danger" id="tbl-cancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
 {% block content %}
 <h1>🔨 Forge Benefits</h1>
 
@@ -27,6 +40,7 @@
       <button type="button" class="rich-btn" data-md="__" title="Unterstrichen"><u>U</u></button>
       <button type="button" class="rich-btn" data-md="~~" title="Durchgestrichen"><s>S</s></button>
       <button type="button" class="rich-btn" data-md="NEWLINE" title="Zeilenumbruch einfügen">↵</button>
+      <button type="button" class="rich-btn" id="insert-table" title="Tabelle einfügen">▦</button>
     </div>
 <textarea name="content" rows="4" class="rich-area">{{ b.content }}</textarea>
             <button type="submit" class="btn small">Speichern</button>
@@ -55,4 +69,17 @@
     <button type="submit">Hinzufügen</button>
   </form>
 {% endif %}
+  <dialog id="table-dialog">
+    <form method="dialog">
+      <button type="submit" class="dialog-close" id="tbl-x" title="Schließen" aria-label="Schließen">✕</button>
+      <h3>Tabelle einfügen</h3>
+      <label>Zeilen <input type="number" id="tbl-rows" min="1" max="50" value="3"></label>
+      <label>Spalten <input type="number" id="tbl-cols" min="1" max="10" value="2"></label>
+      <label class="check"><input type="checkbox" id="tbl-header" checked> mit Kopfzeile</label>
+      <div class="filter-actions">
+        <button type="submit" class="btn small" id="tbl-ok">Einfügen</button>
+        <button type="submit" class="btn small danger" id="tbl-cancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
 {% endblock %}

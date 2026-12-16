@@ -1270,6 +1270,12 @@ r = ca.post(f"/admin/forge-benefits/{bid100}/toggle_hidden", follow_redirects=Tr
 r = c.get("/forge-benefits")
 check("wieder sichtbar für spieler", "ToggleTest" in r.data.decode())
 
+# 101. Forge Benefits: Tabellen-Button in der Bearbeitung
+r = ca.get("/forge-benefits")
+check("benefits hat insert-table button + dialog", 'id="insert-table"' in r.data.decode() and 'id="table-dialog"' in r.data.decode())
+js101 = open("static/app.js").read()
+check("js bindet auch benefits-textarea", "benefit-edit .rich-area" in js101)
+
 print()
 if failures:
     print("FAILURES:", failures)

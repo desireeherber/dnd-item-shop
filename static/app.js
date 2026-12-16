@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", function () {
     sync();
   }
 
-  var desc = document.getElementById("description");
+  var desc = document.getElementById("description") || document.querySelector(".benefit-edit .rich-area");
   var insBtn = document.getElementById("insert-table");
   var dlg = document.getElementById("table-dialog");
   if (insBtn && desc && dlg) {
