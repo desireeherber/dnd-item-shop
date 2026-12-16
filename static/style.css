@@ -326,7 +326,7 @@ td.missing { color: var(--danger); font-style: italic; }
   outline: 1px solid #6d150c;
   outline-offset: 3px;
 }
-.desc-body { flex: 1 1 0; min-width: 0; }
+.desc-body { flex: 1 1 0; min-width: 0; white-space: pre-wrap; }
 .show-img-btn { display: none; }
 
 /* mobile: hide inline image, show button, popup overlay */
