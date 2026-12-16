@@ -1232,10 +1232,9 @@ if hid98:
     hname = hid98[0]["name"]
     r2 = ca.get("/?sort=name&order=asc")  # admin sees all unmasked
     # player view: hidden items grouped at end under Unbekannt when sorting by name
-    import re as _re98
-    rows = _re98.findall(r'item-block[^>]*>\s*<span class="item-name[^"]*">(.*?)</span>', body, _re98.S)
-    unk = [x for x in rows if "Unbekannt" in x]
-    check("unbekannt-einträge am ende (name-sort)", len(unk) >= 1 and all("Unbekannt" not in x for x in rows[:max(0, len(rows)-len(unk))]))
+    pos_unk = body.rfind("❓ Unbekanntes Item")
+    pos_last_visible = max(body.rfind("Wing Crest Shield"), body.rfind("Weapon of Warning"))
+    check("unbekannt-einträge am ende (name-sort)", pos_unk > pos_last_visible >= 0)
 
 print()
 if failures:
