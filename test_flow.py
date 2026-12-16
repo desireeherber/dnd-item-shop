@@ -564,7 +564,7 @@ with app.app_context():
     check("ring of protection seed ist Rare", bool(rop) and rop[0]["rarity"] == "Rare")
     init_src = open("app.py").read().split("def init_db")[1].split("def query")[0]
     _dl = [i for i, l in enumerate(init_src.split("\n")) if "DELETE FROM items" in l]
-    check("migrationen loeschen keine items (nur explizit markiert)", all("explicit-delete-ok" in "\n".join(init_src.split("\n")[max(0,i-4):i+1]) for i in _dl))
+    check("migrationen loeschen keine items (nur explizit markiert + tombstones)", all(("explicit-delete-ok" in "\n".join(init_src.split("\n")[max(0,i-4):i+1])) or ("deleted_items" in "\n".join(init_src.split("\n")[max(0,i-6):i+1])) for i in _dl))
     check("uncommon seeds mit rarity Uncommon", all(r["rarity"] == "Uncommon" for r in seeds))
 r = c.get("/")
 check("englische itemnamen in liste", "Pearl of Power" in r.data.decode())
@@ -818,11 +818,11 @@ check("favorit bleibt verknüpft", len(wl) == 1)
 
 # 69. Neue T1-Seeds vorhanden, attunement korrekt, bestehende Eintraege unberuehrt
 with app.app_context():
-    names69 = ["Amulet of the Drunkard", "Clockwork Faefly", "Mockingblade", "Frozen Dagger", "Headband of Intellect", "Brawler's Ring"]
+    names69 = ["Amulet of the Drunkard", "Clockwork Faefly", "Mockingblade", "Echo Stone", "Headband of Intellect", "Brawler's Ring"]
     new = query("SELECT name, attune_required FROM items WHERE name IN (%s)" % ",".join("?" * len(names69)), names69)
 d = {r["name"]: r["attune_required"] for r in new}
 check("neue seeds vorhanden", len(d) == 6)
-check("attunement-flags korrekt", d.get("Clockwork Faefly") == 1 and d.get("Mockingblade") == 1 and d.get("Frozen Dagger") == 1 and d.get("Headband of Intellect") == 1 and d.get("Amulet of the Drunkard") == 0 and d.get("Brawler's Ring") == 0)
+check("attunement-flags korrekt", d.get("Clockwork Faefly") == 1 and d.get("Mockingblade") == 1 and d.get("Echo Stone") == 0 and d.get("Headband of Intellect") == 1 and d.get("Amulet of the Drunkard") == 0 and d.get("Brawler's Ring") == 0)
 
 # 70. Material-Mengen (bis 3, z. B. 2x + 1x)
 r = ca.post("/admin/items/new", data={
@@ -1312,6 +1312,20 @@ with app.app_context():
     db.execute("DELETE FROM items WHERE name IN ('T4Item','T1Item')")
     db.commit()
 ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+
+# 104. Tombstones: gelöschte items werden nicht re-geseedet
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT OR IGNORE INTO items (name, description, rarity_id, category, forge_tier, invisible) VALUES ('TombTest', '', 1, 'Weapon', 1, 0)")
+    db.commit()
+    tid = query("SELECT id FROM items WHERE name = 'TombTest'")[0]["id"]
+ca.post(f"/admin/items/{tid}/delete", follow_redirects=True)
+with app.app_context():
+    check("tombstone geschrieben", query("SELECT name FROM deleted_items WHERE name = 'TombTest'") != [])
+    check("item weg", query("SELECT id FROM items WHERE name = 'TombTest'") == [])
+    init_db()  # re-seed-Lauf
+    check("re-seed fügt gelöschtes NICHT wieder hinzu", query("SELECT id FROM items WHERE name = 'TombTest'") == [])
+    check("Covolt Dagger tombstoned+weg", query("SELECT name FROM deleted_items WHERE name = 'Covolt Dagger'") != [] and query("SELECT id FROM items WHERE name = 'Covolt Dagger'") == [])
 
 print()
 if failures:

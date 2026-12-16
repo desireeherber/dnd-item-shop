@@ -173,6 +173,9 @@ def init_db():
             item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
             PRIMARY KEY (user_id, item_id)
         );
+        CREATE TABLE IF NOT EXISTS deleted_items (
+            name TEXT PRIMARY KEY
+        );
         CREATE TABLE IF NOT EXISTS forge_benefits (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL DEFAULT '',
@@ -234,6 +237,11 @@ def init_db():
         for _n in _names:
             db.execute("UPDATE items SET description = '', rarity_id = (SELECT id FROM rarities WHERE name = 'Uncommon') WHERE name = ?", (_n,))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('fix_newseed_desc_rarity_v1', '1')")
+    if not query_one("SELECT value FROM settings WHERE key = 'tombstone_deleted_seeds_v1'"):
+        for _n in ("Covolt Dagger", "Frozen Dagger"):
+            db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n,))
+            db.execute("DELETE FROM items WHERE name = ?", (_n,))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('tombstone_deleted_seeds_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'explicit_delete_plus1waffe_v2'"):
         # explicit-delete-ok: vom Nutzer explizit angefordert ("+1 Waffe" aus DB entfernen)
         db.execute("DELETE FROM wishlist WHERE item_id IN (SELECT id FROM items WHERE name = '+1 Waffe')")
@@ -375,9 +383,12 @@ def init_db():
     if not query_one("SELECT id FROM rarities WHERE name = 'Varies'"):
         db.execute("INSERT INTO rarities (name, sort_order) VALUES ('Varies', 6)")
     rarity_ids = {r["name"]: r["id"] for r in query("SELECT id, name FROM rarities")}
+    tombstones = {r["name"] for r in query("SELECT name FROM deleted_items")}
     for row in seed_items_t1:
         name, desc, rname, cat, attune, invis = row[:6]
         tier = row[6] if len(row) > 6 else 1
+        if name in tombstones:
+            continue
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
             db.execute(
                 "INSERT INTO items (name, description, rarity_id, category, forge_tier, "
@@ -385,6 +396,8 @@ def init_db():
                 (name, desc, rarity_ids.get(rname), cat, tier, attune, invis),
             )
     for name, desc, rname, cat, attune, tier in seed_items_rare:
+        if name in tombstones:
+            continue
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
             db.execute(
                 "INSERT INTO items (name, description, rarity_id, category, forge_tier, "
@@ -1128,6 +1141,10 @@ def admin_bulk():
                 db = get_db()
                 db.executemany("DELETE FROM wishlist WHERE item_id = ?", [(i,) for i in ids])
                 db.executemany("DELETE FROM item_materials WHERE item_id = ?", [(i,) for i in ids])
+                for i in ids:
+                    _n = query_one("SELECT name FROM items WHERE id = ?", (i,))
+                    if _n:
+                        db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n["name"],))
                 db.executemany("DELETE FROM items WHERE id = ?", [(i,) for i in ids])
                 db.commit()
                 flash(f"{len(ids)} Item(s) gelöscht.", "success")
@@ -1315,6 +1332,9 @@ def admin_item_edit(item_id):
 def admin_item_delete(item_id):
     get_item_or_404(item_id)
     db = get_db()
+    _n = query_one("SELECT name FROM items WHERE id = ?", (item_id,))
+    if _n:
+        db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n["name"],))
     db.execute("DELETE FROM items WHERE id = ?", (item_id,))
     db.commit()
     flash("Item gelöscht.", "success")
