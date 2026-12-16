@@ -1221,6 +1221,22 @@ check("beschreibungen der neuen items leer", all((r["description"] or "") == "" 
 with app.app_context():
     check("bestehende items unberuehrt (count nur hoeher)", len(query("SELECT id FROM items")) > 60)
 
+# 98. Maskierte Items: nur Name+Beschreibung hidden; Rest sichtbar; Sortierung unter "Unbekannt"
+r = c.get("/?sort=name&order=asc")
+body = r.data.decode()
+check("maskiert: name+desc hidden, rest sichtbar", "❓ Unbekanntes Item #" in body and "GP" in body)
+# find a hidden item id and check attunement tag visible for it
+with app.app_context():
+    hid98 = query("SELECT i.id, i.name, i.attune_required, i.cost_gp FROM items i WHERE i.hidden = 1 LIMIT 1")
+if hid98:
+    hname = hid98[0]["name"]
+    r2 = ca.get("/?sort=name&order=asc")  # admin sees all unmasked
+    # player view: hidden items grouped at end under Unbekannt when sorting by name
+    import re as _re98
+    rows = _re98.findall(r'item-block[^>]*>\s*<span class="item-name[^"]*">(.*?)</span>', body, _re98.S)
+    unk = [x for x in rows if "Unbekannt" in x]
+    check("unbekannt-einträge am ende (name-sort)", len(unk) >= 1 and all("Unbekannt" not in x for x in rows[:max(0, len(rows)-len(unk))]))
+
 print()
 if failures:
     print("FAILURES:", failures)

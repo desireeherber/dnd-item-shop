@@ -681,14 +681,19 @@ def index():
     elif visibility == "visible":
         sql += " AND i.hidden = 0 AND i.invisible = 0"
 
+    hidden_sort = ("CASE WHEN i.hidden = 1 AND ? = 0 THEN 'zzzUnbekannt ' || "
+                   "printf('%04d', (SELECT COUNT(*) FROM items h2 WHERE h2.hidden = 1 AND h2.name COLLATE NOCASE < i.name COLLATE NOCASE)) "
+                   "ELSE i.name COLLATE NOCASE END")
     sort_map = {
-        "name": "i.name COLLATE NOCASE",
+        "name": hidden_sort,
         "cost": "i.cost_gp",
         "rarity": "r.sort_order",
         "duration": "(i.craft_days * 12 + i.craft_hours)",
     }
     direction = "DESC" if order == "desc" else "ASC"
     pin_sql = f"CASE WHEN i.category = '{HERITAGE_CATEGORY}' THEN 0 ELSE 1 END, " if pin_heritage else ""
+    if sort == "name":
+        args.append(1 if staff_sees_hidden else 0)
     sql += f" ORDER BY {pin_sql}{sort_map.get(sort, sort_map['name'])} {direction}, i.name COLLATE NOCASE"
 
     items = query(sql, args)
