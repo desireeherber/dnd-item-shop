@@ -1277,6 +1277,17 @@ js101 = open("static/app.js").read()
 check("js bindet auch benefits-textarea", "activeArea" in js101 and "if (!md) { return; }" in js101)
 check("kein null-insert bei tabellen-button", js101.count('if (!md) { return; }') >= 1)
 
+# 102. Rare seed batch (add-only, leere desc, tiers)
+with app.app_context():
+    names102 = ["Amulet of Health", "Armor, +1", "Brazier of Commanding Fire Elementals", "Breastplate of Balance"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier, i.description FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names102)), names102)
+d = {r["name"]: r for r in rows}
+check("alle 4 stichproben vorhanden", len(d) == 4)
+check("alle rare + leere desc + tier/attune", all(v["rarity"] == "Rare" and (v["description"] or "") == "" for v in d.values())
+      and d["Amulet of Health"]["forge_tier"] == 2 and d["Amulet of Health"]["attune_required"] == 1
+      and d["Armor, +1"]["forge_tier"] == 2 and d["Armor, +1"]["attune_required"] == 0
+      and d["Breastplate of Balance"]["forge_tier"] == 1)
+
 print()
 if failures:
     print("FAILURES:", failures)

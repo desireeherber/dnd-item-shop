@@ -375,14 +375,47 @@ def init_db():
     if not query_one("SELECT id FROM rarities WHERE name = 'Varies'"):
         db.execute("INSERT INTO rarities (name, sort_order) VALUES ('Varies', 6)")
     rarity_ids = {r["name"]: r["id"] for r in query("SELECT id, name FROM rarities")}
-    for name, desc, rname, cat, attune, invis in seed_items_t1:
+    for row in seed_items_t1:
+        name, desc, rname, cat, attune, invis = row[:6]
+        tier = row[6] if len(row) > 6 else 1
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
             db.execute(
                 "INSERT INTO items (name, description, rarity_id, category, forge_tier, "
-                "attune_required, invisible) VALUES (?, ?, ?, ?, 1, ?, ?)",
-                (name, desc, rarity_ids.get(rname), cat, attune, invis),
+                "attune_required, invisible) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (name, desc, rarity_ids.get(rname), cat, tier, attune, invis),
+            )
+    for name, desc, rname, cat, attune, tier in seed_items_rare:
+        if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
+            db.execute(
+                "INSERT INTO items (name, description, rarity_id, category, forge_tier, "
+                "attune_required, invisible) VALUES (?, ?, ?, ?, ?, ?, 0)",
+                (name, desc, rarity_ids.get(rname), cat, tier, attune),
             )
     db.commit()
+
+
+seed_items_rare = [
+    # (name, description, rarity, category, attune, forge_tier) – add-only, empty desc
+    ("Amulet of Health", "", "Rare", "Wondrous Item", 1, 2),
+    ("Amulet of Incineration", "", "Rare", "Wondrous Item", 1, 2),
+    ("Amulet of Primal Wisdom", "", "Rare", "Wondrous Item", 1, 2),
+    ("Arcanist Gauntlets", "", "Rare", "Wondrous Item", 1, 2),
+    ("Armor, +1", "", "Rare", "Armor", 0, 2),
+    ("Arrow-Catching Shield", "", "Rare", "Shield", 1, 1),
+    ("Aurum and Argentum", "", "Rare", "Wondrous Item", 0, 1),
+    ("Band of Fruitfulness", "", "Rare", "Ring", 1, 2),
+    ("Bane Weapon", "", "Rare", "Weapon", 1, 1),
+    ("Basco's Handy Bangle", "", "Rare", "Wondrous Item", 0, 2),
+    ("Battering Shield", "", "Rare", "Shield", 1, 1),
+    ("Beads of Meditation", "", "Rare", "Wondrous Item", 1, 1),
+    ("Belt of Dwarvenkind", "", "Rare", "Wondrous Item", 1, 2),
+    ("Belt of the Berserker", "", "Rare", "Wondrous Item", 1, 1),
+    ("Bowl of Commanding Water Elementals", "", "Rare", "Wondrous Item", 0, 2),
+    ("Bracer of Flying Daggers", "", "Rare", "Wondrous Item", 1, 1),
+    ("Bracers of Celerity", "", "Rare", "Wondrous Item", 1, 1),
+    ("Brazier of Commanding Fire Elementals", "", "Rare", "Wondrous Item", 0, 2),
+    ("Breastplate of Balance", "", "Rare", "Armor", 1, 1),
+]
 
 
 def query(sql, args=()):
