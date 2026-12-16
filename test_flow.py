@@ -1126,7 +1126,7 @@ check("item-formular hat zeilenumbruch-button", "Zeilenumbruch" in r.data.decode
 r = ca.get("/forge-benefits")
 check("benefits-formular hat zeilenumbruch-button", "Zeilenumbruch" in r.data.decode())
 js = open("static/app.js").read()
-check("js: newline wird an cursor eingefuegt", 'md === "\\n"' in js or 'md === "\n"' in js)
+check("js: newline sentinel NEWLINE", 'md === "NEWLINE"' in js and 'data-md="NEWLINE"' in ca.get("/admin/items/new").data.decode())
 
 # 88. Mobile Querformat-Button + Landscape-CSS
 r = c.get("/")
