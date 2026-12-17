@@ -1387,6 +1387,18 @@ r = cm.post("/forge-benefits", data={"action": "edit", "benefit_id": str(bid110)
 with app.app_context():
     check("verwalter kann benefit speichern", query("SELECT content FROM forge_benefits WHERE id = ?", (bid110,))[0]["content"] == "neu von verwalter")
 
+# 111. Neue Rare-Seeds inkl. Materialien (nur diese neu)
+with app.app_context():
+    names111 = ["Censer of Controlling Air Elementals", "Clockwork Healerbee", "Diviner's Dice", "Dream Saber", "Chime of Opening"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier, i.description FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names111)), names111)
+    mats = {r["name"]: [m["name"] for m in query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id JOIN items i ON i.id = im.item_id WHERE i.name = ?", (r["name"],))] for r in rows}
+d = {r["name"]: r for r in rows}
+check("alle 5 stichproben vorhanden", len(d) == 5)
+check("rare, leere desc, tier/attune korrekt", all(v["rarity"] == "Rare" and (v["description"] or "") == "" for v in d.values())
+      and d["Clockwork Healerbee"]["attune_required"] == 1 and d["Clockwork Healerbee"]["forge_tier"] == 1
+      and d["Chime of Opening"]["attune_required"] == 0 and d["Chime of Opening"]["forge_tier"] == 2)
+check("materialien geseedet", mats["Censer of Controlling Air Elementals"] == ["Special Material"] and mats["Clockwork Healerbee"] == ["Soulgem"] and sorted(mats["Diviner's Dice"]) == ["Arcane Crystal", "Mithral"] and mats["Dream Saber"] == ["Dreamshard"] and mats["Chime of Opening"] == [])
+
 print()
 if failures:
     print("FAILURES:", failures)

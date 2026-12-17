@@ -395,15 +395,21 @@ def init_db():
                 "attune_required, invisible) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (name, desc, rarity_ids.get(rname), cat, tier, attune, invis),
             )
-    for name, desc, rname, cat, attune, tier in seed_items_rare:
+    for row in seed_items_rare:
+        name, desc, rname, cat, attune, tier = row[:6]
+        mats = row[6] if len(row) > 6 else []
         if name in tombstones:
             continue
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
-            db.execute(
+            cur = db.execute(
                 "INSERT INTO items (name, description, rarity_id, category, forge_tier, "
                 "attune_required, invisible) VALUES (?, ?, ?, ?, ?, ?, 0)",
                 (name, desc, rarity_ids.get(rname), cat, tier, attune),
             )
+            for m in mats:
+                db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (m,))
+                mid = query_one("SELECT id FROM materials WHERE name = ?", (m,))["id"]
+                db.execute("INSERT OR IGNORE INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, 1)", (cur.lastrowid, mid))
     db.commit()
 
 
@@ -428,6 +434,26 @@ seed_items_rare = [
     ("Bracers of Celerity", "", "Rare", "Wondrous Item", 1, 1),
     ("Brazier of Commanding Fire Elementals", "", "Rare", "Wondrous Item", 0, 2),
     ("Breastplate of Balance", "", "Rare", "Armor", 1, 1),
+    # (name, desc, rarity, category, attune, forge_tier[, materials])
+    ("Censer of Controlling Air Elementals", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
+    ("Chime of Opening", "", "Rare", "Wondrous Item", 0, 2),
+    ("Chimeric Collar", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
+    ("Clockwork Healerbee", "", "Rare", "Wondrous Item", 1, 1, ["Soulgem"]),
+    ("Club of Unconsciousness", "", "Rare", "Weapon", 1, 1),
+    ("Coldsnap", "", "Rare", "Weapon", 1, 1),
+    ("Contingency Band", "", "Rare", "Ring", 0, 2),
+    ("Crest of the Sacred Flame", "", "Rare", "Wondrous Item", 1, 2),
+    ("Crown of the Wrath Bringer", "", "Rare", "Armor", 1, 2, ["Dreamshard"]),
+    ("Dagger of Blindsight", "", "Rare", "Weapon", 1, 2),
+    ("Dead Ringer", "", "Rare", "Ring", 0, 2),
+    ("Death Knell", "", "Rare", "Wondrous Item", 1, 2),
+    ("Devotee's Censer", "", "Rare", "Wondrous Item", 1, 1),
+    ("Dimensional Shackles", "", "Rare", "Wondrous Item", 0, 2, ["Spellfyre Crystal"]),
+    ("Diviner's Dice", "", "Rare", "Wondrous Item", 1, 2, ["Mithral", "Arcane Crystal"]),
+    ("Dragon Slayer", "", "Rare", "Weapon", 0, 2),
+    ("Dragon's Wrath Weapon", "", "Rare", "Weapon", 1, 2),
+    ("Dragon-Touched Focus", "", "Rare", "Wondrous Item", 1, 2),
+    ("Dream Saber", "", "Rare", "Weapon", 1, 2, ["Dreamshard"]),
 ]
 
 
