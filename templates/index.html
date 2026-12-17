@@ -135,7 +135,7 @@
   {% for item in items %}
     {% set masked = item.hidden and not filters.staff_sees_hidden %}
     <div class="item-block {% if masked %}masked{% endif %}">
-      <div class="item-row{% if is_admin and item.invisible %} row-invisible{% endif %}" id="item-{{ item.id }}">
+      <div class="item-row{% if filters.sees_invisible and item.invisible %} row-invisible{% endif %}" id="item-{{ item.id }}">
       <div class="row-main">
         <span class="col-name">
           {% if masked %}❓ Unbekanntes Item #{{ item.hidden_num }}{% else %}{{ item.name }}{% endif %}
@@ -153,7 +153,7 @@
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.name or not (item.craft_days or item.craft_hours) or not item.description %}
             {% if incomplete %}<span class="tag incomplete-tag">unvollständig</span>{% endif %}
             {% if filters.is_staff and item.hidden %}<span class="tag hidden-tag">verdeckt #{{ item.hidden_num }}</span>{% endif %}
-            {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
+            {% if filters.sees_invisible and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           </span>
         </span>
         <span class="col-tier"><span class="tag">T{{ item.forge_tier }}</span></span>

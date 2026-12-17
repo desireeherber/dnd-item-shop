@@ -791,7 +791,7 @@ def index():
             max_cost=request.args.get("max_cost", ""), attune=attune,
             only_wishlist=only_wishlist, visibility=visibility, checked=checked,
             max_duration=max_duration if max_duration is not None else "",
-            staff_sees_hidden=staff_sees_hidden,
+            staff_sees_hidden=staff_sees_hidden, sees_invisible=sees_invisible,
             is_staff=is_staff,
             sort=sort, order=order, pin_heritage=pin_heritage,
             material_1=request.args.get("material_1", ""), material_2=request.args.get("material_2", ""),

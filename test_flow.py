@@ -1333,6 +1333,18 @@ check("shop zeigt tier-spalte", '<span class="col-tier">Tier</span>' in r.data.d
 r = ca.get("/admin")
 check("admin-liste zeigt tier-spalte", "<th>Tier</th>" in r.data.decode() and "<td>T" in r.data.decode())
 
+# 106. Verwalter sieht unsichtbar-tag + färbung im shop (mit globalem toggle)
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "manager_see_invisible": "1", "apply": "0"}, follow_redirects=True)
+r = cm.get("/")
+check("verwalter sieht unsichtbar-tag im shop", "unsichtbar" in r.data.decode() and "row-invisible" in r.data.decode())
+r = ca.get("/")
+check("admin sieht unsichtbar-tag + färbung", "unsichtbar" in r.data.decode() and "row-invisible" in r.data.decode())
+r = c.get("/")
+check("spieler sehen kein unsichtbar-tag", "unsichtbar" not in r.data.decode())
+r = ca.get("/admin")
+check("admin-liste färbt unsichtbare zeilen", "row-invisible" in r.data.decode() and "unsichtbar" in r.data.decode())
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
+
 print()
 if failures:
     print("FAILURES:", failures)
