@@ -86,8 +86,8 @@
       </fieldset>
       {% if user %}
         <fieldset>
-          <legend>Merkliste</legend>
-          <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Favoriten</label>
+          <legend>Special</legend>
+          <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Special</label>
           {% if filters.is_staff %}<label class="check"><input type="checkbox" name="placeholder" value="yes" {% if filters.placeholder %}checked{% endif %}> nur Platzhalter-Bilder</label>{% endif %}
         </fieldset>
       {% endif %}
@@ -166,7 +166,7 @@
             <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}" class="inline-form">
               <span class="wish-wrap">
                 <button type="submit" class="btn small wish-btn {% if item.id in wishlisted %}active{% endif %}"
-                        data-tip="{% if item.id in wishlisted %}Aus Favoriten entfernen{% else %}Zu Favoriten hinzufügen{% endif %}">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
+                        data-tip="{% if item.id in wishlisted %}Aus Special entfernen{% else %}Zu Special hinzufügen{% endif %}">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
                 <span class="wish-tip" aria-hidden="true"></span>
               </span>
             </form>
