@@ -1522,7 +1522,8 @@ def admin_export_xlsx():
     wb = Workbook()
     ws = wb.active
     ws.title = "Übersicht"
-    ws.append(["Name", "Materialien", "Kosten (GP, original)", "Kosten (GP, angepasst)",
+    ws.append(["Name", "Materialien", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked",
+               "Kosten (GP, original)", "Kosten (GP, angepasst)",
                "Dauer (original)", "Dauer (angepasst)"])
     for it in query("SELECT * FROM items ORDER BY name COLLATE NOCASE"):
         mats = materials_text(item_materials(it["id"]))
@@ -1533,16 +1534,19 @@ def admin_export_xlsx():
         adj_cost = math.ceil(base_cost * gold_pct / 100) if base_cost is not None else None
         adj_hours = math.ceil(base_hours * time_pct / 100)
         ws.append([
-            it["name"], mats,
+            it["name"], mats, f"T{it['forge_tier']}",
+            "Ja" if it["fey"] else "", "Ja" if it["fiend"] else "", "Ja" if it["celestial"] else "",
             base_cost if base_cost is not None else "",
             adj_cost if adj_cost is not None else "",
             hours_text(base_hours), hours_text(adj_hours),
         ])
 
     ws2 = wb.create_sheet("Beschreibungen")
-    ws2.append(["Name", "Beschreibung"])
-    for it in query("SELECT name, description FROM items ORDER BY name COLLATE NOCASE"):
-        ws2.append([it["name"], it["description"]])
+    ws2.append(["Name", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked", "Beschreibung"])
+    for it in query("SELECT name, description, forge_tier, fey, fiend, celestial FROM items ORDER BY name COLLATE NOCASE"):
+        ws2.append([it["name"], f"T{it['forge_tier']}",
+                    "Ja" if it["fey"] else "", "Ja" if it["fiend"] else "", "Ja" if it["celestial"] else "",
+                    it["description"]])
 
     buf = io.BytesIO()
     wb.save(buf)

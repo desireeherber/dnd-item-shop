@@ -402,19 +402,20 @@ wb = load_workbook(io.BytesIO(r.data))
 check("zwei blaetter", wb.sheetnames == ["Übersicht", "Beschreibungen"])
 ws = wb["Übersicht"]
 header = [c.value for c in ws[1]]
-check("uebersicht header", header == ["Name", "Materialien", "Kosten (GP, original)",
-      "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)"])
+check("uebersicht header", header == ["Name", "Materialien", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked",
+      "Kosten (GP, original)", "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)"])
 rows = {row[0].value: [c.value for c in row] for row in ws.iter_rows(min_row=2)}
 check("seed in export", "+1 Waffe" in rows)
 seed_row = rows["+1 Waffe"]
 check("seed materialien leer", seed_row[1] in ("", None))
-check("seed kosten original 300", seed_row[2] == 300)
-check("seed kosten angepasst 100% (300)", seed_row[3] == 300)
-check("seed dauer original 6h", seed_row[4] == "6 h")
-check("seed dauer angepasst 100% (6 h)", seed_row[5] == "6 h")
+check("seed forge-tier T1", seed_row[2] == "T1")
+check("seed kosten original 300", seed_row[6] == 300)
+check("seed kosten angepasst 100% (300)", seed_row[7] == 300)
+check("seed dauer original 6h", seed_row[8] == "6 h")
+check("seed dauer angepasst 100% (6 h)", seed_row[9] == "6 h")
 ws2 = wb["Beschreibungen"]
-check("beschreibungs-blatt header", [c.value for c in ws2[1]] == ["Name", "Beschreibung"])
-desc_rows = {row[0].value: row[1].value for row in ws2.iter_rows(min_row=2)}
+check("beschreibungs-blatt header", [c.value for c in ws2[1]] == ["Name", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked", "Beschreibung"])
+desc_rows = {row[0].value: row[5].value for row in ws2.iter_rows(min_row=2)}
 check("seed beschreibung vollstaendig", "+1 auf Angriffs- und Schadenswürfe" in (desc_rows.get("+1 Waffe") or ""))
 
 # 44. Anfrage-Funktion entfernt: Routen liefern 404
@@ -1398,6 +1399,16 @@ check("rare, leere desc, tier/attune korrekt", all(v["rarity"] == "Rare" and (v[
       and d["Clockwork Healerbee"]["attune_required"] == 1 and d["Clockwork Healerbee"]["forge_tier"] == 1
       and d["Chime of Opening"]["attune_required"] == 0 and d["Chime of Opening"]["forge_tier"] == 2)
 check("materialien geseedet", mats["Censer of Controlling Air Elementals"] == ["Special Material"] and mats["Clockwork Healerbee"] == ["Soulgem"] and sorted(mats["Diviner's Dice"]) == ["Arcane Crystal", "Mithral"] and mats["Dream Saber"] == ["Dreamshard"] and mats["Chime of Opening"] == [])
+
+# 112. Export: Forge-Tier + Fey/Fiend/Celestial-Spalten
+r = ca.get("/admin/export.xlsx")
+import openpyxl, io as _io
+wb = openpyxl.load_workbook(_io.BytesIO(r.data))
+ws = wb["Übersicht"]
+hdr = [c.value for c in ws[1]]
+check("export header hat tier + locks", "Forge-Tier" in hdr and "Fey-locked" in hdr and "Fiend-locked" in hdr and "Celestial-locked" in hdr and "Materialien" in hdr)
+ws2 = wb["Beschreibungen"]
+check("beschreibungs-blatt hat tier + locks", "Forge-Tier" in [c.value for c in ws2[1]])
 
 print()
 if failures:
