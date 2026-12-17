@@ -398,13 +398,14 @@ def init_db():
     for row in seed_items_rare:
         name, desc, rname, cat, attune, tier = row[:6]
         mats = row[6] if len(row) > 6 else []
+        dm_note = row[7] if len(row) > 7 else ""
         if name in tombstones:
             continue
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
             cur = db.execute(
                 "INSERT INTO items (name, description, rarity_id, category, forge_tier, "
-                "attune_required, invisible) VALUES (?, ?, ?, ?, ?, ?, 0)",
-                (name, desc, rarity_ids.get(rname), cat, tier, attune),
+                "attune_required, invisible, dm_note) VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
+                (name, desc, rarity_ids.get(rname), cat, tier, attune, dm_note),
             )
             for m in mats:
                 db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (m,))
@@ -454,6 +455,29 @@ seed_items_rare = [
     ("Dragon's Wrath Weapon", "", "Rare", "Weapon", 1, 2),
     ("Dragon-Touched Focus", "", "Rare", "Wondrous Item", 1, 2),
     ("Dream Saber", "", "Rare", "Weapon", 1, 2, ["Dreamshard"]),
+    ("Elven Chain", "", "Rare", "Armor", 0, 2, ["Mithral"]),
+    ("Faeflame Torch", "", "Rare", "Wondrous Item", 0, 2, ["Feygem"]),
+    ("Figurine of Wondrous Power (Bronze Griffon)", "", "Rare", "Wondrous Item", 0, 2, ["Soulgem"]),
+    ("Figurine of Wondrous Power (Golden Lions)", "", "Rare", "Wondrous Item", 0, 1, ["Soulgem"]),
+    ("Figurine of Wondrous Power (Marble Elephant)", "", "Rare", "Wondrous Item", 0, 1, ["Soulgem"]),
+    ("Figurine of Wondrous Power (Onyx Dog)", "", "Rare", "Wondrous Item", 0, 2, ["Soulgem"]),
+    ("Figurine of Wondrous Power (Serpentine Owl)", "", "Rare", "Wondrous Item", 0, 2, ["Soulgem", "Elemental Gem (Blue Sapphire)"]),
+    ("Flame Tongue", "", "Rare", "Weapon", 1, 2, ["Mithral", "Arcane Crystal"]),
+    ("Focus Breaker", "", "Rare", "Weapon", 1, 2, ["Mithral", "Arcane Crystal"]),
+    ("Folding Boat", "", "Rare", "Wondrous Item", 0, 2, ["Mithral"]),
+    ("Force Gauntlet", "", "Rare", "Wondrous Item", 1, 2, ["Mithral", "Arcane Crystal"]),
+    ("Galder's Bubble Pipe", "", "Rare", "Wondrous Item", 1, 1, ["Arcane Crystal"]),
+    ("Gambler's Coin", "", "Rare", "Wondrous Item", 1, 1, ["Mithral"]),
+    ("Ghost Armor", "", "Rare", "Armor", 1, 2, ["Mithral", "Dreamshard"],
+     "Wenn du deinen Zug in einem Objekt beendest, wirst du am nächsten freien Platz herausgeschleudert."),
+    ("Giant Slayer", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
+    ("Giantcraft Ambusher", "", "Rare", "Weapon", 1, 1),
+    ("Glimmering Moonbow", "", "Rare", "Weapon", 1, 2),
+    ("Heavenly Chalice", "", "Rare", "Wondrous Item", 0, 2, ["Mithral"]),
+    ("Helm of Heroes", "", "Rare", "Armor", 0, 2, ["Special Material", "Mithral"]),
+    ("Helmsman's Shelter", "", "Rare", "Wondrous Item", 1, 2),
+    ("Horn of Battle's Call", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
+    ("Horn of Blasting", "", "Rare", "Wondrous Item", 0, 2, ["Arcane Crystal"]),
 ]
 
 

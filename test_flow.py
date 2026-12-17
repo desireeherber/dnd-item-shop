@@ -1410,6 +1410,20 @@ check("export header hat tier + locks", "Forge-Tier" in hdr and "Fey-locked" in 
 ws2 = wb["Beschreibungen"]
 check("beschreibungs-blatt hat tier + locks", "Forge-Tier" in [c.value for c in ws2[1]])
 
+# 113. Neue Seeds: Elven Chain … Horn of Blasting (nur diese, nichts gelöscht)
+with app.app_context():
+    before113 = len(query("SELECT id FROM items"))
+    names113 = ["Elven Chain", "Faeflame Torch", "Figurine of Wondrous Power (Bronze Griffon)", "Figurine of Wondrous Power (Golden Lions)", "Figurine of Wondrous Power (Marble Elephant)", "Figurine of Wondrous Power (Onyx Dog)", "Figurine of Wondrous Power (Serpentine Owl)", "Flame Tongue", "Focus Breaker", "Folding Boat", "Force Gauntlet", "Galder's Bubble Pipe", "Gambler's Coin", "Ghost Armor", "Giant Slayer", "Giantcraft Ambusher", "Glimmering Moonbow", "Heavenly Chalice", "Helm of Heroes", "Helmsman's Shelter", "Horn of Battle's Call", "Horn of Blasting"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier, i.description, i.dm_note FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names113)), names113)
+    mats = {r["name"]: sorted(m["name"] for m in query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id JOIN items i ON i.id = im.item_id WHERE i.name = ?", (r["name"],))) for r in rows}
+d = {r["name"]: r for r in rows}
+check("alle 22 neuen items vorhanden", len(d) == 22)
+check("alle rare, desc leer, tier/attune ok", all(v["rarity"] == "Rare" and (v["description"] or "") == "" for v in d.values())
+      and d["Flame Tongue"]["attune_required"] == 1 and d["Flame Tongue"]["forge_tier"] == 2
+      and d["Figurine of Wondrous Power (Golden Lions)"]["forge_tier"] == 1 and d["Elven Chain"]["forge_tier"] == 2)
+check("materialien korrekt", mats["Elven Chain"] == ["Mithral"] and mats["Figurine of Wondrous Power (Serpentine Owl)"] == ["Elemental Gem (Blue Sapphire)", "Soulgem"] and mats["Helm of Heroes"] == ["Mithral", "Special Material"] and mats["Horn of Blasting"] == ["Arcane Crystal"])
+check("ghost armor dm-note gesetzt", "herausgeschleudert" in (d["Ghost Armor"]["dm_note"] or ""))
+
 print()
 if failures:
     print("FAILURES:", failures)
