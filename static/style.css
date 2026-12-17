@@ -121,7 +121,7 @@ button:hover, .btn:hover { background: var(--accent-2); }
 .item-block.masked { border-left: 3px dashed var(--danger); }
 .item-row { display: block; }
 .item-row.item-head { background: var(--panel-2); font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--panel-2); }
-.row-main { display: grid; grid-template-columns: minmax(180px, 2fr) 90px 90px minmax(140px, 1.5fr) auto; gap: 0.6rem; align-items: start; padding: 0.35rem 0.7rem; }
+.row-main { display: grid; grid-template-columns: minmax(180px, 2fr) 48px 90px 90px minmax(140px, 1.5fr) auto; gap: 0.6rem; align-items: start; padding: 0.35rem 0.7rem; }
 .col-mats { white-space: normal; overflow-wrap: anywhere; word-break: break-word; }
 .item-head .row-main { padding: 0.3rem 0.7rem; }
 .col-name { font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }

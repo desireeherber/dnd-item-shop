@@ -62,7 +62,7 @@
 
 <table class="req-table">
   <thead>
-    <tr><th><input type="checkbox" id="sel-all" title="alle"></th><th>Name</th><th>Seltenheit</th><th>Kosten</th><th>Dauer</th><th>Materialien</th><th>Flags</th><th>Aktionen</th></tr>
+    <tr><th><input type="checkbox" id="sel-all" title="alle"></th><th>Name</th><th>Seltenheit</th><th>Tier</th><th>Kosten</th><th>Dauer</th><th>Materialien</th><th>Flags</th><th>Aktionen</th></tr>
   </thead>
   <tbody>
     {% for item in items %}
@@ -73,6 +73,7 @@
           <div class="desc-panel">{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</div>
         </details></td>
         <td class="{% if not item.rarity_name %}missing{% endif %}">{{ item.rarity_name or '–' }}</td>
+        <td>T{{ item.forge_tier }}</td>
         <td class="{% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</td>
         <td>{{ item.duration_text }}</td>
         <td>{{ materials_text(item.materials) or '–' }}</td>

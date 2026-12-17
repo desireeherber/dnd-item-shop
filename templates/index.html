@@ -125,6 +125,7 @@
   <div class="item-row item-head">
     <div class="row-main">
       <span class="col-name">Name</span>
+      <span class="col-tier">Tier</span>
       <span class="col-cost">Kosten</span>
       <span class="col-dur">Dauer</span>
       <span class="col-mats">Materialien</span>
@@ -155,6 +156,7 @@
             {% if is_admin and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
           </span>
         </span>
+        <span class="col-tier"><span class="tag">T{{ item.forge_tier }}</span></span>
         <span class="col-cost {% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp_adj is not none %}{{ item.cost_gp_adj }} GP{% else %}–{% endif %}</span>
         <span class="col-dur {% if item.duration_text == '–' %}missing{% endif %}">{{ item.duration_text }}</span>
         <span class="col-mats {% if not item.materials %}missing{% endif %}">{% if item.materials %}{% for m in item.materials %}<span class="mat-chip rar-{{ m.rarity or 'normal' }}">{% if m.quantity and m.quantity != 1 %}{{ m.quantity }}× {% endif %}{{ m.name }}</span>{% endfor %}{% else %}–{% endif %}</span>

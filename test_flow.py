@@ -1327,6 +1327,12 @@ with app.app_context():
     check("re-seed fügt gelöschtes NICHT wieder hinzu", query("SELECT id FROM items WHERE name = 'TombTest'") == [])
     check("Covolt Dagger tombstoned+weg", query("SELECT name FROM deleted_items WHERE name = 'Covolt Dagger'") != [] and query("SELECT id FROM items WHERE name = 'Covolt Dagger'") == [])
 
+# 105. Tier-Spalte in Shop + Admin
+r = c.get("/")
+check("shop zeigt tier-spalte", '<span class="col-tier">Tier</span>' in r.data.decode() and "T1" in r.data.decode())
+r = ca.get("/admin")
+check("admin-liste zeigt tier-spalte", "<th>Tier</th>" in r.data.decode() and "<td>T" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)
