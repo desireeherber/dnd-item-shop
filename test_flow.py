@@ -1377,6 +1377,16 @@ with app.app_context():
     o = {r["title"]: r["sort_order"] for r in query("SELECT title, sort_order FROM forge_benefits WHERE title IN ('ReorderA','ReorderB')")}
 check("move up tauscht sort_order", o["ReorderB"] < o["ReorderA"])
 
+# 110. Verwalter dürfen Forge-Benefits bearbeiten (Regressionstest)
+ca.post("/forge-benefits", data={"action": "add", "title": "MgrEdit", "content": "alt"})
+with app.app_context():
+    bid110 = query("SELECT id FROM forge_benefits WHERE title = 'MgrEdit'")[0]["id"]
+r = cm.get("/forge-benefits")
+check("verwalter sieht add+edit formular", 'value="add"' in r.data.decode() and 'value="edit"' in r.data.decode())
+r = cm.post("/forge-benefits", data={"action": "edit", "benefit_id": str(bid110), "title": "MgrEdit", "content": "neu von verwalter"})
+with app.app_context():
+    check("verwalter kann benefit speichern", query("SELECT content FROM forge_benefits WHERE id = ?", (bid110,))[0]["content"] == "neu von verwalter")
+
 print()
 if failures:
     print("FAILURES:", failures)
