@@ -538,7 +538,7 @@ check("pin_heritage=0 schaltet pin aus (schalter unchecked)", 'name="pin_heritag
 import re as _re5
 m = _re5.search(r'name="pin_heritage" value="1"([^>]*)>', body)
 check("checkbox bei pin_heritage=0 nicht checked", m and "checked" not in m.group(1))
-check("nav heisst Favoriten", "Favoriten" in r.data.decode() and "Meine Seite" not in r.data.decode())
+check("nav heisst Special", "Special" in r.data.decode() and "Meine Seite" not in r.data.decode())
 
 # 51. Admin-Itemliste: Sortierung + Filter in Config
 r = ca.get("/admin")
