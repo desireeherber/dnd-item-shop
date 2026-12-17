@@ -1045,6 +1045,25 @@ def save_item(data, item_id=None):
     return item_id
 
 
+@app.route("/admin/forge-benefits/<int:bid>/move", methods=["POST"])
+@admin_required
+def forge_benefit_move(bid):
+    direction = request.form.get("dir", "up")
+    db = get_db()
+    cur = query_one("SELECT id, sort_order FROM forge_benefits WHERE id = ?", (bid,))
+    if not cur:
+        abort(404)
+    if direction == "up":
+        other = query_one("SELECT id, sort_order FROM forge_benefits WHERE sort_order < ? ORDER BY sort_order DESC, id DESC LIMIT 1", (cur["sort_order"],))
+    else:
+        other = query_one("SELECT id, sort_order FROM forge_benefits WHERE sort_order > ? ORDER BY sort_order ASC, id ASC LIMIT 1", (cur["sort_order"],))
+    if other:
+        db.execute("UPDATE forge_benefits SET sort_order = ? WHERE id = ?", (other["sort_order"], cur["id"]))
+        db.execute("UPDATE forge_benefits SET sort_order = ? WHERE id = ?", (cur["sort_order"], other["id"]))
+        db.commit()
+    return redirect(url_for("forge_benefits"))
+
+
 @app.route("/forge-benefits", methods=["GET", "POST"])
 def forge_benefits():
     user = current_user()

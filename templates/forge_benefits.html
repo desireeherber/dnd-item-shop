@@ -18,7 +18,13 @@
 
 {% if benefits %}
   {% for b in benefits %}
-    <div class="benefit-block">
+    <div class="benefit-block{% if is_admin %} has-move{% endif %}">
+      {% if is_admin %}
+        <div class="benefit-move">
+          <form method="post" action="{{ url_for('forge_benefit_move', bid=b.id) }}"><input type="hidden" name="dir" value="up"><button type="submit" class="move-btn" title="Nach oben">↑</button></form>
+          <form method="post" action="{{ url_for('forge_benefit_move', bid=b.id) }}"><input type="hidden" name="dir" value="down"><button type="submit" class="move-btn" title="Nach unten">↓</button></form>
+        </div>
+      {% endif %}
       {% if b.title %}<h3 class="benefit-title">{{ b.title }}</h3>{% endif %}
       <div class="benefit-content">{{ b.content|desc_html|safe }}</div>
       {% if is_staff %}

@@ -1362,6 +1362,21 @@ check("platzhalter-filter zeigt nur items ohne bild", all(p["name"] not in body 
 r = ca.get("/admin?item_placeholder=yes")
 check("admin: platzhalter-filter in items verwalten", "nur Platzhalter-Bilder" in r.data.decode())
 
+# 108. Forge Benefits: admin reorder buttons ↑/↓
+ca.post("/forge-benefits", data={"action": "add", "title": "ReorderA", "content": "a"})
+ca.post("/forge-benefits", data={"action": "add", "title": "ReorderB", "content": "b"})
+with app.app_context():
+    a108 = query("SELECT id, sort_order FROM forge_benefits WHERE title = 'ReorderA'")[0]
+    b108 = query("SELECT id, sort_order FROM forge_benefits WHERE title = 'ReorderB'")[0]
+r = ca.get("/forge-benefits")
+check("admin sieht move-buttons", "move-btn" in r.data.decode() and "Nach oben" in r.data.decode())
+r = cm.get("/forge-benefits")
+check("verwalter sieht keine move-buttons", "move-btn" not in r.data.decode())
+ca.post(f"/admin/forge-benefits/{b108['id']}/move", data={"dir": "up"}, follow_redirects=True)
+with app.app_context():
+    o = {r["title"]: r["sort_order"] for r in query("SELECT title, sort_order FROM forge_benefits WHERE title IN ('ReorderA','ReorderB')")}
+check("move up tauscht sort_order", o["ReorderB"] < o["ReorderA"])
+
 print()
 if failures:
     print("FAILURES:", failures)

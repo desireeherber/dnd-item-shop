@@ -395,3 +395,9 @@ td.missing { color: var(--danger); font-style: italic; }
 }
 .vis-btn:hover { background: #e0d9c8; }
 .vis-btn.off { text-decoration: line-through; color: #a33; }
+
+.benefit-block { position: relative; }
+.benefit-block.has-move { padding-left: 2.2rem; }
+.benefit-move { position: absolute; left: 0.4rem; top: 0.4rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.move-btn { width: 1.6rem; height: 1.4rem; border: 1px solid #d8d2c4; border-radius: 5px; background: var(--panel-2); cursor: pointer; padding: 0; font-size: 0.85rem; }
+.move-btn:hover { background: #e0d9c8; }
