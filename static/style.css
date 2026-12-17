@@ -55,6 +55,8 @@ h1 { color: var(--accent-2); }
 .filter-row { display: flex; flex-wrap: wrap; gap: 1rem; }
 .filter-row label { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; color: var(--muted); }
 .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.filter-grid fieldset { min-width: 0; padding: 0.5rem 0.7rem; }
+.filter-grid fieldset input[type="number"], .filter-grid fieldset input[type="text"], .filter-grid fieldset select { max-width: 100%; box-sizing: border-box; }
 fieldset { border: 1px solid var(--panel-2); border-radius: 8px; }
 legend { color: var(--accent-2); padding: 0 0.4rem; }
 .check { display: block; font-size: 0.9rem; margin: 0.2rem 0; }
