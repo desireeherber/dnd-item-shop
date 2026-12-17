@@ -88,6 +88,7 @@
         <fieldset>
           <legend>Merkliste</legend>
           <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Favoriten</label>
+          {% if filters.is_staff %}<label class="check"><input type="checkbox" name="placeholder" value="yes" {% if filters.placeholder %}checked{% endif %}> nur Platzhalter-Bilder</label>{% endif %}
         </fieldset>
       {% endif %}
       {% if filters.is_staff %}

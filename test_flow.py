@@ -1345,6 +1345,23 @@ r = ca.get("/admin")
 check("admin-liste färbt unsichtbare zeilen", "row-invisible" in r.data.decode() and "unsichtbar" in r.data.decode())
 ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"}, follow_redirects=True)
 
+# 107. Platzhalter-Bild-Filter (shop staff + admin)
+r = c.get("/?placeholder=yes")
+check("spieler: placeholder-filter ignoriert", "nur Platzhalter-Bilder" not in r.data.decode())
+r = ca.get("/?placeholder=yes")
+check("shop: staff sieht platzhalter-filter", "nur Platzhalter-Bilder" in r.data.decode())
+with app.app_context():
+    ph = query("SELECT name FROM items WHERE (image_file IS NULL OR image_file = '') AND invisible = 0")
+r = ca.get("/")
+check("ohne filter alle sichtbar", all(p["name"] in r.data.decode() for p in ph[:3]))
+r = ca.get("/?placeholder=yes")
+body = r.data.decode()
+with app.app_context():
+    noimg = query("SELECT name FROM items WHERE image_file IS NOT NULL AND image_file != '' AND invisible = 0 LIMIT 3")
+check("platzhalter-filter zeigt nur items ohne bild", all(p["name"] not in body for p in noimg) and len(ph) > 0)
+r = ca.get("/admin?item_placeholder=yes")
+check("admin: platzhalter-filter in items verwalten", "nur Platzhalter-Bilder" in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)
