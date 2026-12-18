@@ -1465,6 +1465,21 @@ check("rare/tier/attune ok", all(v["rarity"] == "Rare" and (v["description"] or 
       and d["Phase Axe"]["forge_tier"] == 1 and d["Peregrine Spear"]["attune_required"] == 0)
 check("materialien ok", mats["Pariah's Shield"] == ["Aegis Rune"] and mats["Radiant Defender"] == ["Aegis Rune"] and mats["Peregrine Spear"] == ["Mithral"] and mats["Redeemer's Regards"] == ["Starry Shard"])
 
+# 117. Neue Seeds (Ringe, Stäbe, Schilde …) + Reliquary-Upgrade
+with app.app_context():
+    names117 = ["Resistance Breaker", "Ring of Evasion", "Ring of Feather Falling", "Ring of Free Action", "Ring of Solar's Sight", "Ring of Spell Storing", "Ring of Temporal Salvation", "Ring of the Arcane Berserker", "Ring of X-ray Vision", "Rings of the True Companions", "Salamander Flame Gauntlets", "Scaled Ornament (Stirring)", "Shadow Blade", "Shield of Marius Renathyr", "Shield +2", "Sky Anchor", "Spell Gem (Quartz)", "Staff of Healing", "Staff of the Reverent Warrior", "Starmetal Shard Spear", "Stone of Controlling Earth Elementals", "Summer's Dance", "Sun Blade"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier, i.description FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names117)), names117)
+    mats = {r["name"]: sorted(m["name"] for m in query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id JOIN items i ON i.id = im.item_id WHERE i.name = ?", (r["name"],))) for r in rows}
+d = {r["name"]: r for r in rows}
+check("alle 23 neuen items vorhanden", len(d) == 23)
+check("alle rare, desc leer, attune/tier ok", all(v["rarity"] == "Rare" and (v["description"] or "") == "" for v in d.values())
+      and d["Ring of Evasion"]["attune_required"] == 1 and d["Ring of Evasion"]["forge_tier"] == 2
+      and d["Ring of Feather Falling"]["forge_tier"] == 1 and d["Shield of Marius Renathyr"]["attune_required"] == 0)
+check("materialien ok", mats["Ring of Evasion"] == ["Aegis Rune"] and mats["Staff of Healing"] == ["Aegis Rune", "Mithral"] and mats["Salamander Flame Gauntlets"] == ["Elemental Gem (Red Corundum)"] and mats["Shadow Blade"] == ["Dreamshard"])
+with app.app_context():
+    rel = query("SELECT r.name AS rarity, i.forge_tier, i.attune_required FROM items i JOIN rarities r ON r.id = i.rarity_id WHERE i.name = 'Reliquary of Holy Memories'")[0]
+check("reliquary jetzt rare T2 attunement", rel["rarity"] == "Rare" and rel["forge_tier"] == 2 and rel["attune_required"] == 1)
+
 print()
 if failures:
     print("FAILURES:", failures)

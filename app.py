@@ -237,6 +237,10 @@ def init_db():
         for _n in _names:
             db.execute("UPDATE items SET description = '', rarity_id = (SELECT id FROM rarities WHERE name = 'Uncommon') WHERE name = ?", (_n,))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('fix_newseed_desc_rarity_v1', '1')")
+    if not query_one("SELECT value FROM settings WHERE key = 'reliquary_rare_t2_attune_v1'"):
+        # explicit-change-ok (User-Request): Reliquary of Holy Memories auf Rare/T2/Attunement
+        db.execute("UPDATE items SET rarity_id = (SELECT id FROM rarities WHERE name = 'Rare'), forge_tier = 2, attune_required = 1 WHERE name = 'Reliquary of Holy Memories'")
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('reliquary_rare_t2_attune_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'tombstone_deleted_seeds_v1'"):
         for _n in ("Covolt Dagger", "Frozen Dagger"):
             db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n,))
@@ -355,7 +359,6 @@ def init_db():
         ("Pendants of Belonging", "", "Uncommon", "Wondrous Item", 0, 0),
         ("Pisces Shield", "", "Uncommon", "Shield", 0, 0),
         ("Relentless Bulwark", "", "Uncommon", "Shield", 1, 0),
-        ("Reliquary of Holy Memories", "", "Uncommon", "Wondrous Item", 1, 0),
         ("Ring of Healer's Heroism", "", "Uncommon", "Ring", 1, 0),
         ("Ring of Rituals", "", "Uncommon", "Ring", 0, 0),
         ("Ring of Stolen Alacrity", "", "Uncommon", "Ring", 0, 0),
@@ -498,7 +501,30 @@ seed_items_rare = [
     ("Radiant Defender", "", "Rare", "Shield", 1, 2, ["Aegis Rune"]),
     ("Reap and Sew", "", "Rare", "Weapon", 1, 2, ["Arcane Crystal"]),
     ("Redeemer's Regards", "", "Rare", "Wondrous Item", 1, 2, ["Starry Shard"]),
-    ("Reliquary of Holy Memories", "", "Rare", "Wondrous Item", 0, 2),
+    ("Resistance Breaker", "", "Rare", "Weapon", 1, 2),
+    ("Ring of Evasion", "", "Rare", "Ring", 1, 2, ["Aegis Rune"]),
+    ("Ring of Feather Falling", "", "Rare", "Ring", 1, 1, ["Arcane Crystal"]),
+    ("Ring of Free Action", "", "Rare", "Ring", 1, 2, ["Aegis Rune"]),
+    ("Ring of Solar's Sight", "", "Rare", "Ring", 1, 1, ["Starry Shard"]),
+    ("Ring of Spell Storing", "", "Rare", "Ring", 1, 2, ["Spellfyre Crystal"]),
+    ("Ring of Temporal Salvation", "", "Rare", "Ring", 1, 2, ["Aegis Rune"]),
+    ("Ring of the Arcane Berserker", "", "Rare", "Ring", 1, 2, ["Spellfyre Crystal"]),
+    ("Ring of X-ray Vision", "", "Rare", "Ring", 1, 2, ["Arcane Crystal"]),
+    ("Rings of the True Companions", "", "Rare", "Ring", 1, 2, ["Mithral"]),
+    ("Salamander Flame Gauntlets", "", "Rare", "Wondrous Item", 1, 2, ["Elemental Gem (Red Corundum)"]),
+    ("Scaled Ornament (Stirring)", "", "Rare", "Wondrous Item", 1, 2),
+    ("Shadow Blade", "", "Rare", "Weapon", 1, 1, ["Dreamshard"]),
+    ("Shield of Marius Renathyr", "", "Rare", "Shield", 0, 2, ["Aegis Rune"]),
+    ("Shield +2", "", "Rare", "Shield", 0, 2, ["Mithral"]),
+    ("Sky Anchor", "", "Rare", "Wondrous Item", 0, 2, ["Mithral", "Arcane Crystal"]),
+    ("Spell Gem (Quartz)", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
+    ("Staff of Healing", "", "Rare", "Staff", 1, 2, ["Aegis Rune", "Mithral"]),
+    ("Staff of the Reverent Warrior", "", "Rare", "Staff", 1, 2, ["Spellfyre Crystal"]),
+    ("Starmetal Shard Spear", "", "Rare", "Weapon", 1, 2, ["Starry Shard"]),
+    ("Stone of Controlling Earth Elementals", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
+    ("Summer's Dance", "", "Rare", "Weapon", 1, 1, ["Arcane Crystal"]),
+    ("Sun Blade", "", "Rare", "Weapon", 1, 2, ["Starry Shard"]),
+    ("Reliquary of Holy Memories", "", "Rare", "Wondrous Item", 1, 2),
 ]
 
 
