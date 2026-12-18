@@ -1547,17 +1547,17 @@ with app.app_context():
     db.execute("DELETE FROM settings WHERE key = 'special_material_rarity_v1'")
     db.commit()
     init_db()
-    check("special material rarity special", query("SELECT rarity FROM materials WHERE name = 'Special Material'")[0]["rarity"] == "special")
+    check("special material ist very_special", query("SELECT rarity FROM materials WHERE name = 'Special Material'")[0]["rarity"] == "very_special")
 r = ca.get("/admin/materials")
 body = r.data.decode()
-check("materials: abschnitt Special", "<h2>Special</h2>" in body)
+check("materials: abschnitte bit/very special", "<h2>A bit Special</h2>" in body and "<h2>Very Special</h2>" in body)
 css122 = open("static/style.css").read()
-check("css: hellgrüne special-farbe", ".mat-chip.rar-special" in css122 and "#dcf5c8" in css122)
+check("css: zwei special-stufen hellgrün", ".rar-bit_special" in css122 and ".rar-very_special" in css122)
 r = ca.get("/admin/items/new")
-check("item-form: special im kaskaden-dropdown", '<option value="special">Special</option>' in r.data.decode())
-ca.post("/admin/materials", data={"action": "add", "name": "SpezialStuff", "rarity": "special"}, follow_redirects=True)
+check("item-form: bit/very special im kaskaden-dropdown", '<option value="bit_special">A bit Special</option>' in r.data.decode() and '<option value="very_special">Very Special</option>' in r.data.decode())
+ca.post("/admin/materials", data={"action": "add", "name": "SpezialStuff", "rarity": "bit_special"}, follow_redirects=True)
 with app.app_context():
-    check("neues special material anlegbar", query("SELECT rarity FROM materials WHERE name = 'SpezialStuff'")[0]["rarity"] == "special")
+    check("neues bit_special material anlegbar", query("SELECT rarity FROM materials WHERE name = 'SpezialStuff'")[0]["rarity"] == "bit_special")
 
 # 123. Material umbenennen + auf alle Items durchsetzen
 with app.app_context():
@@ -1582,6 +1582,10 @@ with app.app_context():
     db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('MatItem1')")
     db.execute("DELETE FROM materials WHERE name = 'NeuMat'")
     db.commit()
+
+# 124. special aufgeteilt in bit_special / very_special
+with app.app_context():
+    check("migration: special -> very_special", query("SELECT COUNT(*) AS c FROM materials WHERE rarity = 'special'")[0]["c"] == 0)
 
 print()
 if failures:

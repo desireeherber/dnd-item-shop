@@ -242,8 +242,11 @@ def init_db():
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('fix_newseed_desc_rarity_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'special_material_rarity_v1'"):
         # explicit-change-ok: "Special Material" als Seltenheit 'special' markieren
-        db.execute("UPDATE materials SET rarity = 'special' WHERE name = 'Special Material'")
+        db.execute("UPDATE materials SET rarity = 'very_special' WHERE name = 'Special Material' OR rarity = 'special'")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('special_material_rarity_v1', '1')")
+    if not query_one("SELECT value FROM settings WHERE key = 'split_special_rarity_v1'"):
+        db.execute("UPDATE materials SET rarity = 'very_special' WHERE rarity = 'special'")
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('split_special_rarity_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'tombstone_deleted_seeds_v1'"):
         for _n in ("Covolt Dagger", "Frozen Dagger"):
             db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n,))
@@ -705,7 +708,7 @@ def all_materials():
 
 
 def materials_by_rarity():
-    groups = {"normal": [], "rare": [], "very_rare": [], "special": []}
+    groups = {"normal": [], "rare": [], "very_rare": [], "bit_special": [], "very_special": []}
     for r in query("SELECT name, rarity FROM materials ORDER BY name COLLATE NOCASE"):
         groups.setdefault(r["rarity"], groups["normal"]).append(r["name"])
     return groups
@@ -1726,7 +1729,7 @@ def admin_materials():
         if request.form.get("action") == "add":
             name = request.form.get("name", "").strip()
             rar = request.form.get("rarity", "normal")
-            if rar not in ("normal", "rare", "very_rare", "special"):
+            if rar not in ("normal", "rare", "very_rare", "bit_special", "very_special"):
                 rar = "normal"
             if name:
                 db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES (?, ?)", (name, rar))
@@ -1735,7 +1738,7 @@ def admin_materials():
             return redirect(url_for("admin_materials"))
         mid = request.form.get("material_id", type=int)
         rar = request.form.get("rarity", "normal")
-        if rar not in ("normal", "rare", "very_rare", "special"):
+        if rar not in ("normal", "rare", "very_rare", "bit_special", "very_special"):
             rar = "normal"
         db.execute("UPDATE materials SET rarity = ? WHERE id = ?", (rar, mid))
         db.commit()
@@ -1747,7 +1750,7 @@ def admin_materials():
         "FROM materials m LEFT JOIN item_materials im ON im.material_id = m.id "
         "GROUP BY m.id ORDER BY m.name COLLATE NOCASE"
     )
-    groups = {"normal": [], "rare": [], "very_rare": [], "special": []}
+    groups = {"normal": [], "rare": [], "very_rare": [], "bit_special": [], "very_special": []}
     for r in mats:
         groups.setdefault(r["rarity"], groups.get(r["rarity"], [])).append(dict(r)) if r["rarity"] in groups else groups.setdefault("normal", []).append(dict(r))
     return render_template("admin_materials.html", user=current_user(), groups=groups,

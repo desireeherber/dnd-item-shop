@@ -357,11 +357,13 @@ td.missing { color: var(--danger); font-style: italic; }
 .mat-chip.rar-normal { border-color: #b9b2a4; background: #e9e4d8; color: var(--text); }
 .mat-chip.rar-rare { border-color: #c96a3b; background: #f3d9c8; color: #7a3416; }
 .mat-chip.rar-very_rare { border-color: #b02a1e; background: #f0b8ae; color: #6d150c; }
-.mat-chip.rar-special { border-color: #7fbf5a; background: #dcf5c8; color: #2e6b1e; }
+.mat-chip.rar-bit_special { border-color: #a8cf7a; background: #eaf8dc; color: #4d7a2a; }
+.mat-chip.rar-very_special { border-color: #6aa844; background: #d0f0b8; color: #2e6b1e; font-weight: 600; }
 .rar-tag-normal { background: var(--panel-2); color: var(--text); }
 .rar-tag-rare { background: #f3d9c8; color: #7a3416; }
 .rar-tag-very_rare { background: #f0b8ae; color: #6d150c; font-weight: 600; }
-.rar-tag-special { background: #dcf5c8; color: #2e6b1e; font-weight: 600; }
+.rar-tag-bit_special { background: #eaf8dc; color: #4d7a2a; }
+.rar-tag-very_special { background: #d0f0b8; color: #2e6b1e; font-weight: 600; }
 
 .nav-dd { position: relative; display: inline-block; }
 .nav-dd summary { cursor: pointer; list-style: none; color: var(--accent-2); padding: 0.2rem 0.4rem; }

@@ -11,14 +11,15 @@
     <option value="normal">Normal</option>
     <option value="rare">Rare</option>
     <option value="very_rare">Very Rare</option>
-    <option value="special">Special</option>
+    <option value="bit_special">A bit Special</option>
+    <option value="very_special">Very Special</option>
   </select>
   <button type="submit" class="btn small">+ Anlegen</button>
 </form>
 
 <form method="post" action="{{ url_for('admin_materials') }}">
   <input type="hidden" name="action" value="rename">
-{% set labels = {"normal": "Normal", "rare": "Rare", "very_rare": "Very Rare", "special": "Special"} %}
+{% set labels = {"normal": "Normal", "rare": "Rare", "very_rare": "Very Rare", "bit_special": "A bit Special", "very_special": "Very Special"} %}
 {% for rar, items in groups.items() %}
   <h2>{{ labels.get(rar, rar) }}</h2>
   <table class="req-table">
@@ -36,7 +37,8 @@
               <option value="normal" {% if m.rarity == 'normal' %}selected{% endif %}>Normal</option>
               <option value="rare" {% if m.rarity == 'rare' %}selected{% endif %}>Rare</option>
               <option value="very_rare" {% if m.rarity == 'very_rare' %}selected{% endif %}>Very Rare</option>
-              <option value="special" {% if m.rarity == 'special' %}selected{% endif %}>Special</option>
+              <option value="bit_special" {% if m.rarity == 'bit_special' %}selected{% endif %}>A bit Special</option>
+              <option value="very_special" {% if m.rarity == 'very_special' %}selected{% endif %}>Very Special</option>
             </select>
           </td>
         </tr>
