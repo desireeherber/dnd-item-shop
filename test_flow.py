@@ -1587,6 +1587,23 @@ with app.app_context():
 with app.app_context():
     check("migration: special -> very_special", query("SELECT COUNT(*) AS c FROM materials WHERE rarity = 'special'")[0]["c"] == 0)
 
+# 125. Consumable-Rarity + per-row Speichern-Button + farben
+r = ca.get("/admin/materials")
+body = r.data.decode()
+check("materials: consumable option + speichern-button pro zeile", '<option value="consumable">Consumable</option>' in body and body.count(">Speichern</button>") >= 1)
+check("materials: abschnitt Consumable", "<h2>Consumable</h2>" in body)
+with app.app_context():
+    mid125 = query("SELECT id FROM materials WHERE name = 'Mithril'")[0]["id"]
+r = ca.post("/admin/materials", data={"action": "rename", "mat_old": ["Mithril"], "mat_rename_Mithril": "Mithril", "mat_rarity_Mithril": "consumable"}, follow_redirects=True)
+with app.app_context():
+    check("rarity consumable gespeichert", query("SELECT rarity FROM materials WHERE name = 'Mithril'")[0]["rarity"] == "consumable")
+css125 = open("static/style.css").read()
+check("css: bit_special moosig + consumable limette", "#e3ecc9" in css125 and "#f0f7c4" in css125)
+r = ca.get("/admin/items/new")
+check("item-form: consumable im dropdown", '<option value="consumable">Consumable</option>' in r.data.decode())
+# reset mithril rarity
+ca.post("/admin/materials", data={"action": "rename", "mat_old": ["Mithril"], "mat_rename_Mithril": "Mithril", "mat_rarity_Mithril": "rare"}, follow_redirects=True)
+
 print()
 if failures:
     print("FAILURES:", failures)

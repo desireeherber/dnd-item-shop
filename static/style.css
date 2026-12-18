@@ -357,13 +357,15 @@ td.missing { color: var(--danger); font-style: italic; }
 .mat-chip.rar-normal { border-color: #b9b2a4; background: #e9e4d8; color: var(--text); }
 .mat-chip.rar-rare { border-color: #c96a3b; background: #f3d9c8; color: #7a3416; }
 .mat-chip.rar-very_rare { border-color: #b02a1e; background: #f0b8ae; color: #6d150c; }
-.mat-chip.rar-bit_special { border-color: #a8cf7a; background: #eaf8dc; color: #4d7a2a; }
+.mat-chip.rar-bit_special { border-color: #9db87a; background: #e3ecc9; color: #55703a; }
 .mat-chip.rar-very_special { border-color: #6aa844; background: #d0f0b8; color: #2e6b1e; font-weight: 600; }
+.mat-chip.rar-consumable { border-color: #c9d67a; background: #f0f7c4; color: #6b7a1e; }
 .rar-tag-normal { background: var(--panel-2); color: var(--text); }
 .rar-tag-rare { background: #f3d9c8; color: #7a3416; }
 .rar-tag-very_rare { background: #f0b8ae; color: #6d150c; font-weight: 600; }
-.rar-tag-bit_special { background: #eaf8dc; color: #4d7a2a; }
+.rar-tag-bit_special { background: #e3ecc9; color: #55703a; }
 .rar-tag-very_special { background: #d0f0b8; color: #2e6b1e; font-weight: 600; }
+.rar-tag-consumable { background: #f0f7c4; color: #6b7a1e; }
 
 .nav-dd { position: relative; display: inline-block; }
 .nav-dd summary { cursor: pointer; list-style: none; color: var(--accent-2); padding: 0.2rem 0.4rem; }
