@@ -90,6 +90,21 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+  // Eigene Kategorie: Checkbox zum Katalog-Hinzufügen einblenden
+  var catSel = document.getElementById("category_select");
+  var catCustom = document.getElementById("category_custom");
+  var addWrap = document.getElementById("add_category_wrap");
+  if (catSel && catCustom && addWrap) {
+    var syncCat = function () {
+      var show = catSel.value === "__custom__";
+      catCustom.style.display = show ? "" : "none";
+      addWrap.style.display = show && catCustom.value.trim() !== "" ? "" : "none";
+    };
+    catSel.addEventListener("change", syncCat);
+    catCustom.addEventListener("input", syncCat);
+    syncCat();
+  }
+
   // 2-stufiges Material-Dropdown (Seltenheit -> Material)
   var matsByRar = {};
   var dataEl = document.getElementById("materials-by-rarity");

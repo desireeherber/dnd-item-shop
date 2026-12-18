@@ -131,6 +131,9 @@ def init_db():
             sort_order INTEGER NOT NULL,
             custom INTEGER NOT NULL DEFAULT 0
         );
+        CREATE TABLE IF NOT EXISTS catalog_categories (
+            name TEXT PRIMARY KEY
+        );
         CREATE TABLE IF NOT EXISTS materials (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             name TEXT NOT NULL UNIQUE,
@@ -383,6 +386,8 @@ def init_db():
     if not query_one("SELECT id FROM rarities WHERE name = 'Varies'"):
         db.execute("INSERT INTO rarities (name, sort_order) VALUES ('Varies', 6)")
     rarity_ids = {r["name"]: r["id"] for r in query("SELECT id, name FROM rarities")}
+    for _c in OFFICIAL_CATEGORIES:
+        db.execute("INSERT OR IGNORE INTO catalog_categories (name) VALUES (?)", (_c,))
     tombstones = {r["name"] for r in query("SELECT name FROM deleted_items")}
     for row in seed_items_t1:
         name, desc, rname, cat, attune, invis = row[:6]
@@ -703,12 +708,13 @@ def materials_by_rarity():
 
 
 def all_categories():
-    return [
+    names = set(OFFICIAL_CATEGORIES)
+    names.update(r["name"] for r in query("SELECT name FROM catalog_categories"))
+    names.update(
         r["category"]
-        for r in query(
-            "SELECT DISTINCT category FROM items WHERE category != '' ORDER BY category"
-        )
-    ]
+        for r in query("SELECT DISTINCT category FROM items WHERE category != ''")
+    )
+    return sorted(names, key=str.casefold)
 
 
 def get_item_or_404(item_id):
@@ -1091,6 +1097,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
         "category": category,
         "forge_tier": forge_tier,
         "invisible_allowed": invisible_allowed,
+        "add_category": bool(form.get("add_category")) and bool(category),
         "cost_gp": cost,
         "craft_days": days,
         "craft_hours": hours,
@@ -1406,6 +1413,7 @@ def admin_items():
 @app.route("/admin/items/new", methods=["GET", "POST"])
 @admin_required
 def admin_item_new():
+    db = get_db()
     if request.method == "POST":
         try:
             data = parse_item_form(request.form, request.files)
@@ -1415,6 +1423,8 @@ def admin_item_new():
         if "released" not in request.form:
             data["released"] = 1
         existing = query_one("SELECT id FROM items WHERE name = ?", (data["name"],))
+        if data.get("add_category") and data.get("category"):
+            db.execute("INSERT OR IGNORE INTO catalog_categories (name) VALUES (?)", (data["category"],))
         if existing:
             item_id = existing["id"]
             save_item(data, item_id=item_id)
@@ -1441,6 +1451,7 @@ def admin_item_new():
 def admin_item_edit(item_id):
     user = current_user()
     is_admin = bool(user["is_admin"])
+    db = get_db()
     item = get_item_or_404(item_id)
     if not is_admin and not item["released"]:
         abort(403)
@@ -1455,6 +1466,8 @@ def admin_item_edit(item_id):
         except ValueError as e:
             flash(str(e), "error")
             return redirect(url_for("admin_item_edit", item_id=item_id))
+        if data.get("add_category") and data.get("category"):
+            db.execute("INSERT OR IGNORE INTO catalog_categories (name) VALUES (?)", (data["category"],))
         save_item(data, item_id=item_id)
         flash("Änderungen gespeichert.", "success")
         nxt = request.form.get("next", "")
@@ -1653,6 +1666,40 @@ def admin_export_xlsx():
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.route("/admin/categories", methods=["GET", "POST"])
+@admin_required
+def admin_categories():
+    db = get_db()
+    if request.method == "POST":
+        apply_all = request.form.get("apply_all") == "1"
+        names = request.form.getlist("cat_name")
+        dels = set(request.form.getlist("cat_delete"))
+        for old in list(names):
+            pass
+        # rename mapping: cat_rename_<old> -> new
+        for old in request.form.getlist("cat_old"):
+            new = request.form.get(f"cat_rename_{old}", "").strip()
+            if old in dels:
+                db.execute("DELETE FROM catalog_categories WHERE name = ?", (old,))
+                if apply_all:
+                    db.execute("UPDATE items SET category = '' WHERE category = ?", (old,))
+            elif new and new != old:
+                db.execute("INSERT OR IGNORE INTO catalog_categories (name) VALUES (?)", (new,))
+                db.execute("DELETE FROM catalog_categories WHERE name = ?", (old,))
+                if apply_all:
+                    db.execute("UPDATE items SET category = ? WHERE category = ?", (new, old))
+        db.commit()
+        flash("Kategorien gespeichert" + (" und auf alle Items durchgesetzt." if apply_all else "."), "success")
+        return redirect(url_for("admin_categories"))
+    cats = query(
+        "SELECT c.name, COUNT(i.id) AS used_count FROM catalog_categories c "
+        "LEFT JOIN items i ON i.category = c.name GROUP BY c.name ORDER BY c.name COLLATE NOCASE"
+    )
+    used = query("SELECT category, COUNT(*) AS c FROM items WHERE category != '' AND category NOT IN (SELECT name FROM catalog_categories) GROUP BY category")
+    return render_template("admin_categories.html", user=current_user(),
+                           categories=[dict(r) for r in cats], extra_used=[dict(r) for r in used])
 
 
 @app.route("/admin/materials", methods=["GET", "POST"])

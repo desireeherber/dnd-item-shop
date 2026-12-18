@@ -1515,6 +1515,31 @@ check("item-form: kaskaden-dropdowns", body.count('class="mat-rarity"') == 3 and
 js120 = open("static/app.js").read()
 check("js: kaskade verdrahtet", "matsByRar" in js120 and "mat-rarity" in js120)
 
+# 121. Katalog-Kategorien: Checkbox im Item-Formular + Verwaltungsseite mit Durchsetzen
+r = ca.get("/admin/items/new")
+body = r.data.decode()
+check("item-form: add_category checkbox", 'name="add_category"' in body and "zu Katalog-Kategorien hinzufügen" in body)
+ca.post("/admin/items/new", data={"name": "CatCheckboxItem", "description": "", "rarity_id": "1", "category_select": "__custom__", "category_custom": "TestKatX", "add_category": "1", "forge_tier": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": ""})
+with app.app_context():
+    check("custom kategorie im katalog", query("SELECT name FROM catalog_categories WHERE name = 'TestKatX'") != [])
+r = ca.get("/admin/categories")
+body = r.data.decode()
+check("kategorien-seite vorhanden + durchsetzen-button", "Kategorien verwalten" in body and "Änderungen speichern &amp; durchsetzen" in body and "TestKatX" in body)
+# rename mit durchsetzen
+r = ca.post("/admin/categories", data={"cat_old": ["TestKatX"], "cat_rename_TestKatX": "TestKatY", "apply_all": "1"}, follow_redirects=True)
+with app.app_context():
+    check("rename durchgesetzt auf items", query("SELECT category FROM items WHERE name = 'CatCheckboxItem'")[0]["category"] == "TestKatY")
+    check("katalog umbenannt", query("SELECT name FROM catalog_categories WHERE name = 'TestKatY'") != [] and query("SELECT name FROM catalog_categories WHERE name = 'TestKatX'") == [])
+# delete ohne durchsetzen -> item behält kategorie
+r = ca.post("/admin/categories", data={"cat_old": ["TestKatY"], "cat_rename_TestKatY": "TestKatY", "cat_delete": ["TestKatY"], "apply_all": "0"}, follow_redirects=True)
+with app.app_context():
+    check("löschen ohne durchsetzen: item-kategorie bleibt", query("SELECT category FROM items WHERE name = 'CatCheckboxItem'")[0]["category"] == "TestKatY")
+    check("katalog-eintrag gelöscht", query("SELECT name FROM catalog_categories WHERE name = 'TestKatY'") == [])
+with app.app_context():
+    get_db().execute("DELETE FROM items WHERE name = 'CatCheckboxItem'")
+    get_db().execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('CatCheckboxItem')")
+    get_db().commit()
+
 print()
 if failures:
     print("FAILURES:", failures)
