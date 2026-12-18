@@ -695,6 +695,13 @@ def all_materials():
     return [r["name"] for r in query("SELECT name FROM materials ORDER BY name")]
 
 
+def materials_by_rarity():
+    groups = {"normal": [], "rare": [], "very_rare": []}
+    for r in query("SELECT name, rarity FROM materials ORDER BY name COLLATE NOCASE"):
+        groups.setdefault(r["rarity"], groups["normal"]).append(r["name"])
+    return groups
+
+
 def all_categories():
     return [
         r["category"]
@@ -892,6 +899,7 @@ def index():
         items=enriched,
         rarities=all_rarities(),
         all_materials_list=all_materials(),
+        materials_by_rarity=materials_by_rarity(),
         categories=all_categories(),
         wishlisted=wishlisted,
         user=user,
@@ -1421,7 +1429,7 @@ def admin_item_new():
         return redirect(url_for("admin_items"))
     return render_template(
         "admin_item_form.html", user=current_user(), item=None, is_admin=True, is_manager=bool(current_user()["is_manager"]),
-        rarities=all_rarities(), materials=all_materials(),
+        rarities=all_rarities(), materials=all_materials(), materials_by_rarity=materials_by_rarity(),
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS, invisible_min_tier=invisible_min_tier(),
         new_item_invisible_allowed=1 >= invisible_min_tier(),
@@ -1461,7 +1469,7 @@ def admin_item_edit(item_id):
     return render_template(
         "admin_item_form.html", user=user, item=d, is_admin=is_admin, is_manager=bool(user["is_manager"]),
         invisible_min_tier=invisible_min_tier(),
-        rarities=all_rarities(), materials=all_materials(),
+        rarities=all_rarities(), materials=all_materials(), materials_by_rarity=materials_by_rarity(),
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
         MAX_MATERIALS=MAX_MATERIALS,
     )
@@ -1652,6 +1660,16 @@ def admin_export_xlsx():
 def admin_materials():
     db = get_db()
     if request.method == "POST":
+        if request.form.get("action") == "add":
+            name = request.form.get("name", "").strip()
+            rar = request.form.get("rarity", "normal")
+            if rar not in ("normal", "rare", "very_rare"):
+                rar = "normal"
+            if name:
+                db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES (?, ?)", (name, rar))
+                db.commit()
+                flash(f"Material '{name}' angelegt.", "success")
+            return redirect(url_for("admin_materials"))
         mid = request.form.get("material_id", type=int)
         rar = request.form.get("rarity", "normal")
         if rar not in ("normal", "rare", "very_rare"):
@@ -1660,13 +1678,17 @@ def admin_materials():
         db.commit()
         flash("Material-Seltenheit gespeichert.", "success")
         return redirect(url_for("admin_materials"))
-    # nur Materialien, die aktuell im Katalog verwendet werden
+    # alle Materialien, gruppiert nach Seltenheit
     mats = query(
         "SELECT m.id, m.name, m.rarity, COUNT(im.item_id) AS used_count "
-        "FROM materials m JOIN item_materials im ON im.material_id = m.id "
+        "FROM materials m LEFT JOIN item_materials im ON im.material_id = m.id "
         "GROUP BY m.id ORDER BY m.name COLLATE NOCASE"
     )
-    return render_template("admin_materials.html", user=current_user(), materials=[dict(r) for r in mats])
+    groups = {"normal": [], "rare": [], "very_rare": []}
+    for r in mats:
+        groups.setdefault(r["rarity"], groups.get(r["rarity"], [])).append(dict(r)) if r["rarity"] in groups else groups.setdefault("normal", []).append(dict(r))
+    return render_template("admin_materials.html", user=current_user(), groups=groups,
+                           materials=[dict(r) for r in mats])
 
 
 @app.route("/admin/users", methods=["GET", "POST"])

@@ -1501,6 +1501,20 @@ check("alle rare, desc leer, attune/tier ok", all(v["rarity"] == "Rare" and (v["
 check("uncommon time splitter unberührt", ts_old["rarity"] == "Uncommon")
 check("materialien ok", mats["Valhallan Armor"] == ["Aegis Rune", "Mithral"] and mats["Wand of Stars"] == ["Starry Shard"] and mats["Wardancer's Spear"] == ["Mithral"])
 
+# 120. Materialübersicht: Abschnitte nach Seltenheit + Neu-anlegen; Item-Formular: 2-stufiges Dropdown
+r = ca.get("/admin/materials")
+body = r.data.decode()
+check("materials: abschnitte nach seltenheit", body.count("<h2>") >= 3 and "Normal" in body and "Rare" in body and "Very Rare" in body)
+check("materials: neu-anlegen formular", 'name="action" value="add"' in body and 'name="name"' in body)
+r = ca.post("/admin/materials", data={"action": "add", "name": "TestmaterialNeu", "rarity": "rare"}, follow_redirects=True)
+with app.app_context():
+    check("neues material in db (rare)", query("SELECT rarity FROM materials WHERE name = 'TestmaterialNeu'")[0]["rarity"] == "rare")
+r = ca.get("/admin/items/new")
+body = r.data.decode()
+check("item-form: kaskaden-dropdowns", body.count('class="mat-rarity"') == 3 and body.count('class="mat-pick"') == 3 and "materials-by-rarity" in body)
+js120 = open("static/app.js").read()
+check("js: kaskade verdrahtet", "matsByRar" in js120 and "mat-rarity" in js120)
+
 print()
 if failures:
     print("FAILURES:", failures)

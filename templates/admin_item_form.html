@@ -92,16 +92,23 @@
       {% for m in materials %}<option value="{{ m }}">{% endfor %}
     </datalist>
     {% for i in range(MAX_MATERIALS) %}
+      {% set cur = item.materials[i]['name'] if item and item.materials|length > i else '' %}
       <div class="mat-row">
-        <input type="text" name="material_{{ i }}" list="material-list"
-               value="{{ item.materials[i]['name'] if item and item.materials|length > i else '' }}"
-               placeholder="Material {{ i + 1 }}">
+        <select class="mat-rarity" title="Seltenheit">
+          <option value="normal">Normal</option>
+          <option value="rare">Rare</option>
+          <option value="very_rare">Very Rare</option>
+        </select>
+        <select class="mat-pick" title="Material wählen"><option value="">– wählen –</option></select>
+        <input type="text" name="material_{{ i }}" list="material-list" class="mat-name"
+               value="{{ cur }}" placeholder="Material {{ i + 1 }} (frei wählbar)">
         <input type="number" name="material_qty_{{ i }}" min="1" max="999"
                value="{{ item.materials[i]['quantity'] if item and item.materials|length > i and item.materials[i]['quantity'] else 1 }}"
                title="Anzahl" style="width: 5rem;" placeholder="1">
         <span class="muted">×</span>
       </div>
     {% endfor %}
+    <script id="materials-by-rarity" type="application/json">{{ materials_by_rarity | tojson }}</script>
   </fieldset>
 
   {% if is_admin %}

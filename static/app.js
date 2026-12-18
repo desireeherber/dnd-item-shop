@@ -90,6 +90,36 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+  // 2-stufiges Material-Dropdown (Seltenheit -> Material)
+  var matsByRar = {};
+  var dataEl = document.getElementById("materials-by-rarity");
+  if (dataEl) { try { matsByRar = JSON.parse(dataEl.textContent); } catch (e) { matsByRar = {}; } }
+  document.querySelectorAll(".mat-row").forEach(function (row) {
+    var rarSel = row.querySelector(".mat-rarity");
+    var pick = row.querySelector(".mat-pick");
+    var nameIn = row.querySelector(".mat-name");
+    if (!rarSel || !pick || !nameIn) { return; }
+    var fill = function () {
+      var list = matsByRar[rarSel.value] || [];
+      pick.innerHTML = '<option value="">– wählen –</option>';
+      list.forEach(function (n) {
+        var o = document.createElement("option");
+        o.value = n; o.textContent = n;
+        if (n === nameIn.value) { o.selected = true; }
+        pick.appendChild(o);
+      });
+      if (nameIn.value && list.indexOf(nameIn.value) === -1) {
+        var c = document.createElement("option");
+        c.value = nameIn.value; c.textContent = nameIn.value + " (frei)";
+        c.selected = true;
+        pick.appendChild(c);
+      }
+    };
+    rarSel.addEventListener("change", fill);
+    pick.addEventListener("change", function () { if (pick.value) { nameIn.value = pick.value; } });
+    fill();
+  });
+
   var bulkForm = document.getElementById("bulk-form");
   var countLbl = document.getElementById("bulk-count");
   var selAll = document.getElementById("sel-all");
