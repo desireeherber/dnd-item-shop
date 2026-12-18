@@ -525,6 +525,7 @@ seed_items_rare = [
     ("Summer's Dance", "", "Rare", "Weapon", 1, 1, ["Arcane Crystal"]),
     ("Sun Blade", "", "Rare", "Weapon", 1, 2, ["Starry Shard"]),
     ("Reliquary of Holy Memories", "", "Rare", "Wondrous Item", 1, 2),
+    ("Reliquary of Holy Memories (Uncommon)", "", "Uncommon", "Wondrous Item", 1, 1),
 ]
 
 

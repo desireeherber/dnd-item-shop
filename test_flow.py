@@ -1480,6 +1480,14 @@ with app.app_context():
     rel = query("SELECT r.name AS rarity, i.forge_tier, i.attune_required FROM items i JOIN rarities r ON r.id = i.rarity_id WHERE i.name = 'Reliquary of Holy Memories'")[0]
 check("reliquary jetzt rare T2 attunement", rel["rarity"] == "Rare" and rel["forge_tier"] == 2 and rel["attune_required"] == 1)
 
+# 118. Reliquary exists as two separate entries (Rare T2 attune + Uncommon T1 attune)
+with app.app_context():
+    rels = query("SELECT i.name, r.name AS rarity, i.forge_tier, i.attune_required FROM items i JOIN rarities r ON r.id = i.rarity_id WHERE i.name LIKE 'Reliquary of Holy Memories%' ORDER BY i.name")
+check("zwei separate reliquary-einträge", len(rels) == 2)
+byname = {r["name"]: r for r in rels}
+check("rare version: rare T2 attune", "Reliquary of Holy Memories" in byname and byname["Reliquary of Holy Memories"]["rarity"] == "Rare" and byname["Reliquary of Holy Memories"]["forge_tier"] == 2 and byname["Reliquary of Holy Memories"]["attune_required"] == 1)
+check("uncommon version: uncommon T1 attune", "Reliquary of Holy Memories (Uncommon)" in byname and byname["Reliquary of Holy Memories (Uncommon)"]["rarity"] == "Uncommon" and byname["Reliquary of Holy Memories (Uncommon)"]["forge_tier"] == 1 and byname["Reliquary of Holy Memories (Uncommon)"]["attune_required"] == 1)
+
 print()
 if failures:
     print("FAILURES:", failures)
