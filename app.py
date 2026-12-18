@@ -237,10 +237,6 @@ def init_db():
         for _n in _names:
             db.execute("UPDATE items SET description = '', rarity_id = (SELECT id FROM rarities WHERE name = 'Uncommon') WHERE name = ?", (_n,))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('fix_newseed_desc_rarity_v1', '1')")
-    if not query_one("SELECT value FROM settings WHERE key = 'reliquary_rare_t2_attune_v1'"):
-        # explicit-change-ok (User-Request): Reliquary of Holy Memories auf Rare/T2/Attunement
-        db.execute("UPDATE items SET rarity_id = (SELECT id FROM rarities WHERE name = 'Rare'), forge_tier = 2, attune_required = 1 WHERE name = 'Reliquary of Holy Memories'")
-        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('reliquary_rare_t2_attune_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'tombstone_deleted_seeds_v1'"):
         for _n in ("Covolt Dagger", "Frozen Dagger"):
             db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n,))
@@ -358,6 +354,7 @@ def init_db():
         ("Pendant of Thieves' Sight", "", "Uncommon", "Wondrous Item", 0, 0),
         ("Pendants of Belonging", "", "Uncommon", "Wondrous Item", 0, 0),
         ("Pisces Shield", "", "Uncommon", "Shield", 0, 0),
+        ("Reliquary of Holy Memories", "", "Uncommon", "Wondrous Item", 1, 0),
         ("Relentless Bulwark", "", "Uncommon", "Shield", 1, 0),
         ("Ring of Healer's Heroism", "", "Uncommon", "Ring", 1, 0),
         ("Ring of Rituals", "", "Uncommon", "Ring", 0, 0),
@@ -524,8 +521,7 @@ seed_items_rare = [
     ("Stone of Controlling Earth Elementals", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
     ("Summer's Dance", "", "Rare", "Weapon", 1, 1, ["Arcane Crystal"]),
     ("Sun Blade", "", "Rare", "Weapon", 1, 2, ["Starry Shard"]),
-    ("Reliquary of Holy Memories", "", "Rare", "Wondrous Item", 1, 2),
-    ("Reliquary of Holy Memories (Uncommon)", "", "Uncommon", "Wondrous Item", 1, 1),
+    ("Reliquary of Holy Memories (Rare)", "", "Rare", "Wondrous Item", 1, 2),
 ]
 
 
