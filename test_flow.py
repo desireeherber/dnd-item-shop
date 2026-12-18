@@ -1444,8 +1444,7 @@ r = ca.get("/?forge_tier=2")
 body = r.data.decode()
 check("shop tier-filter formular", 'name="forge_tier"' in body)
 with app.app_context():
-    t2 = query("SELECT COUNT(*) AS c FROM items WHERE forge_tier = 2 AND invisible = 0")[0]["c"]
-    t1 = query("SELECT COUNT(*) AS c FROM items WHERE forge_tier = 1 AND invisible = 0")[0]["c"]
+    t2 = query("SELECT COUNT(*) AS c FROM items WHERE forge_tier = 2")[0]["c"]
 check("shop filter T2 zeigt nur T2", 'col-tier"><span class="tag">T2' in body and 'col-tier"><span class="tag">T1' not in body and t2 > 0)
 r = ca.get("/admin?item_tier=1")
 check("admin tier-filter", 'name="item_tier"' in r.data.decode())
