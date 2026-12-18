@@ -491,6 +491,14 @@ seed_items_rare = [
     ("Mithral Armor +1", "", "Rare", "Armor", 0, 2, [("Mithral", 2), "Arcane Crystal"]),
     ("Mizzium Armor", "", "Rare", "Armor", 0, 2, ["Mithral", "Adamantine"]),
     ("Mosshide Troll Belt", "", "Rare", "Wondrous Item", 1, 2, ["Special Material"]),
+    ("Pariah's Shield", "", "Rare", "Shield", 1, 2, ["Aegis Rune"]),
+    ("Peregrine Spear", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
+    ("Phase Axe", "", "Rare", "Weapon", 1, 1, ["Arcane Crystal"]),
+    ("Prismatic Rune", "", "Rare", "Wondrous Item", 1, 2, ["Arcane Crystal"]),
+    ("Radiant Defender", "", "Rare", "Shield", 1, 2, ["Aegis Rune"]),
+    ("Reap and Sew", "", "Rare", "Weapon", 1, 2, ["Arcane Crystal"]),
+    ("Redeemer's Regards", "", "Rare", "Wondrous Item", 1, 2, ["Starry Shard"]),
+    ("Reliquary of Holy Memories", "", "Rare", "Wondrous Item", 0, 2),
 ]
 
 

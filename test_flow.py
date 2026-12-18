@@ -1453,6 +1453,18 @@ with app.app_context():
     n_t1 = query("SELECT COUNT(*) AS c FROM items WHERE forge_tier = 1")[0]["c"]
 check("admin T1 filter reduziert liste", n_t1 < n_all)
 
+# 116. Neue Seeds: Pariah's Shield … Reliquary (nur diese neu)
+with app.app_context():
+    names116 = ["Pariah's Shield", "Peregrine Spear", "Phase Axe", "Prismatic Rune", "Radiant Defender", "Reap and Sew", "Redeemer's Regards"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier, i.description FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names116)), names116)
+    mats = {r["name"]: sorted(m["name"] for m in query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id JOIN items i ON i.id = im.item_id WHERE i.name = ?", (r["name"],))) for r in rows}
+d = {r["name"]: r for r in rows}
+check("alle 7 neuen items vorhanden", len(d) == 7)
+check("rare/tier/attune ok", all(v["rarity"] == "Rare" and (v["description"] or "") == "" for v in d.values())
+      and d["Pariah's Shield"]["attune_required"] == 1 and d["Pariah's Shield"]["forge_tier"] == 2
+      and d["Phase Axe"]["forge_tier"] == 1 and d["Peregrine Spear"]["attune_required"] == 0)
+check("materialien ok", mats["Pariah's Shield"] == ["Aegis Rune"] and mats["Radiant Defender"] == ["Aegis Rune"] and mats["Peregrine Spear"] == ["Mithral"] and mats["Redeemer's Regards"] == ["Starry Shard"])
+
 print()
 if failures:
     print("FAILURES:", failures)
