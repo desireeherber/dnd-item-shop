@@ -1487,6 +1487,20 @@ byname = {r["name"]: r for r in rels}
 check("uncommon original vorhanden + unveraendert", "Reliquary of Holy Memories" in byname and byname["Reliquary of Holy Memories"]["rarity"] == "Uncommon")
 check("rare variant separat vorhanden", "Reliquary of Holy Memories (Rare)" in byname and byname["Reliquary of Holy Memories (Rare)"]["rarity"] == "Rare" and byname["Reliquary of Holy Memories (Rare)"]["forge_tier"] == 2 and byname["Reliquary of Holy Memories (Rare)"]["attune_required"] == 1)
 
+# 119. Neue Seeds: Time Splitter (Rare) … Weapon +2 (nur diese; Uncommon Time Splitter unberührt)
+with app.app_context():
+    names119 = ["Time Splitter (Rare)", "Two-Birds Sling", "Tyrannosaurus Rax", "Valhallan Armor", "Vicious Weapon", "Wand of Fireballs", "Wand of Lightning Bolts", "Wand of Stars", "Wand of Whispers", "Wardancer's Spear", "Weapon +2"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier, i.description FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names119)), names119)
+    ts_old = query("SELECT r.name AS rarity FROM items i JOIN rarities r ON r.id = i.rarity_id WHERE i.name = 'Time Splitter'")[0]
+    mats = {r["name"]: sorted(m["name"] for m in query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id JOIN items i ON i.id = im.item_id WHERE i.name = ?", (r["name"],))) for r in rows}
+d = {r["name"]: r for r in rows}
+check("alle 11 neuen items vorhanden", len(d) == 11)
+check("alle rare, desc leer, attune/tier ok", all(v["rarity"] == "Rare" and (v["description"] or "") == "" for v in d.values())
+      and d["Time Splitter (Rare)"]["attune_required"] == 1 and d["Time Splitter (Rare)"]["forge_tier"] == 2
+      and d["Two-Birds Sling"]["attune_required"] == 0 and d["Wand of Whispers"]["forge_tier"] == 2)
+check("uncommon time splitter unberührt", ts_old["rarity"] == "Uncommon")
+check("materialien ok", mats["Valhallan Armor"] == ["Aegis Rune", "Mithral"] and mats["Wand of Stars"] == ["Starry Shard"] and mats["Wardancer's Spear"] == ["Mithral"])
+
 print()
 if failures:
     print("FAILURES:", failures)

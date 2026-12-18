@@ -522,6 +522,17 @@ seed_items_rare = [
     ("Summer's Dance", "", "Rare", "Weapon", 1, 1, ["Arcane Crystal"]),
     ("Sun Blade", "", "Rare", "Weapon", 1, 2, ["Starry Shard"]),
     ("Reliquary of Holy Memories (Rare)", "", "Rare", "Wondrous Item", 1, 2),
+    ("Time Splitter (Rare)", "", "Rare", "Wondrous Item", 1, 2),
+    ("Two-Birds Sling", "", "Rare", "Weapon", 0, 2, ["Arcane Crystal"]),
+    ("Tyrannosaurus Rax", "", "Rare", "Weapon", 1, 2, ["Mithral"]),
+    ("Valhallan Armor", "", "Rare", "Armor", 1, 2, ["Mithral", "Aegis Rune"]),
+    ("Vicious Weapon", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
+    ("Wand of Fireballs", "", "Rare", "Wand", 1, 2, ["Mithral", "Arcane Crystal"]),
+    ("Wand of Lightning Bolts", "", "Rare", "Wand", 1, 2, ["Mithral", "Arcane Crystal"]),
+    ("Wand of Stars", "", "Rare", "Wand", 1, 2, ["Starry Shard"]),
+    ("Wand of Whispers", "", "Rare", "Wand", 1, 2, ["Dreamshard"]),
+    ("Wardancer's Spear", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
+    ("Weapon +2", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
 ]
 
 
