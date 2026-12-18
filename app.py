@@ -701,6 +701,7 @@ def index():
     if checked != "all" and not is_staff:
         checked = "all"
     placeholder = request.args.get("placeholder") == "yes" and is_staff
+    forge_tier = request.args.get("forge_tier", "")
     visibility = request.args.get("visibility", "all")
     if visibility not in ("all", "visible", "hidden", "invisible"):
         visibility = "all"
@@ -732,6 +733,9 @@ def index():
                 sql += f" AND i.{kind} = 0"
     if placeholder:
         sql += " AND (i.image_file IS NULL OR i.image_file = '')"
+    if forge_tier in ("1", "2", "3", "4"):
+        sql += " AND i.forge_tier = ?"
+        args.append(int(forge_tier))
 
     if q:
         like = f"%{q}%"
@@ -858,7 +862,7 @@ def index():
             only_wishlist=only_wishlist, visibility=visibility, checked=checked,
             max_duration=max_duration if max_duration is not None else "",
             staff_sees_hidden=staff_sees_hidden, sees_invisible=sees_invisible,
-            placeholder=placeholder,
+            placeholder=placeholder, forge_tier=forge_tier,
             is_staff=is_staff,
             sort=sort, order=order, pin_heritage=pin_heritage,
             material_1=request.args.get("material_1", ""), material_2=request.args.get("material_2", ""),
@@ -1286,6 +1290,7 @@ def admin_items():
     item_hidden = request.args.get("item_hidden", "all")
     item_status = request.args.get("item_status", "all")
     item_placeholder = request.args.get("item_placeholder") == "yes"
+    item_tier = request.args.get("item_tier", "")
     sql_items = (
         "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order FROM items i "
         "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"
@@ -1296,6 +1301,9 @@ def admin_items():
         sql_items += " AND i.invisible = 0"
     if item_placeholder:
         sql_items += " AND (i.image_file IS NULL OR i.image_file = '')"
+    if item_tier in ("1", "2", "3", "4"):
+        sql_items += " AND i.forge_tier = ?"
+        args_items.append(int(item_tier))
     if item_rarity:
         sql_items += " AND i.rarity_id = ?"
         args_items.append(item_rarity)
@@ -1341,7 +1349,7 @@ def admin_items():
         "admin_items.html", user=user, items=enriched, is_admin=bool(user["is_admin"]),
         rarities=all_rarities(), item_sort=item_sort,
         item_rarity=item_rarity or "", item_hidden=item_hidden, item_status=item_status,
-        item_placeholder=item_placeholder,
+        item_placeholder=item_placeholder, item_tier=item_tier,
     )
 
 
@@ -1483,6 +1491,7 @@ def admin_config():
     item_hidden = request.args.get("item_hidden", "all")
     item_status = request.args.get("item_status", "all")
     item_placeholder = request.args.get("item_placeholder") == "yes"
+    item_tier = request.args.get("item_tier", "")
     sql_items = (
         "SELECT i.*, r.name AS rarity_name, r.sort_order AS rarity_order FROM items i "
         "LEFT JOIN rarities r ON r.id = i.rarity_id WHERE 1=1"

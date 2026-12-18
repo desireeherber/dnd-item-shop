@@ -1437,6 +1437,23 @@ check("rarity/tier/attune ok", d["Mithral Armor"]["rarity"] == "Uncommon" and d[
 check("materialien + mengen ok", ("Mithral", 2) in mats["Mithral Armor"] and ("Mithral", 2) in mats["Mithral Armor +1"] and ("Adamantine", 1) in mats["Mizzium Armor"] and mats["Ioun Stone"] == [("Special Material", 1)])
 check("mace of the priest dm-note", "Kleriker" in (d["Mace of the Priest"]["dm_note"] or ""))
 
+# 115. Sticky topbar + Forge-Tier-Filter shop/admin
+css115 = open("static/style.css").read()
+check("topbar sticky", "position: sticky" in css115 and "top: 0" in css115)
+r = ca.get("/?forge_tier=2")
+body = r.data.decode()
+check("shop tier-filter formular", 'name="forge_tier"' in body)
+with app.app_context():
+    t2 = query("SELECT COUNT(*) AS c FROM items WHERE forge_tier = 2 AND invisible = 0")[0]["c"]
+    t1 = query("SELECT COUNT(*) AS c FROM items WHERE forge_tier = 1 AND invisible = 0")[0]["c"]
+check("shop filter T2 zeigt nur T2", ">T2</span>" in body and ">T1</span>" not in body and t2 > 0)
+r = ca.get("/admin?item_tier=1")
+check("admin tier-filter", 'name="item_tier"' in r.data.decode())
+with app.app_context():
+    n_all = len(query("SELECT id FROM items"))
+    n_t1 = query("SELECT COUNT(*) AS c FROM items WHERE forge_tier = 1")[0]["c"]
+check("admin T1 filter reduziert liste", n_t1 < n_all)
+
 print()
 if failures:
     print("FAILURES:", failures)

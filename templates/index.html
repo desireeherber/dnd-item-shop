@@ -62,6 +62,13 @@
         {% endfor %}
       </fieldset>
       <fieldset>
+          <legend>Forge-Tier</legend>
+          <select name="forge_tier">
+            <option value="" {% if not filters.forge_tier %}selected{% endif %}>Alle</option>
+            {% for t in [1,2,3,4] %}<option value="{{ t }}" {% if filters.forge_tier == t|string %}selected{% endif %}>T{{ t }}</option>{% endfor %}
+          </select>
+        </fieldset>
+        <fieldset>
         <legend>Kategorie</legend>
         {% for c in categories %}
           <label class="check"><input type="checkbox" name="category" value="{{ c }}" {% if c in filters.category %}checked{% endif %}> {{ c }}</label>
