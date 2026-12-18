@@ -1424,6 +1424,19 @@ check("alle rare, desc leer, tier/attune ok", all(v["rarity"] == "Rare" and (v["
 check("materialien korrekt", mats["Elven Chain"] == ["Mithral"] and mats["Figurine of Wondrous Power (Serpentine Owl)"] == ["Elemental Gem (Blue Sapphire)", "Soulgem"] and mats["Helm of Heroes"] == ["Mithral", "Special Material"] and mats["Horn of Blasting"] == ["Arcane Crystal"])
 check("ghost armor dm-note gesetzt", "herausgeschleudert" in (d["Ghost Armor"]["dm_note"] or ""))
 
+# 114. Neue Seeds: Ioun Stone … Mosshide Troll Belt
+with app.app_context():
+    names114 = ["Ioun Stone", "Kempdomr Axe", "Mace of Smiting", "Mace of the Priest", "Mage Breaker", "Mageplate Ring", "Masks of the Sacred Beasts (Hawk)", "Mithral Armor", "Mithral Armor +1", "Mizzium Armor", "Mosshide Troll Belt"]
+    rows = query("SELECT i.name, r.name AS rarity, i.attune_required, i.forge_tier, i.description, i.dm_note FROM items i LEFT JOIN rarities r ON r.id = i.rarity_id WHERE i.name IN (%s)" % ",".join("?"*len(names114)), names114)
+    mats = {r["name"]: sorted((m["name"], m["quantity"]) for m in query("SELECT m.name, im.quantity FROM item_materials im JOIN materials m ON m.id = im.material_id JOIN items i ON i.id = im.item_id WHERE i.name = ?", (r["name"],))) for r in rows}
+d = {r["name"]: r for r in rows}
+check("alle 11 neuen items vorhanden", len(d) == 11)
+check("rarity/tier/attune ok", d["Mithral Armor"]["rarity"] == "Uncommon" and d["Mithral Armor"]["forge_tier"] == 1
+      and d["Ioun Stone"]["attune_required"] == 1 and d["Masks of the Sacred Beasts (Hawk)"]["attune_required"] == 1
+      and d["Mace of Smiting"]["attune_required"] == 0 and all(v["rarity"] == "Rare" for k, v in d.items() if k != "Mithral Armor"))
+check("materialien + mengen ok", ("Mithral", 2) in mats["Mithral Armor"] and ("Mithral", 2) in mats["Mithral Armor +1"] and ("Adamantine", 1) in mats["Mizzium Armor"] and mats["Ioun Stone"] == [("Special Material", 1)])
+check("mace of the priest dm-note", "Kleriker" in (d["Mace of the Priest"]["dm_note"] or ""))
+
 print()
 if failures:
     print("FAILURES:", failures)

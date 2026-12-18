@@ -408,9 +408,10 @@ def init_db():
                 (name, desc, rarity_ids.get(rname), cat, tier, attune, dm_note),
             )
             for m in mats:
-                db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (m,))
-                mid = query_one("SELECT id FROM materials WHERE name = ?", (m,))["id"]
-                db.execute("INSERT OR IGNORE INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, 1)", (cur.lastrowid, mid))
+                mname, mqty = (m if isinstance(m, tuple) else (m, 1))
+                db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (mname,))
+                mid = query_one("SELECT id FROM materials WHERE name = ?", (mname,))["id"]
+                db.execute("INSERT OR IGNORE INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, ?)", (cur.lastrowid, mid, mqty))
     db.commit()
 
 
@@ -478,6 +479,18 @@ seed_items_rare = [
     ("Helmsman's Shelter", "", "Rare", "Wondrous Item", 1, 2),
     ("Horn of Battle's Call", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
     ("Horn of Blasting", "", "Rare", "Wondrous Item", 0, 2, ["Arcane Crystal"]),
+    ("Ioun Stone", "", "Rare", "Wondrous Item", 1, 2, ["Special Material"]),
+    ("Kempdomr Axe", "", "Rare", "Weapon", 1, 2),
+    ("Mace of Smiting", "", "Rare", "Weapon", 0, 2, ["Adamantine"]),
+    ("Mace of the Priest", "", "Rare", "Weapon", 1, 2, ["Mithral"],
+     "Attunement nur für Kleriker, Druiden oder Paladine."),
+    ("Mage Breaker", "", "Rare", "Weapon", 0, 2, ["Arcane Crystal", "Mithral"]),
+    ("Mageplate Ring", "", "Rare", "Ring", 1, 2, ["Arcane Crystal", "Mithral"]),
+    ("Masks of the Sacred Beasts (Hawk)", "", "Rare", "Wondrous Item", 1, 2),
+    ("Mithral Armor", "", "Uncommon", "Armor", 0, 1, [("Mithral", 2)]),
+    ("Mithral Armor +1", "", "Rare", "Armor", 0, 2, [("Mithral", 2), "Arcane Crystal"]),
+    ("Mizzium Armor", "", "Rare", "Armor", 0, 2, ["Mithral", "Adamantine"]),
+    ("Mosshide Troll Belt", "", "Rare", "Wondrous Item", 1, 2, ["Special Material"]),
 ]
 
 
