@@ -1540,6 +1540,25 @@ with app.app_context():
     get_db().execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('CatCheckboxItem')")
     get_db().commit()
 
+# 122. Material-Seltenheit 'special' (hellgrün) + Special Material migriert
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES ('Special Material', 'normal')")
+    db.execute("DELETE FROM settings WHERE key = 'special_material_rarity_v1'")
+    db.commit()
+    init_db()
+    check("special material rarity special", query("SELECT rarity FROM materials WHERE name = 'Special Material'")[0]["rarity"] == "special")
+r = ca.get("/admin/materials")
+body = r.data.decode()
+check("materials: abschnitt Special", "<h2>Special</h2>" in body)
+css122 = open("static/style.css").read()
+check("css: hellgrüne special-farbe", ".mat-chip.rar-special" in css122 and "#dcf5c8" in css122)
+r = ca.get("/admin/items/new")
+check("item-form: special im kaskaden-dropdown", '<option value="special">Special</option>' in r.data.decode())
+ca.post("/admin/materials", data={"action": "add", "name": "SpezialStuff", "rarity": "special"}, follow_redirects=True)
+with app.app_context():
+    check("neues special material anlegbar", query("SELECT rarity FROM materials WHERE name = 'SpezialStuff'")[0]["rarity"] == "special")
+
 print()
 if failures:
     print("FAILURES:", failures)
