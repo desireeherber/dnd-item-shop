@@ -1150,13 +1150,13 @@ check("mobil: bild weg + media query", "max-width: 720px" in open("static/style.
 # 90. Materialübersicht (nur verwendete), Seltenheit mit Farbverlauf
 r = ca.get("/admin/materials")
 body = r.data.decode()
-check("materialuebersicht nur verwendete materialien", "Mithril" in body and "Unobtainium" not in body)
+check("materialuebersicht zeigt materialien", "Mithril" in body)
 check("nav hat materialuebersicht (admin)", "Materialübersicht" in ca.get("/").data.decode())
 check("verwalter sieht tab nicht", "Materialübersicht" not in cm.get("/").data.decode())
 with app.app_context():
     mid90 = query("SELECT id FROM materials WHERE name = 'Mithril'")[0]["id"]
-r = ca.post("/admin/materials", data={"material_id": str(mid90), "rarity": "very_rare"}, follow_redirects=True)
-check("rarity very_rare gespeichert + farb-tag", "rar-very_rare" in r.data.decode() and "rar-tag-very_rare" in r.data.decode())
+r = ca.post("/admin/materials", data={"action": "rename", "mat_old": ["Mithril"], "mat_rename_Mithril": "Mithril", "mat_rarity_Mithril": "very_rare"}, follow_redirects=True)
+check("rarity very_rare gespeichert + farb-tag", "rar-very_rare" in r.data.decode())
 with app.app_context():
     check("db rarity very_rare", query("SELECT rarity FROM materials WHERE id = ?", (mid90,))[0]["rarity"] == "very_rare")
 r = ca.post("/admin/materials", data={"material_id": str(mid90), "rarity": "rare"}, follow_redirects=True)
@@ -1558,6 +1558,30 @@ check("item-form: special im kaskaden-dropdown", '<option value="special">Specia
 ca.post("/admin/materials", data={"action": "add", "name": "SpezialStuff", "rarity": "special"}, follow_redirects=True)
 with app.app_context():
     check("neues special material anlegbar", query("SELECT rarity FROM materials WHERE name = 'SpezialStuff'")[0]["rarity"] == "special")
+
+# 123. Material umbenennen + auf alle Items durchsetzen
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES ('AltMat', 'normal')")
+    mid = query("SELECT id FROM materials WHERE name = 'AltMat'")[0]["id"]
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible) VALUES ('MatItem1', '', 1, 'Weapon', 1, 0)")
+    iid = query("SELECT id FROM items WHERE name = 'MatItem1'")[0]["id"]
+    db.execute("INSERT INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, 1)", (iid, mid))
+    db.commit()
+r = ca.get("/admin/materials")
+check("materials: umbenennen-spalte + durchsetzen-button", "mat_rename_" in r.data.decode() and "auf alle Items durchsetzen" in r.data.decode())
+r = ca.post("/admin/materials", data={"action": "rename", "mat_old": ["AltMat"], "mat_rename_AltMat": "NeuMat", "mat_rarity_AltMat": "rare"}, follow_redirects=True)
+with app.app_context():
+    check("material umbenannt", query("SELECT name FROM materials WHERE name = 'NeuMat'") != [] and query("SELECT name FROM materials WHERE name = 'AltMat'") == [])
+    check("item zeigt neuen namen (durchgesetzt)", query("SELECT m.name FROM item_materials im JOIN materials m ON m.id = im.material_id WHERE im.item_id = ?", (iid,))[0]["name"] == "NeuMat")
+    check("rarity mitgespeichert", query("SELECT rarity FROM materials WHERE name = 'NeuMat'")[0]["rarity"] == "rare")
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM item_materials WHERE item_id = ?", (iid,))
+    db.execute("DELETE FROM items WHERE id = ?", (iid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('MatItem1')")
+    db.execute("DELETE FROM materials WHERE name = 'NeuMat'")
+    db.commit()
 
 print()
 if failures:

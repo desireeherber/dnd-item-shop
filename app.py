@@ -1711,6 +1711,18 @@ def admin_categories():
 def admin_materials():
     db = get_db()
     if request.method == "POST":
+        if request.form.get("action") == "rename":
+            # Umbenennen wirkt über item_materials.material_id automatisch auf alle Items
+            for old in request.form.getlist("mat_old"):
+                new = request.form.get(f"mat_rename_{old}", "").strip()
+                rar = request.form.get(f"mat_rarity_{old}", "")
+                if rar in ("normal", "rare", "very_rare", "special"):
+                    db.execute("UPDATE materials SET rarity = ? WHERE name = ?", (rar, old))
+                if new and new != old:
+                    db.execute("UPDATE materials SET name = ? WHERE name = ?", (new, old))
+            db.commit()
+            flash("Änderungen gespeichert – Namensänderungen gelten für alle Items mit diesem Material.", "success")
+            return redirect(url_for("admin_materials"))
         if request.form.get("action") == "add":
             name = request.form.get("name", "").strip()
             rar = request.form.get("rarity", "normal")
