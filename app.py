@@ -777,7 +777,7 @@ def index():
         mat_logic = "or"
     min_cost = request.args.get("min_cost", type=int)
     max_cost = request.args.get("max_cost", type=int)
-    max_duration = request.args.get("min_duration", type=int)
+    dur_days = request.args.get("duration_days", type=int)  # Dauer (weniger als) N Tage
     attune = request.args.get("attune", "any")
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
@@ -882,9 +882,9 @@ def index():
     if max_cost is not None:
         sql += " AND i.cost_gp IS NOT NULL AND i.cost_gp <= ?"
         args.append(max_cost)
-    if max_duration is not None:
-        sql += " AND (i.craft_days * 12 + i.craft_hours) >= ?"
-        args.append(max_duration)
+    if dur_days:
+        sql += " AND (i.craft_days * 12 + i.craft_hours) < ?"
+        args.append(dur_days * 12)
     if attune == "yes":
         sql += " AND i.attune_required = 1"
     elif attune == "no":

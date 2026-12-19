@@ -1091,20 +1091,20 @@ check("basis (craft_hours_base) unveraendert", all(r["craft_hours_base"] == base
 r = ca.get("/admin")
 check("bulk-menue hat dauer-option", "Herstelldauer überschreiben" in r.data.decode())
 
-# 85. Shop-Filter Dauer (mehr als) X h + Sortierung Dauer
-r = c.get("/?min_duration=10")
+# 85. Shop-Filter Dauer (weniger als) N Tage + Sortierung Dauer
+r = c.get("/?duration_days=1")
 body = r.data.decode()
-check("filter dauer (mehr als) im formular", "Dauer (mehr als)" in body and 'name="min_duration"' in body)
+check("filter dauer (weniger als) tage im formular", "Dauer (weniger als)" in body and 'name="duration_days"' in body)
 with app.app_context():
     import math as _m
-    visible = query("SELECT name, craft_days, craft_hours FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) >= 10 AND celestial = 0 AND fiend = 0 AND fey = 0")
-    hiddenok = query("SELECT name FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) < 10")
+    visible = query("SELECT name, craft_days, craft_hours FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) < 12 AND celestial = 0 AND fiend = 0 AND fey = 0")
+    hiddenok = query("SELECT name FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) >= 12")
 def _esc(n):
     return n.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#39;")
 for r in visible:
-    check(f"sichtbar bei >=10h: {r['name']}", _esc(r["name"]) in body)
+    check(f"sichtbar bei <1T: {r['name']}", _esc(r["name"]) in body)
 for r in hiddenok[:3]:
-    check(f"nicht sichtbar bei <10h: {r['name']}", _esc(r["name"]) not in body)
+    check(f"nicht sichtbar bei >=1T: {r['name']}", _esc(r["name"]) not in body)
 r = c.get("/?sort=duration&order=asc")
 check("sortierung dauer vorhanden", 'value="duration_asc"' in r.data.decode())
 
@@ -1712,7 +1712,7 @@ with app.app_context():
 r = c.get("/")
 body = r.data.decode()
 import re as _re
-kosten = body.index("Kosten (GP)"); dauer = body.index("min_duration"); einschr = body.index("Einschränkungen"); att = body.index('name="attune"'); vis = body.index('name="visibility"')
+kosten = body.index("Kosten (GP)"); dauer = body.index("duration_days"); einschr = body.index("Einschränkungen"); att = body.index('name="attune"'); vis = body.index('name="visibility"')
 check("dauer direkt unter kosten (gleiches fieldset)", kosten < dauer and "</fieldset>" not in body[kosten:dauer])
 check("attunement + sichtbarkeit in Einschränkungen", einschr < att < vis < body.index("</fieldset>", einschr))
 
