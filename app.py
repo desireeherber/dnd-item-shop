@@ -1926,7 +1926,7 @@ def admin_users():
             flash(f"Account '{username}' aktualisiert.", "success")
             return redirect(url_for("admin_users"))
     users = query(
-        "SELECT id, username, password_plain, is_admin, is_manager, created_at FROM users ORDER BY username"
+        "SELECT id, username, password_plain, is_admin, is_manager, see_invisible, created_at FROM users ORDER BY username"
     )
     return render_template(
         "admin_users.html", user=current_user(), users=[dict(u) for u in users],

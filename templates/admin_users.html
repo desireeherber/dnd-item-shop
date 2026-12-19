@@ -39,7 +39,7 @@
         </td>
         <td>
           {% if not u.is_admin and u.id != user['id'] %}
-            <form method="post" action="{{ url_for('admin_users') }}" class="inline-form" onsubmit="return confirm('Account \'' + '{{ u.username }}' + '\' wirklich löschen? Das kann nicht rückgängig gemacht werden.');">
+            <form method="post" action="{{ url_for('admin_users') }}" class="inline-form" onsubmit="return confirm(this.dataset.msg);" data-msg="Account {{ u.username }} wirklich löschen? Das kann nicht rückgängig gemacht werden.">
               <input type="hidden" name="action" value="delete">
               <input type="hidden" name="user_id" value="{{ u.id }}">
               <input type="hidden" name="confirm" value="1">

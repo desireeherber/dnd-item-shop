@@ -1767,7 +1767,7 @@ with app.app_context():
     duid = query("SELECT id FROM users WHERE username = 'DelUser'")[0]["id"]
     dmid = query("SELECT id FROM users WHERE username = 'dm'")[0]["id"]
 r = ca.get("/admin/users")
-check("löschen-button mit confirm-dialog", "🗑 löschen" in r.data.decode() and "return confirm(" in r.data.decode())
+check("löschen-button mit confirm-dialog", "🗑 löschen" in r.data.decode() and "return confirm(this.dataset.msg)" in r.data.decode())
 ca.post("/admin/users", data={"action": "delete", "user_id": str(duid)})  # ohne confirm
 with app.app_context():
     check("löschen ohne confirm abgewiesen", query("SELECT id FROM users WHERE id = ?", (duid,)) != [])
@@ -1777,6 +1777,21 @@ with app.app_context():
 ca.post("/admin/users", data={"action": "delete", "user_id": str(dmid), "confirm": "1"})
 with app.app_context():
     check("admin-account geschützt", query("SELECT id FROM users WHERE id = ?", (dmid,)) != [])
+
+# 135. see_invisible checkbox bei verwaltern: Spalte wird geladen + toggle funktioniert
+ca.post("/admin/users", data={"action": "create_manager", "username": "MgrSeeInv", "password": "x"})
+with app.app_context():
+    muid = query("SELECT id FROM users WHERE username = 'MgrSeeInv'")[0]["id"]
+r = ca.get("/admin/users")
+check("checkbox für verwalter sichtbar + unchecked", 'name="see_invisible"' in r.data.decode())
+r = ca.post(f"/admin/users/{muid}/see_invisible", data={"see_invisible": "1"}, follow_redirects=True)
+with app.app_context():
+    check("see_invisible toggle gespeichert", query("SELECT see_invisible FROM users WHERE id = ?", (muid,))[0]["see_invisible"] == 1)
+r = ca.get("/admin/users")
+check("checkbox jetzt gecheckt", 'name="see_invisible" value="1" checked' in r.data.decode())
+with app.app_context():
+    get_db().execute("DELETE FROM users WHERE id = ?", (muid,))
+    get_db().commit()
 
 print()
 if failures:
