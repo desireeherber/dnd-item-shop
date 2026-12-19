@@ -1665,6 +1665,29 @@ with app.app_context():
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('upgrade_teleportation', '0')")
     db.commit()
 
+# 128. Shop-Filter 'Einschränkungen' mit Klassen-Mehrfachauswahl
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, class_restrictions) VALUES ('KlassenFilterItem', '', 1, 'Weapon', 1, 0, 'Magier,Paladin')")
+    kfid = query("SELECT id FROM items WHERE name = 'KlassenFilterItem'")[0]["id"]
+    db.commit()
+r = c.get("/")
+check("filter heisst Einschränkungen", "<legend>Einschränkungen</legend>" in r.data.decode() and "<legend>Forge-Tier</legend>" not in r.data.decode())
+check("klassen dropdown mit 'keine Klasseneinschränkung'", 'name="class_filter" multiple' in r.data.decode() and "keine Klasseneinschränkung" in r.data.decode())
+r = c.get("/?class_filter=Magier")
+check("klassenfilter Magier zeigt item", "KlassenFilterItem" in r.data.decode())
+r = c.get("/?class_filter=Schurke")
+check("klassenfilter Schurke blendet item aus", "KlassenFilterItem" not in r.data.decode())
+r = c.get("/?class_filter=none")
+check("filter 'keine Einschränkung' blendet klassifizierte aus", "KlassenFilterItem" not in r.data.decode() and "+1 Waffe" in r.data.decode())
+r = c.get("/?class_filter=Magier&class_filter=none")
+check("mehrfachauswahl Magier+none", "KlassenFilterItem" in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM items WHERE id = ?", (kfid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('KlassenFilterItem')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

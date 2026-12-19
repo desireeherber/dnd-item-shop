@@ -62,10 +62,14 @@
         {% endfor %}
       </fieldset>
       <fieldset>
-          <legend>Forge-Tier</legend>
+          <legend>Einschränkungen</legend>
           <select name="forge_tier">
-            <option value="" {% if not filters.forge_tier %}selected{% endif %}>Alle</option>
+            <option value="" {% if not filters.forge_tier %}selected{% endif %}>Alle Tiers</option>
             {% for t in [1,2,3,4] %}<option value="{{ t }}" {% if filters.forge_tier == t|string %}selected{% endif %}>T{{ t }}</option>{% endfor %}
+          </select>
+          <select name="class_filter" multiple size="5" style="min-width: 12rem; margin-top: 0.4rem;" title="Klassen (Mehrfachauswahl mit Strg/Cmd)">
+            <option value="none" {% if 'none' in filters.class_filter %}selected{% endif %}>keine Klasseneinschränkung</option>
+            {% for c in filters.dnd_classes %}<option value="{{ c }}" {% if c in filters.class_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
           </select>
         </fieldset>
         <fieldset>

@@ -789,6 +789,7 @@ def index():
         checked = "all"
     placeholder = request.args.get("placeholder") == "yes" and is_staff
     forge_tier = request.args.get("forge_tier", "")
+    class_filter = [c for c in request.args.getlist("class_filter") if c in DND_CLASSES or c == "none"]
     visibility = request.args.get("visibility", "all")
     if visibility not in ("all", "visible", "hidden", "invisible"):
         visibility = "all"
@@ -823,6 +824,15 @@ def index():
     if forge_tier in ("1", "2", "3", "4"):
         sql += " AND i.forge_tier = ?"
         args.append(int(forge_tier))
+    if class_filter:
+        _parts = []
+        if "none" in class_filter:
+            _parts.append("i.class_restrictions = ''")
+        for _c in class_filter:
+            if _c != "none":
+                _parts.append("(',' || i.class_restrictions || ',') LIKE ?")
+                args.append(f"%,{_c},%")
+        sql += " AND (" + " OR ".join(_parts) + ")"
 
     if q:
         like = f"%{q}%"
@@ -950,7 +960,8 @@ def index():
             only_wishlist=only_wishlist, visibility=visibility, checked=checked,
             max_duration=max_duration if max_duration is not None else "",
             staff_sees_hidden=staff_sees_hidden, sees_invisible=sees_invisible,
-            placeholder=placeholder, forge_tier=forge_tier,
+            placeholder=placeholder, forge_tier=forge_tier, class_filter=class_filter,
+            dnd_classes=DND_CLASSES,
             is_staff=is_staff,
             sort=sort, order=order, pin_heritage=pin_heritage,
             material_1=request.args.get("material_1", ""), material_2=request.args.get("material_2", ""),
