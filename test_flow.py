@@ -1185,7 +1185,7 @@ check("spieler sehen keine dropdowns", "Katalog verwalten" not in r.data.decode(
 # 93. Favoriten-Stern: Sprechblase nach 1s hover
 r = c.get("/")
 body = r.data.decode()
-check("wish-tip markup vorhanden", "wish-tip" in body and "Zu Special hinzufügen" in body)
+check("wish-tip markup vorhanden", "wish-tip" in body and "Zu Favoriten hinzufügen" in body)
 js93 = open("static/app.js").read()
 check("js: 1000ms verzögertes tooltip", "setTimeout" in js93 and "1000" in js93 and "mouseleave" in js93)
 check("css: tip ausgeblendet default, .show sichtbar", ".wish-tip {" in open("static/style.css").read() and ".wish-tip.show" in open("static/style.css").read())
