@@ -1673,7 +1673,7 @@ with app.app_context():
     db.commit()
 r = c.get("/")
 check("filter heisst Einschränkungen", "<legend>Einschränkungen</legend>" in r.data.decode() and "<legend>Forge-Tier</legend>" not in r.data.decode())
-check("klassen dropdown mit 'keine Klasseneinschränkung'", 'name="class_filter" multiple' in r.data.decode() and "keine Klasseneinschränkung" in r.data.decode())
+check("klassen dropdown mit 'keine Klasseneinschränkung'", 'name="class_filter" multiple' in r.data.decode() and "keine Klasseneinschränkung" in r.data.decode() and 'class="filter-dd"' in r.data.decode())
 r = c.get("/?class_filter=Magier")
 check("klassenfilter Magier zeigt item", "KlassenFilterItem" in r.data.decode())
 r = c.get("/?class_filter=Schurke")
