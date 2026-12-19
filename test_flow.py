@@ -1740,6 +1740,10 @@ with app.app_context():
     db.execute("DELETE FROM materials WHERE name = 'SeltenMatX'")
     db.commit()
 
+# 132. Klassen-Mehrfachauswahl: erneutes Klicken hebt Auswahl auf (JS)
+js132 = open("static/app.js").read()
+check("js: option-toggle bei mehrfachauswahl", "opt.selected = !opt.selected" in js132)
+
 print()
 if failures:
     print("FAILURES:", failures)

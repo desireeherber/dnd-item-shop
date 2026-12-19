@@ -105,6 +105,14 @@ document.addEventListener("DOMContentLoaded", function () {
     syncCat();
   }
 
+  // Mehrfachauswahl: erneutes Anklicken einer ausgewählten Klasse hebt die Auswahl auf
+  document.querySelectorAll('select[multiple] option').forEach(function (opt) {
+    opt.addEventListener("mousedown", function (e) {
+      opt.selected = !opt.selected;
+      e.preventDefault();
+    });
+  });
+
   // 2-stufiges Material-Dropdown (Seltenheit -> Material)
   var matsByRar = {};
   var dataEl = document.getElementById("materials-by-rarity");
