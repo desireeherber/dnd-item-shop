@@ -74,6 +74,14 @@
               {% for c in filters.dnd_classes %}<option value="{{ c }}" {% if c in filters.class_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
             </select>
           </details>
+          <div style="margin-top: 0.5rem;"><strong>Attunement:</strong></div>
+          <label class="check"><input type="radio" name="attune" value="any" {% if filters.attune == 'any' %}checked{% endif %}> egal</label>
+          <label class="check"><input type="radio" name="attune" value="yes" {% if filters.attune == 'yes' %}checked{% endif %}> nötig</label>
+          <label class="check"><input type="radio" name="attune" value="no" {% if filters.attune == 'no' %}checked{% endif %}> nicht nötig</label>
+          <div style="margin-top: 0.5rem;"><strong>Sichtbarkeit:</strong></div>
+          <label class="check"><input type="radio" name="visibility" value="all" {% if filters.visibility == 'all' %}checked{% endif %}> alle</label>
+          <label class="check"><input type="radio" name="visibility" value="visible" {% if filters.visibility == 'visible' %}checked{% endif %}> nur sichtbare</label>
+          <label class="check"><input type="radio" name="visibility" value="hidden" {% if filters.visibility == 'hidden' %}checked{% endif %}> nur verdeckte</label>
         </fieldset>
         <fieldset>
         <legend>Kategorie</legend>
@@ -87,16 +95,7 @@
         <legend>Kosten (GP)</legend>
         <label>min <input type="number" name="min_cost" min="0" value="{{ filters.min_cost }}"></label>
         <label>max <input type="number" name="max_cost" min="0" value="{{ filters.max_cost }}"></label>
-      </fieldset>
-      <fieldset>
-        <legend>Dauer</legend>
         <label>Dauer &lt; <input type="number" name="max_duration" min="0" value="{{ filters.max_duration }}"> h</label>
-      </fieldset>
-      <fieldset>
-        <legend>Attunement</legend>
-        <label class="check"><input type="radio" name="attune" value="any" {% if filters.attune == 'any' %}checked{% endif %}> egal</label>
-        <label class="check"><input type="radio" name="attune" value="yes" {% if filters.attune == 'yes' %}checked{% endif %}> nötig</label>
-        <label class="check"><input type="radio" name="attune" value="no" {% if filters.attune == 'no' %}checked{% endif %}> nicht nötig</label>
       </fieldset>
       {% if user %}
         <fieldset>
@@ -113,12 +112,6 @@
           <label class="check"><input type="radio" name="checked" value="no" {% if filters.checked == 'no' %}checked{% endif %}> nur ungeprüfte</label>
         </fieldset>
       {% endif %}
-      <fieldset>
-        <legend>Sichtbarkeit</legend>
-        <label class="check"><input type="radio" name="visibility" value="all" {% if filters.visibility == 'all' %}checked{% endif %}> alle</label>
-        <label class="check"><input type="radio" name="visibility" value="visible" {% if filters.visibility == 'visible' %}checked{% endif %}> nur sichtbare</label>
-        <label class="check"><input type="radio" name="visibility" value="hidden" {% if filters.visibility == 'hidden' %}checked{% endif %}> nur verdeckte</label>
-      </fieldset>
       {% if is_admin %}
       <fieldset class="admin-only">
           <legend>🔒 nur unsichtbare (nur DM)</legend>

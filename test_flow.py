@@ -1708,6 +1708,14 @@ with app.app_context():
     db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('KlassenSpaltenItem')")
     db.commit()
 
+# 130. Erweiterte Filter: Dauer unter Kosten, Attunement+Sichtbarkeit unter Einschränkungen
+r = c.get("/")
+body = r.data.decode()
+import re as _re
+kosten = body.index("Kosten (GP)"); dauer = body.index("max_duration"); einschr = body.index("Einschränkungen"); att = body.index('name="attune"'); vis = body.index('name="visibility"')
+check("dauer direkt unter kosten (gleiches fieldset)", kosten < dauer and "</fieldset>" not in body[kosten:dauer])
+check("attunement + sichtbarkeit in Einschränkungen", einschr < att < vis < body.index("</fieldset>", einschr))
+
 print()
 if failures:
     print("FAILURES:", failures)
