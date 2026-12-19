@@ -45,6 +45,12 @@
         {% endfor %}
       </fieldset>
       <fieldset>
+        <legend>Material-Seltenheit</legend>
+        {% for r in ["normal", "rare", "very_rare", "bit_special", "very_special", "consumable"] %}
+          <label class="check"><input type="checkbox" name="mat_rarity" value="{{ r }}" {% if r in filters.mat_rarities %}checked{% endif %}> {{ {"normal": "Normal", "rare": "Rare", "very_rare": "Very Rare", "bit_special": "A bit Special", "very_special": "Very Special", "consumable": "Consumable"}[r] }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
         <legend>Materialien (max. 3)</legend>
         <div class="mat-logic">
           <label class="check"><input type="radio" name="mat_logic" value="or" {% if filters.mat_logic == 'or' %}checked{% endif %}> mind. eines (ODER)</label>
@@ -95,7 +101,7 @@
         <legend>Kosten (GP)</legend>
         <label>min <input type="number" name="min_cost" min="0" value="{{ filters.min_cost }}"></label>
         <label>max <input type="number" name="max_cost" min="0" value="{{ filters.max_cost }}"></label>
-        <label>Dauer &lt; <input type="number" name="max_duration" min="0" value="{{ filters.max_duration }}"> h</label>
+        <label>Dauer (mehr als) <input type="number" name="min_duration" min="0" value="{{ filters.max_duration or '' }}"> h</label>
       </fieldset>
       {% if user %}
         <fieldset>

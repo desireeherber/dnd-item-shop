@@ -1091,18 +1091,18 @@ check("basis (craft_hours_base) unveraendert", all(r["craft_hours_base"] == base
 r = ca.get("/admin")
 check("bulk-menue hat dauer-option", "Herstelldauer überschreiben" in r.data.decode())
 
-# 85. Shop-Filter Dauer < X h + Sortierung Dauer
-r = c.get("/?max_duration=10")
+# 85. Shop-Filter Dauer (mehr als) X h + Sortierung Dauer
+r = c.get("/?min_duration=10")
 body = r.data.decode()
-check("filter dauer < 10h im formular", 'name="max_duration"' in body)
+check("filter dauer (mehr als) im formular", "Dauer (mehr als)" in body and 'name="min_duration"' in body)
 with app.app_context():
     import math as _m
-    visible = query("SELECT name, craft_days, craft_hours FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) < 10 AND celestial = 0 AND fiend = 0 AND fey = 0")
-    hiddenok = query("SELECT name FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) >= 10")
+    visible = query("SELECT name, craft_days, craft_hours FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) >= 10 AND celestial = 0 AND fiend = 0 AND fey = 0")
+    hiddenok = query("SELECT name FROM items WHERE released = 1 AND hidden = 0 AND invisible = 0 AND (craft_days*12 + craft_hours) < 10")
 def _esc(n):
     return n.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;").replace("'", "&#39;")
 for r in visible:
-    check(f"sichtbar bei <10h: {r['name']}", _esc(r["name"]) in body)
+    check(f"sichtbar bei >=10h: {r['name']}", _esc(r["name"]) in body)
 for r in hiddenok[:3]:
     check(f"nicht sichtbar bei <10h: {r['name']}", _esc(r["name"]) not in body)
 r = c.get("/?sort=duration&order=asc")
@@ -1712,9 +1712,33 @@ with app.app_context():
 r = c.get("/")
 body = r.data.decode()
 import re as _re
-kosten = body.index("Kosten (GP)"); dauer = body.index("max_duration"); einschr = body.index("Einschränkungen"); att = body.index('name="attune"'); vis = body.index('name="visibility"')
+kosten = body.index("Kosten (GP)"); dauer = body.index("min_duration"); einschr = body.index("Einschränkungen"); att = body.index('name="attune"'); vis = body.index('name="visibility"')
 check("dauer direkt unter kosten (gleiches fieldset)", kosten < dauer and "</fieldset>" not in body[kosten:dauer])
 check("attunement + sichtbarkeit in Einschränkungen", einschr < att < vis < body.index("</fieldset>", einschr))
+
+# 131. Material-Seltenheits-Filter (Checkboxen)
+r = c.get("/")
+body = r.data.decode()
+check("material-seltenheit checkboxen", body.count('name="mat_rarity"') == 6 and "A bit Special" in body and "Consumable" in body)
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES ('SeltenMatX', 'very_special')")
+    mx = query("SELECT id FROM materials WHERE name = 'SeltenMatX'")[0]["id"]
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible) VALUES ('MatRarItem', '', 1, 'Wondrous Item', 1, 0)")
+    mi = query("SELECT id FROM items WHERE name = 'MatRarItem'")[0]["id"]
+    db.execute("INSERT INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, 1)", (mi, mx))
+    db.commit()
+r = c.get("/?mat_rarity=very_special")
+check("filter very_special zeigt item mit very_special material", "MatRarItem" in r.data.decode())
+r = c.get("/?mat_rarity=rare")
+check("filter rare blendet item aus", "MatRarItem" not in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM item_materials WHERE item_id = ?", (mi,))
+    db.execute("DELETE FROM items WHERE id = ?", (mi,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('MatRarItem')")
+    db.execute("DELETE FROM materials WHERE name = 'SeltenMatX'")
+    db.commit()
 
 print()
 if failures:

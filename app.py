@@ -777,7 +777,7 @@ def index():
         mat_logic = "or"
     min_cost = request.args.get("min_cost", type=int)
     max_cost = request.args.get("max_cost", type=int)
-    max_duration = request.args.get("max_duration", type=int)
+    max_duration = request.args.get("min_duration", type=int)
     attune = request.args.get("attune", "any")
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
@@ -790,6 +790,7 @@ def index():
     placeholder = request.args.get("placeholder") == "yes" and is_staff
     forge_tier = request.args.get("forge_tier", "")
     class_filter = [c for c in request.args.getlist("class_filter") if c in DND_CLASSES or c == "none"]
+    mat_rarities = [r for r in request.args.getlist("mat_rarity") if r in ("normal", "rare", "very_rare", "bit_special", "very_special", "consumable")]
     visibility = request.args.get("visibility", "all")
     if visibility not in ("all", "visible", "hidden", "invisible"):
         visibility = "all"
@@ -824,6 +825,10 @@ def index():
     if forge_tier in ("1", "2", "3", "4"):
         sql += " AND i.forge_tier = ?"
         args.append(int(forge_tier))
+    if mat_rarities:
+        sql += (" AND EXISTS (SELECT 1 FROM item_materials im2 JOIN materials m2 ON m2.id = im2.material_id "
+                "WHERE im2.item_id = i.id AND m2.rarity IN (%s))" % ",".join("?" * len(mat_rarities)))
+        args += mat_rarities
     if class_filter:
         _parts = []
         if "none" in class_filter:
@@ -878,7 +883,7 @@ def index():
         sql += " AND i.cost_gp IS NOT NULL AND i.cost_gp <= ?"
         args.append(max_cost)
     if max_duration is not None:
-        sql += " AND (i.craft_days * 12 + i.craft_hours) < ?"
+        sql += " AND (i.craft_days * 12 + i.craft_hours) >= ?"
         args.append(max_duration)
     if attune == "yes":
         sql += " AND i.attune_required = 1"
