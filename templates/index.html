@@ -170,6 +170,7 @@
             {% if filters.is_staff and item.hidden %}<span class="tag hidden-tag">verdeckt #{{ item.hidden_num }}</span>{% endif %}
             {% if filters.sees_invisible and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
             {% if item.class_restrictions %}{% for c in item.class_restrictions.split(',') if c %}<span class="tag">🔒 {{ c }}</span>{% endfor %}{% endif %}
+
           </span>
         </span>
         <span class="col-tier"><span class="tag">T{{ item.forge_tier }}</span></span>

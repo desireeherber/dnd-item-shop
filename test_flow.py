@@ -1688,6 +1688,26 @@ with app.app_context():
     db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('KlassenFilterItem')")
     db.commit()
 
+# 129. Shop: kleinere Name-Spalte + Klassen-Spalte
+r = c.get("/")
+body = r.data.decode()
+check("shop hat keine extra klassen-spalte", 'col-classes' not in body)
+css129 = open("static/style.css").read()
+check("name-spalte schmaler (1.6fr)", "minmax(140px, 1.6fr)" in css129)
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, class_restrictions) VALUES ('KlassenSpaltenItem', '', 1, 'Weapon', 1, 0, 'Magier')")
+    db.commit()
+r = c.get("/")
+check("name-zelle zeigt 🔒 Magier tag", '<span class="tag">🔒 Magier</span>' in r.data.decode())
+r = c.get("/")
+check("items ohne klasse: kein 🔒 tag bei +1 Waffe", r.data.decode().count("🔒") == 1)
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM items WHERE name = 'KlassenSpaltenItem'")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('KlassenSpaltenItem')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)
