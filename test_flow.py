@@ -1637,6 +1637,34 @@ with app.app_context():
     db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('KlassenItem')")
     db.commit()
 
+# 127. Forge-Upgrades (Teleportation/Communication/Druidic/Dream) + auto-invisible + enforce-button
+r = ca.get("/admin/items/new")
+check("item-form: 4 neue upgrade-checkboxen", all(k in r.data.decode() for k in ('name="teleportation"', 'name="communication"', 'name="druidic_magic"', 'name="dream_magic"')))
+ca.post("/admin/items/new", data={"name": "TPItem", "description": "", "rarity_id": "1", "category_select": "Wondrous Item", "forge_tier": "1", "teleportation": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": ""})
+with app.app_context():
+    tpid = query("SELECT id FROM items WHERE name = 'TPItem'")[0]["id"]
+    check("teleportation flag gespeichert", query("SELECT teleportation FROM items WHERE id = ?", (tpid,))[0]["teleportation"] == 1)
+r = c.get("/")
+check("spieler sieht TPItem NICHT (upgrade nicht erfüllt)", "TPItem" not in r.data.decode())
+r = ca.get("/admin/config")
+check("config: 4 upgrade-checkboxen + enforce-button", all(k in r.data.decode() for k in ('name="upgrade_teleportation"', 'name="upgrade_communication"', 'name="upgrade_druidic_magic"', 'name="upgrade_dream_magic"', "Unsichtbarkeit bei fehlenden Upgrades durchsetzen")))
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "enforce_missing_upgrades": "1", "apply": "0"})
+with app.app_context():
+    check("enforce setzt TPItem unsichtbar", query("SELECT invisible FROM items WHERE id = ?", (tpid,))[0]["invisible"] == 1)
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "upgrade_teleportation": "1", "apply": "0"})
+with app.app_context():
+    get_db().execute("UPDATE items SET invisible = 0 WHERE id = ?", (tpid,))
+    get_db().commit()
+r = c.get("/")
+check("nach upgrade erfüllt: spieler sieht TPItem wieder", "TPItem" in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("UPDATE items SET invisible = 0 WHERE id = ?", (tpid,))
+    db.execute("DELETE FROM items WHERE id = ?", (tpid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('TPItem')")
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('upgrade_teleportation', '0')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

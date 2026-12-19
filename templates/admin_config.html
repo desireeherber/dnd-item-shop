@@ -37,6 +37,7 @@
   <div class="filter-actions" style="margin: 0.6rem 0;">
     <button type="submit" name="apply" value="0">Prozentsätze speichern</button>
     <button type="submit" name="apply" value="1" class="danger">Speichern &amp; auf ALLE Items anwenden</button>
+    <button type="submit" name="enforce_missing_upgrades" value="1" class="danger">Unsichtbarkeit bei fehlenden Upgrades durchsetzen</button>
   </div>
   <fieldset>
     <legend>Sichtbarkeit &amp; Zugriff (global)</legend>
@@ -44,6 +45,10 @@
     <label class="check"><input type="checkbox" name="show_celestial" value="1" {% if show_celestial %}checked{% endif %}> ✨ Celestial-Tag anzeigen</label>
     <label class="check"><input type="checkbox" name="show_fiend" value="1" {% if show_fiend %}checked{% endif %}> 😈 Fiend-Tags anzeigen</label>
     <label class="check"><input type="checkbox" name="show_fey" value="1" {% if show_fey %}checked{% endif %}> 🧚 Fey-Tags anzeigen</label>
+    <label class="check"><input type="checkbox" name="upgrade_teleportation" value="1" {% if upgrade_teleportation %}checked{% endif %}> 🌀 Forge-Upgrade: Teleportation erfüllt</label>
+    <label class="check"><input type="checkbox" name="upgrade_communication" value="1" {% if upgrade_communication %}checked{% endif %}> 📡 Forge-Upgrade: Communication erfüllt</label>
+    <label class="check"><input type="checkbox" name="upgrade_druidic_magic" value="1" {% if upgrade_druidic_magic %}checked{% endif %}> 🌿 Forge-Upgrade: Druidic Magic erfüllt</label>
+    <label class="check"><input type="checkbox" name="upgrade_dream_magic" value="1" {% if upgrade_dream_magic %}checked{% endif %}> 💤 Forge-Upgrade: Dream Magic erfüllt</label>
     <label class="check"><input type="checkbox" name="manager_see_hidden" value="1" {% if manager_see_hidden %}checked{% endif %}> 👁️ Verwalter sieht verdeckte Items (unmaskiert)</label>
     <label class="check"><input type="checkbox" name="manager_see_invisible" value="1" {% if manager_see_invisible %}checked{% endif %}> 👁️ Verwalter sieht unsichtbare Items</label>
     <div class="filter-actions" style="margin-top: 0.5rem;">
