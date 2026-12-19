@@ -963,7 +963,7 @@ def index():
             mat_logic=mat_logic, min_cost=request.args.get("min_cost", ""),
             max_cost=request.args.get("max_cost", ""), attune=attune,
             only_wishlist=only_wishlist, visibility=visibility, checked=checked,
-            max_duration=max_duration if max_duration is not None else "",
+            duration_days=dur_days if dur_days else "",
             staff_sees_hidden=staff_sees_hidden, sees_invisible=sees_invisible,
             placeholder=placeholder, forge_tier=forge_tier, class_filter=class_filter,
             dnd_classes=DND_CLASSES,
