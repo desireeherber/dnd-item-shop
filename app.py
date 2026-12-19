@@ -1115,8 +1115,8 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
     days = form.get("craft_days", type=int) or 0
     hours_raw = form.get("craft_hours", "").strip().replace(",", ".")
     hours = float(hours_raw) if hours_raw else 0.0
-    if days < 0 or hours < 0 or hours >= 24:
-        raise ValueError("Ungültige Herstellungsdauer (Stunden 0–23, Tage >= 0).")
+    if days < 0 or hours < 0 or hours >= 12:
+        raise ValueError("Ungültige Herstellungsdauer (Stunden 0–11, Tage >= 0; 1 Arbeitstag = 12 h).")
     materials_in = []
     seen = set()
     for i in range(MAX_MATERIALS):

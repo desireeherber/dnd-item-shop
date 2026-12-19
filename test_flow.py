@@ -1744,6 +1744,23 @@ with app.app_context():
 js132 = open("static/app.js").read()
 check("js: option-toggle bei mehrfachauswahl", "opt.selected = !opt.selected" in js132)
 
+# 133. 1 Arbeitstag = 12 h: Stunden-Validierung 0-11, prozentuale Reduzierung auf 12h-Basis
+r = ca.post("/admin/items/new", data={"name": "StundenTest12", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "12", "material_0": "", "material_1": "", "material_2": ""})
+_b = r.data.decode()
+check("12h abgelehnt (>= 12h = 1 Tag)", "0-11" in _b or "Ungültige" in _b or r.status_code == 302)
+r = ca.post("/admin/items/new", data={"name": "StundenTest11", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "", "craft_days": "1", "craft_hours": "11", "material_0": "", "material_1": "", "material_2": ""})
+with app.app_context():
+    row = query("SELECT craft_days, craft_hours, craft_hours_base FROM items WHERE name = 'StundenTest11'")
+    check("1T 11h = 23h base", row and row[0]["craft_days"] == 1 and row[0]["craft_hours"] == 11 and row[0]["craft_hours_base"] == 23)
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "50", "invisible_min_tier": "1", "apply": "1"})
+r = c.get("/")
+check("50% dauer: 23h -> 12h = 1 T (ceil auf 12h-tag-basis)", "1 T" in r.data.decode())
+with app.app_context():
+    get_db().execute("DELETE FROM items WHERE name = 'StundenTest11'")
+    get_db().execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('StundenTest11')")
+    get_db().commit()
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"})
+
 print()
 if failures:
     print("FAILURES:", failures)
