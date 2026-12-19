@@ -1878,6 +1878,25 @@ def admin_users():
             db.commit()
             flash(f"Account '{username}' angelegt.", "success")
             return redirect(url_for("admin_users"))
+        elif action == "delete":
+            uid = request.form.get("user_id", type=int)
+            row = query_one("SELECT * FROM users WHERE id = ?", (uid,))
+            if row is None:
+                abort(404)
+            if row["is_admin"]:
+                flash("Admin-Accounts können nicht gelöscht werden.", "error")
+                return redirect(url_for("admin_users"))
+            if uid == session.get("user_id"):
+                flash("Eigenen Account kann nicht gelöscht werden.", "error")
+                return redirect(url_for("admin_users"))
+            if request.form.get("confirm") != "1":
+                flash("Löschen nicht bestätigt.", "error")
+                return redirect(url_for("admin_users"))
+            db.execute("DELETE FROM wishlist WHERE user_id = ?", (uid,))
+            db.execute("DELETE FROM users WHERE id = ?", (uid,))
+            db.commit()
+            flash(f"Account '{row['username']}' gelöscht.", "success")
+            return redirect(url_for("admin_users"))
         elif action == "edit":
             uid = request.form.get("user_id", type=int)
             row = query_one("SELECT * FROM users WHERE id = ?", (uid,))

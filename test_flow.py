@@ -1761,6 +1761,23 @@ with app.app_context():
     get_db().commit()
 ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "apply": "0"})
 
+# 134. Admin kann Nicht-Admin-Nutzer löschen (mit Bestätigung); Admin-Accounts geschützt
+ca.post("/admin/users", data={"action": "create", "username": "DelUser", "password": "x"})
+with app.app_context():
+    duid = query("SELECT id FROM users WHERE username = 'DelUser'")[0]["id"]
+    dmid = query("SELECT id FROM users WHERE username = 'dm'")[0]["id"]
+r = ca.get("/admin/users")
+check("löschen-button mit confirm-dialog", "🗑 löschen" in r.data.decode() and "return confirm(" in r.data.decode())
+ca.post("/admin/users", data={"action": "delete", "user_id": str(duid)})  # ohne confirm
+with app.app_context():
+    check("löschen ohne confirm abgewiesen", query("SELECT id FROM users WHERE id = ?", (duid,)) != [])
+ca.post("/admin/users", data={"action": "delete", "user_id": str(duid), "confirm": "1"})
+with app.app_context():
+    check("nutzer mit confirm gelöscht", query("SELECT id FROM users WHERE id = ?", (duid,)) == [])
+ca.post("/admin/users", data={"action": "delete", "user_id": str(dmid), "confirm": "1"})
+with app.app_context():
+    check("admin-account geschützt", query("SELECT id FROM users WHERE id = ?", (dmid,)) != [])
+
 print()
 if failures:
     print("FAILURES:", failures)
