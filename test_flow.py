@@ -6,7 +6,7 @@ import sys
 os.environ["SECRET_KEY"] = "test-secret"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from app import app, query  # noqa: E402
+from app import item_classes, app, query  # noqa: E402
 
 app.config["TESTING"] = True
 c = app.test_client()
@@ -621,7 +621,7 @@ r = c.get("/")
 check("spieler sieht keine edit/delete buttons", "✏️ Bearbeiten" not in r.data.decode() and "🗑 Löschen" not in r.data.decode())
 
 # 55. Manager-Edit-Formular ohne DM-only Felder
-from app import init_db
+from app import item_classes, init_db
 r = cm.get(f"/admin/items/{FLAME}/edit")
 body = r.data.decode()
 check("verwalter-formular: keine dm-note", 'name="dm_note"' not in body)
@@ -640,7 +640,7 @@ check("neues item default released=1", row["released"] == 1)
 # 57. Migration: alle bestehenden Items freigegeben (einmalig)
 with app.app_context():
     db = query("SELECT 1 FROM settings WHERE key='released_default_migrated'")
-    from app import get_db
+    from app import item_classes, get_db
     get_db().execute("UPDATE items SET released = 0 WHERE id = ?", (FLAME,))
     get_db().execute("DELETE FROM settings WHERE key = 'released_default_migrated'")
     get_db().commit()
@@ -658,7 +658,7 @@ check("admin-uebersicht filter verdeckt", "Auge des Lichs" in r.data.decode())
 
 # 59. Alle nicht-unsichtbaren Items fuer Verwalter freigegeben (einmalig)
 with app.app_context():
-    from app import get_db
+    from app import item_classes, get_db
     get_db().execute("UPDATE items SET released = 0")
     get_db().execute("DELETE FROM settings WHERE key = 'release_visible_v1'")
     get_db().commit()
@@ -1115,7 +1115,7 @@ check("admin sortieroption dauer vorhanden", 'value="duration"' in body)
 import re as _re86
 names = _re86.findall(r'<summary class="strip" title="[^"]*">([^<]+)</summary>', body)
 with app.app_context():
-    from app import query as _q
+    from app import item_classes, query as _q
     durs = {r["name"]: (r["craft_days"] or 0) * 12 + (r["craft_hours"] or 0) for r in _q("SELECT name, craft_days, craft_hours FROM items")}
 import html as _h
 seq = [durs.get(_h.unescape(n), 999) for n in names]
@@ -1603,6 +1603,39 @@ r = ca.get("/admin/items/new")
 check("item-form: consumable im dropdown", '<option value="consumable">Consumable</option>' in r.data.decode())
 # reset mithril rarity
 ca.post("/admin/materials", data={"action": "rename", "mat_old": ["Mithril"], "mat_rename_Mithril": "Mithril", "mat_rarity_Mithril": "rare"}, follow_redirects=True)
+
+# 126. Bulk: unsichtbar/verdeckt setzen + aufheben; Klassen-Beschränkung am Item
+r = ca.get("/admin")
+check("bulk: unsichtbar/verdeckt setz-optionen", "unsichtbar setzen" in r.data.decode() and "verdeckt setzen" in r.data.decode())
+with app.app_context():
+    iid126 = query("SELECT id FROM items WHERE name = 'TestBlade'")[0]["id"] if query("SELECT id FROM items WHERE name = 'TestBlade'") else query("SELECT id FROM items LIMIT 1")[0]["id"]
+ca.post("/admin/bulk", data={"sel": [str(iid126)], "action": "invisible_on", "next": "/admin"})
+with app.app_context():
+    check("bulk invisible_on gesetzt", query("SELECT invisible FROM items WHERE id = ?", (iid126,))[0]["invisible"] == 1)
+ca.post("/admin/bulk", data={"sel": [str(iid126)], "action": "hidden_on", "next": "/admin"})
+with app.app_context():
+    check("bulk hidden_on gesetzt", query("SELECT hidden FROM items WHERE id = ?", (iid126,))[0]["hidden"] == 1)
+ca.post("/admin/bulk", data={"sel": [str(iid126)], "action": "invisible_off", "next": "/admin"})
+ca.post("/admin/bulk", data={"sel": [str(iid126)], "action": "hidden_off", "next": "/admin"})
+with app.app_context():
+    r126 = query("SELECT invisible, hidden FROM items WHERE id = ?", (iid126,))[0]
+    check("bulk off hebt beides auf", r126["invisible"] == 0 and r126["hidden"] == 0)
+# class restriction
+r = ca.get("/admin/items/new")
+check("item-form: klassen multi-select", 'name="classes" multiple' in r.data.decode() and "Paladin" in r.data.decode())
+ca.post("/admin/items/new", data={"name": "KlassenItem", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "classes": ["Magier", "Paladin"], "material_0": "", "material_1": "", "material_2": ""})
+with app.app_context():
+    cid = query("SELECT id FROM items WHERE name = 'KlassenItem'")[0]["id"]
+    check("klassen gespeichert", sorted(item_classes(cid)) == ["Magier", "Paladin"])
+    check("class_restrictions spalte", query("SELECT class_restrictions FROM items WHERE id = ?", (cid,))[0]["class_restrictions"] == "Magier,Paladin")
+r = ca.get("/")
+check("shop zeigt klassen-tag", "🔒 Magier" in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM item_classes WHERE item_id = ?", (cid,))
+    db.execute("DELETE FROM items WHERE id = ?", (cid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('KlassenItem')")
+    db.commit()
 
 print()
 if failures:

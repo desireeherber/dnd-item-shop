@@ -165,6 +165,11 @@ def init_db():
             craft_hours_base INTEGER,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
+        CREATE TABLE IF NOT EXISTS item_classes (
+            item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+            class_name TEXT NOT NULL,
+            PRIMARY KEY (item_id, class_name)
+        );
         CREATE TABLE IF NOT EXISTS item_materials (
             item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
             material_id INTEGER NOT NULL REFERENCES materials(id) ON DELETE CASCADE,
@@ -193,6 +198,8 @@ def init_db():
         """
     )
     cols = [r["name"] for r in db.execute("PRAGMA table_info(items)").fetchall()]
+    if "class_restrictions" not in cols:
+        db.execute("ALTER TABLE items ADD COLUMN class_restrictions TEXT NOT NULL DEFAULT ''")
     if "image_file" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN image_file TEXT NOT NULL DEFAULT ''")
     ucols = [r["name"] for r in db.execute("PRAGMA table_info(users)").fetchall()]
@@ -714,6 +721,15 @@ def materials_by_rarity():
     return groups
 
 
+DND_CLASSES = ["Barbar", "Barde", "Druide", "Hexenmeister", "Kämpfer", "Kleriker",
+               "Magier", "Mönch", "Paladin", "Schurke", "Waldläufer", "Zauberer"]
+
+
+def item_classes(item_id):
+    return [r["class_name"] for r in query(
+        "SELECT class_name FROM item_classes WHERE item_id = ? ORDER BY class_name", (item_id,))]
+
+
 def all_categories():
     names = set(OFFICIAL_CATEGORIES)
     names.update(r["name"] for r in query("SELECT name FROM catalog_categories"))
@@ -1105,6 +1121,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
         "forge_tier": forge_tier,
         "invisible_allowed": invisible_allowed,
         "add_category": bool(form.get("add_category")) and bool(category),
+        "classes": form.getlist("classes"),
         "cost_gp": cost,
         "craft_days": days,
         "craft_hours": hours,
@@ -1126,6 +1143,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
 
 
 def save_item(data, item_id=None):
+    classes = [c for c in data.get("classes", []) if c in DND_CLASSES]
     db = get_db()
     if item_id is None:
         base_hours = math.ceil(data["craft_days"] * 12 + data["craft_hours"])
@@ -1165,6 +1183,10 @@ def save_item(data, item_id=None):
             ),
         )
         db.execute("DELETE FROM item_materials WHERE item_id = ?", (item_id,))
+    db.execute("DELETE FROM item_classes WHERE item_id = ?", (item_id,))
+    for c in classes:
+        db.execute("INSERT OR IGNORE INTO item_classes (item_id, class_name) VALUES (?, ?)", (item_id, c))
+    db.execute("UPDATE items SET class_restrictions = ? WHERE id = ?", (",".join(classes), item_id))
     for m in data["materials_in"]:
         db.execute("INSERT OR IGNORE INTO materials (name) VALUES (?)", (m["name"],))
         mid = query_one("SELECT id FROM materials WHERE name = ?", (m["name"],))["id"]
@@ -1313,6 +1335,22 @@ def admin_bulk():
             flash(f"Herstelldauer bei {len(ids)} Item(s) auf {d_days} T {d_hours} h gesetzt (Basis bleibt erhalten).", "success")
         else:
             flash("Ungültige Dauer (Tage >= 0, Stunden 0–11).", "error")
+    elif action == "invisible_on":
+        if not user["is_admin"]:
+            flash("Nur Admin darf 'unsichtbar' ändern.", "error")
+        else:
+            db = get_db()
+            db.executemany("UPDATE items SET invisible = 1 WHERE id = ?", [(i,) for i in ids])
+            db.commit()
+            flash(f"{len(ids)} Item(s) unsichtbar gesetzt.", "success")
+    elif action == "hidden_on":
+        if not user["is_admin"]:
+            flash("Nur Admin darf 'verdeckt' ändern.", "error")
+        else:
+            db = get_db()
+            db.executemany("UPDATE items SET hidden = 1 WHERE id = ?", [(i,) for i in ids])
+            db.commit()
+            flash(f"{len(ids)} Item(s) verdeckt gesetzt.", "success")
     elif action == "invisible_off":
         if not user["is_admin"]:
             flash("Nur Admin darf 'unsichtbar' ändern.", "error")
@@ -1447,7 +1485,7 @@ def admin_item_new():
     return render_template(
         "admin_item_form.html", user=current_user(), item=None, is_admin=True, is_manager=bool(current_user()["is_manager"]),
         rarities=all_rarities(), materials=all_materials(), materials_by_rarity=materials_by_rarity(),
-        categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
+        categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(), dnd_classes=DND_CLASSES,
         MAX_MATERIALS=MAX_MATERIALS, invisible_min_tier=invisible_min_tier(),
         new_item_invisible_allowed=1 >= invisible_min_tier(),
     )
@@ -1484,13 +1522,14 @@ def admin_item_edit(item_id):
         return redirect(url_for("admin_items"))
     d = dict(item)
     d["materials"] = item_materials(item_id)
+    d["classes"] = item_classes(item_id)
     d["image_src"] = image_src_for(d)
     d["invisible_allowed"] = d["forge_tier"] >= invisible_min_tier()
     return render_template(
         "admin_item_form.html", user=user, item=d, is_admin=is_admin, is_manager=bool(user["is_manager"]),
         invisible_min_tier=invisible_min_tier(),
         rarities=all_rarities(), materials=all_materials(), materials_by_rarity=materials_by_rarity(),
-        categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(),
+        categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(), dnd_classes=DND_CLASSES,
         MAX_MATERIALS=MAX_MATERIALS,
     )
 

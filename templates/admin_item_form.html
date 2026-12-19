@@ -90,6 +90,16 @@
   </fieldset>
 
   <fieldset>
+    <legend>Klassen-Beschränkung (optional, Mehrfachauswahl)</legend>
+    <select name="classes" multiple size="6" style="min-width: 16rem;">
+      {% for c in dnd_classes %}
+        <option value="{{ c }}" {% if item and c in item.classes %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <p class="muted">Leer lassen = keine Beschränkung. Strg/Cmd für Mehrfachauswahl.</p>
+  </fieldset>
+
+  <fieldset>
     <legend>Materialien (max. {{ MAX_MATERIALS }})</legend>
     <datalist id="material-list">
       {% for m in materials %}<option value="{{ m }}">{% endfor %}
