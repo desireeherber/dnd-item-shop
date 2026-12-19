@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Item bearbeiten{% else %}Neues Item{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if item %}Item bearbeiten: {{ item.name }}{% else %}Neues Item{% endif %}</h1>
+<form class="item-form" method="post" enctype="multipart/form-data">
+    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <label>Name *
+    <input type="text" name="name" required value="{{ item.name if item else '' }}">
+  </label>
+
+  <label>Beschreibung (Pipe-Tabelle möglich: | Sp1 | Sp2 |)
+    <div class="rich-toolbar">
+      <button type="button" class="rich-btn" data-md="**" title="Fett"><b>B</b></button>
+      <button type="button" class="rich-btn" data-md="*" title="Kursiv"><i>I</i></button>
+      <button type="button" class="rich-btn" data-md="__" title="Unterstrichen"><u>U</u></button>
+      <button type="button" class="rich-btn" data-md="~~" title="Durchgestrichen"><s>S</s></button>
+      <button type="button" class="rich-btn" data-md="NEWLINE" title="Zeilenumbruch einfügen">↵</button>
+    </div>
+    <textarea name="description" rows="5" id="description" class="rich-area">{{ item.description if item else '' }}</textarea>
+  </label>
+  <button type="button" class="btn small" id="insert-table">▦ Tabelle einfügen</button>
+  <button type="button" class="btn small" id="insert-link">🔗 Markierten Text verlinken</button>
+
+  <div class="form-grid">
+    <label>Seltenheit
+      <select name="rarity_id">
+        <option value="">– keine –</option>
+        {% for r in rarities %}
+          <option value="{{ r['id'] }}" {% if item and item.rarity_id == r['id'] %}selected{% endif %}>{{ r['name'] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Kategorie (offiziell D&amp;D 5.5e oder eigene)
+      <select name="category_select" id="category_select">
+        <option value="">– keine –</option>
+        {% for c in categories %}
+          <option value="{{ c }}" {% if item and item.category == c %}selected{% endif %}>{{ c }}</option>
+        {% endfor %}
+        {% if item and item.category and item.category not in categories %}
+          <option value="{{ item.category }}" selected>{{ item.category }} (eigene)</option>
+        {% endif %}
+        <option value="__custom__" {% if item and item.category and item.category not in categories %}selected{% endif %}>Eigene Kategorie…</option>
+      </select>
+      <input type="text" name="category_custom" id="category_custom"
+             value="{{ item.category if item and item.category not in categories else '' }}"
+             placeholder="Eigene Kategorie eingeben"
+             style="display: none; margin-top: 0.3rem;">
+      <label class="check" id="add_category_wrap" style="display: none; margin-top: 0.3rem;">
+        <input type="checkbox" name="add_category" value="1"> zu Katalog-Kategorien hinzufügen
+      </label>
+    </label>
+
+    <label>Forge-Tier
+      <select name="forge_tier">
+        {% for t in [1, 2, 3, 4] %}
+          <option value="{{ t }}" {% if item and item.forge_tier == t %}selected{% elif not item and t == 1 %}selected{% endif %}>Tier {{ t }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Kosten (GP)
+      <input type="number" name="cost_gp" min="0" value="{{ item.cost_gp if item and item.cost_gp is not none else '' }}">
+    </label>
+
+    <label>Gewicht
+      <input type="text" name="weight" value="{{ item.weight if item else '' }}" placeholder="z. B. 1,5 kg">
+    </label>
+
+    <label>Herstellung (Tage)
+      <input type="number" name="craft_days" min="0" value="{{ item.craft_days if item else 0 }}">
+    </label>
+
+    <label>Herstellung (Stunden, 0–23)
+      <input type="text" name="craft_hours" inputmode="decimal" value="{{ item.craft_hours if item else 0 }}" placeholder="z. B. 2.5">
+    </label>
+
+    <label>Bild-URL (Fallback, wenn kein Upload)
+      <input type="url" name="image_url" value="{{ item.image_url if item else '' }}" placeholder="https://…">
+    </label>
+  </div>
+
+  <fieldset>
+    <legend>Bild hochladen</legend>
+    {% if item and item.image_src %}
+      <img class="item-img preview" src="{{ item.image_src }}" alt="Aktuelles Bild" style="max-width: 200px;">
+    {% endif %}
+    <input type="file" name="image_file" accept="image/png,image/jpeg,image/gif,image/webp">
+    <label class="check"><input type="checkbox" name="remove_image" value="1"> Bild entfernen (Platzhalter wird verwendet)</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Klassen-Beschränkung (optional, Mehrfachauswahl)</legend>
+    <select name="classes" multiple size="6" style="min-width: 16rem;">
+      {% for c in dnd_classes %}
+        <option value="{{ c }}" {% if item and c in item.classes %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+    <p class="muted">Leer lassen = keine Beschränkung. Strg/Cmd für Mehrfachauswahl.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Materialien (max. {{ MAX_MATERIALS }})</legend>
+    <datalist id="material-list">
+      {% for m in materials %}<option value="{{ m }}">{% endfor %}
+    </datalist>
+    {% for i in range(MAX_MATERIALS) %}
+      {% set cur = item.materials[i]['name'] if item and item.materials|length > i else '' %}
+      <div class="mat-row">
+        <select class="mat-rarity" title="Seltenheit">
+          <option value="normal">Normal</option>
+          <option value="rare">Rare</option>
+          <option value="very_rare">Very Rare</option>
+          <option value="bit_special">A bit Special</option>
+          <option value="very_special">Very Special</option>
+          <option value="consumable">Consumable</option>
+        </select>
+        <select class="mat-pick" title="Material wählen"><option value="">– wählen –</option></select>
+        <input type="text" name="material_{{ i }}" list="material-list" class="mat-name"
+               value="{{ cur }}" placeholder="Material {{ i + 1 }} (frei wählbar)">
+        <input type="number" name="material_qty_{{ i }}" min="1" max="999"
+               value="{{ item.materials[i]['quantity'] if item and item.materials|length > i and item.materials[i]['quantity'] else 1 }}"
+               title="Anzahl" style="width: 5rem;" placeholder="1">
+        <span class="muted">×</span>
+      </div>
+    {% endfor %}
+    <script id="materials-by-rarity" type="application/json">{{ materials_by_rarity | tojson }}</script>
+  </fieldset>
+
+  {% if is_admin %}
+    <label>DM-Notiz (nur für dich sichtbar)
+      <textarea name="dm_note" rows="3">{{ item.dm_note if item else '' }}</textarea>
+    </label>
+  {% endif %}
+
+  <div class="checkbox-row">
+    <label class="check"><input type="checkbox" name="checked" {% if item and item.checked %}checked{% endif %}> ✔ Geprüft</label>
+    <label class="check"><input type="checkbox" name="celestial" {% if item and item.celestial %}checked{% endif %}> ✨ Celestial</label>
+    <label class="check"><input type="checkbox" name="fiend" {% if item and item.fiend %}checked{% endif %}> 😈 Fiend</label>
+    <label class="check"><input type="checkbox" name="fey" {% if item and item.fey %}checked{% endif %}> 🧚 Fey</label>
+    <label class="check"><input type="checkbox" name="teleportation" {% if item and item.teleportation %}checked{% endif %}> 🌀 Teleportation</label>
+    <label class="check"><input type="checkbox" name="communication" {% if item and item.communication %}checked{% endif %}> 📡 Communication</label>
+    <label class="check"><input type="checkbox" name="druidic_magic" {% if item and item.druidic_magic %}checked{% endif %}> 🌿 Druidic Magic</label>
+    <label class="check"><input type="checkbox" name="dream_magic" {% if item and item.dream_magic %}checked{% endif %}> 💤 Dream Magic</label>
+    <label class="check"><input type="checkbox" name="attune_required" {% if item and item.attune_required %}checked{% endif %}> Attunement nötig</label>
+    <label class="check"><input type="checkbox" name="hidden" {% if item and item.hidden %}checked{% endif %}> Verdeckt (Spieler sehen nur Material + Kosten + Dauer)</label>
+    {% if is_admin %}
+      {% set inv_allowed = (item.invisible_allowed if item else new_item_invisible_allowed) %}
+      {% if inv_allowed %}
+        <label class="check"><input type="checkbox" name="invisible" {% if item and item.invisible %}checked{% endif %}> Unsichtbar (nur DM sieht das Item)</label>
+      {% else %}
+        <span class="muted" title="Items mit höherem Forge-Tier als {{ invisible_min_tier }} sind automatisch unsichtbar">🔒 Unsichtbar: höheres Tier als {{ invisible_min_tier }} = automatisch unsichtbar</span>
+      {% endif %}
+      <label class="check"><input type="checkbox" name="released" {% if not item or item.released %}checked{% endif %}> Für Verwaltungs-Accounts zur Bearbeitung freigegeben (Default: an)</label>
+    {% endif %}
+  </div>
+
+  <div class="filter-actions">
+    <button type="submit">{% if item %}Speichern{% else %}Anlegen{% endif %}</button>
+    <a class="btn-link" href="{{ url_for('admin_items') }}">Abbrechen</a>
+  </div>
+</form>
+
+  <dialog id="table-dialog">
+    <form method="dialog">
+      <button type="submit" class="dialog-close" id="tbl-x" title="Schließen" aria-label="Schließen">✕</button>
+      <h3>Tabelle einfügen</h3>
+      <label>Zeilen <input type="number" id="tbl-rows" min="1" max="50" value="3"></label>
+      <label>Spalten <input type="number" id="tbl-cols" min="1" max="10" value="2"></label>
+      <label class="check"><input type="checkbox" id="tbl-header" checked> mit Kopfzeile</label>
+      <div class="filter-actions">
+        <button type="submit" class="btn small" id="tbl-ok">Einfügen</button>
+        <button type="submit" class="btn small danger" id="tbl-cancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}

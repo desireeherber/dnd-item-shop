@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Admin: Config{% endblock %}
+{% block content %}
+<h1>Konfiguration: globale Faktoren</h1>
+<p class="muted">
+  Hier skalierst du die <strong>Anzeige</strong> aller Items in Prozent (100 % = Ausgangswert) – die stored Werte bleiben unverändert:
+  getrennt für Goldkosten und Herstellungsdauer. Beispiel: <code>2/3</code> senkt die
+  Kosten um ein Drittel. Es wird immer auf <strong>ganze Goldstücke bzw. ganze Stunden
+  aufgerundet</strong> (Arbeitszeit wird intern auf Gesamtstunden umgerechnet).
+</p>
+<form class="item-form" method="post" action="{{ url_for('admin_config') }}">
+  <fieldset>
+    <legend>Goldkosten (% vom Ausgangswert, 100 % = original)</legend>
+    <div class="inline-form">
+      <input type="number" name="gold_pct" min="0" max="1000" value="{{ gold_pct }}" style="width: 6rem;"> %
+      <span class="muted">(z. B. 2/3 = minus 1/3)</span>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>Herstellungsdauer (% vom Ausgangswert, 100 % = original)</legend>
+    <div class="inline-form">
+      <input type="number" name="time_pct" min="0" max="1000" value="{{ time_pct }}" style="width: 6rem;"> %
+      <span class="muted">(z. B. 1/2 = halbe Arbeitszeit)</span>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>„Unsichtbar" erlauben ab Forge-Tier</legend>
+    <div class="inline-form">
+      <select name="invisible_min_tier">
+        {% for t in [1, 2, 3, 4] %}
+          <option value="{{ t }}" {% if invisible_min_tier == t %}selected{% endif %}>Tier {{ t }}</option>
+        {% endfor %}
+      </select>
+      <span class="muted">Items mit Forge-Tier HÖHER als der gewählte Wert (max. T4) werden automatisch unsichtbar gesetzt (bei allen bestehenden Items durchgesetzt); niedrigere Tier-Items können zusätzlich manuell unsichtbar sein.</span>
+    </div>
+  </fieldset>
+  <div class="filter-actions" style="margin: 0.6rem 0;">
+    <button type="submit" name="apply" value="0">Prozentsätze speichern</button>
+    <button type="submit" name="apply" value="1" class="danger">Speichern &amp; auf ALLE Items anwenden</button>
+    <button type="submit" name="enforce_missing_upgrades" value="1" class="danger">Unsichtbarkeit bei fehlenden Upgrades durchsetzen</button>
+  </div>
+  <fieldset>
+    <legend>Sichtbarkeit &amp; Zugriff (global)</legend>
+    <p class="muted">Items mit aktivem Typ-Tag (Celestial/Fiend/Fey) sind für Spieler unsichtbar, bis der jeweilige Schalter hier AN ist.</p>
+    <label class="check"><input type="checkbox" name="show_celestial" value="1" {% if show_celestial %}checked{% endif %}> ✨ Celestial-Tag anzeigen</label>
+    <label class="check"><input type="checkbox" name="show_fiend" value="1" {% if show_fiend %}checked{% endif %}> 😈 Fiend-Tags anzeigen</label>
+    <label class="check"><input type="checkbox" name="show_fey" value="1" {% if show_fey %}checked{% endif %}> 🧚 Fey-Tags anzeigen</label>
+    <label class="check"><input type="checkbox" name="upgrade_teleportation" value="1" {% if upgrade_teleportation %}checked{% endif %}> 🌀 Forge-Upgrade: Teleportation erfüllt</label>
+    <label class="check"><input type="checkbox" name="upgrade_communication" value="1" {% if upgrade_communication %}checked{% endif %}> 📡 Forge-Upgrade: Communication erfüllt</label>
+    <label class="check"><input type="checkbox" name="upgrade_druidic_magic" value="1" {% if upgrade_druidic_magic %}checked{% endif %}> 🌿 Forge-Upgrade: Druidic Magic erfüllt</label>
+    <label class="check"><input type="checkbox" name="upgrade_dream_magic" value="1" {% if upgrade_dream_magic %}checked{% endif %}> 💤 Forge-Upgrade: Dream Magic erfüllt</label>
+    <label class="check"><input type="checkbox" name="manager_see_hidden" value="1" {% if manager_see_hidden %}checked{% endif %}> 👁️ Verwalter sieht verdeckte Items (unmaskiert)</label>
+    <label class="check"><input type="checkbox" name="manager_see_invisible" value="1" {% if manager_see_invisible %}checked{% endif %}> 👁️ Verwalter sieht unsichtbare Items</label>
+    <div class="filter-actions" style="margin-top: 0.5rem;">
+      <button type="submit" name="save_visibility" value="1" class="btn">Sichtbarkeit speichern &amp; durchsetzen</button>
+    </div>
+  </fieldset>
+</form>
+
+<hr>
+<h2 id="items">Items verwalten</h2>
+<p>Die Item-Liste findest du unter <a class="btn" href="{{ url_for('admin_items') }}">Items verwalten</a> (mit Filtern, Bulk-Aktionen und Beschreibungs-Aufklappen).</p>
+
+<hr>
+<h2 id="rarities">Seltenheitsstufen verwalten</h2>
+<form class="inline-form" method="post" action="{{ url_for('admin_rarities') }}">
+  <input type="hidden" name="action" value="add">
+  <input type="text" name="name" placeholder="Neue eigene Seltenheit" required>
+  <button type="submit" class="btn small">Hinzufügen</button>
+</form>
+<ul class="rarity-list">
+  {% for r in rarities %}
+    <li>
+      {{ r.name }}
+      {% if r.custom %}
+        <form method="post" action="{{ url_for('admin_rarities') }}" class="inline-form">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="rarity_id" value="{{ r['id'] }}">
+          <button type="submit" class="btn small danger">Löschen</button>
+        </form>
+      {% else %}
+        <span class="muted">(offiziell)</span>
+      {% endif %}
+    </li>
+  {% endfor %}
+</ul>
+
+<hr>
+<h2 id="categories">Kategorien</h2>
+<p class="muted">Offizielle D&amp;D 5.5e-Kategorien (Dropdown beim Item): {{ categories|join(', ') }}.
+  Eigene Kategorien entstehen über „Eigene Kategorie…" im Item-Formular: {{ custom_categories|join(', ') if custom_categories else 'noch keine' }}.</p>
+{% endblock %}

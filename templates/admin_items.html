@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Admin: Items{% endblock %}
+{% block content %}
+<h1>{% if is_admin %}Admin{% else %}Verwaltung{% endif %}: Items</h1>
+{% if is_admin %}
+<p><a class="btn" href="{{ url_for('admin_item_new') }}">+ Create Item</a></p>
+{% else %}
+<p class="muted">Du kannst nur freigegebene Items bearbeiten.</p>
+{% endif %}
+<form class="inline-form" method="get" action="{{ url_for('admin_items') }}" style="margin-bottom: 0.6rem;">
+  <select name="item_sort">
+    <option value="name" {% if item_sort == 'name' %}selected{% endif %}>Alphabetisch (A–Z)</option>
+    <option value="rarity" {% if item_sort == 'rarity' %}selected{% endif %}>Nach Seltenheit</option>
+    <option value="hidden" {% if item_sort == 'hidden' %}selected{% endif %}>Verdeckte zuerst</option>
+    <option value="checked" {% if item_sort == 'checked' %}selected{% endif %}>Geprüfte zuerst</option>
+    <option value="duration" {% if item_sort == 'duration' %}selected{% endif %}>Nach Dauer (aufsteigend)</option>
+  </select>
+  <select name="item_rarity">
+    <option value="">Alle Seltenheiten</option>
+    {% for r in rarities %}
+      <option value="{{ r['id'] }}" {% if item_rarity == r['id'] %}selected{% endif %}>{{ r['name'] }}</option>
+    {% endfor %}
+  </select>
+  <select name="item_tier">
+    <option value="" {% if not item_tier %}selected{% endif %}>Alle Tiers</option>
+    {% for t in [1,2,3,4] %}<option value="{{ t }}" {% if item_tier == t|string %}selected{% endif %}>T{{ t }}</option>{% endfor %}
+  </select>
+  <select name="item_placeholder">
+    <option value="no" {% if not item_placeholder %}selected{% endif %}>Alle Bilder</option>
+    <option value="yes" {% if item_placeholder %}selected{% endif %}>nur Platzhalter-Bilder</option>
+  </select>
+  <select name="item_status">
+    <option value="all" {% if item_status == 'all' %}selected{% endif %}>Alle (geprüft/unvollständig)</option>
+    <option value="checked" {% if item_status == 'checked' %}selected{% endif %}>nur geprüfte</option>
+    <option value="unchecked" {% if item_status == 'unchecked' %}selected{% endif %}>nur ungeprüfte</option>
+    <option value="incomplete" {% if item_status == 'incomplete' %}selected{% endif %}>nur unvollständige</option>
+    <option value="complete" {% if item_status == 'complete' %}selected{% endif %}>nur vollständige</option>
+  </select>
+  <select name="item_hidden">
+    <option value="all" {% if item_hidden == 'all' %}selected{% endif %}>Alle</option>
+    <option value="yes" {% if item_hidden == 'yes' %}selected{% endif %}>nur verdeckte</option>
+    <option value="no" {% if item_hidden == 'no' %}selected{% endif %}>nur sichtbare</option>
+  </select>
+  <button type="submit" class="btn small">Anwenden</button>
+</form>
+<form method="post" action="{{ url_for('admin_bulk') }}" id="bulk-form" style="margin-bottom: 0.6rem;">
+
+  <input type="hidden" name="next" value="{{ request.full_path if request.args else url_for('admin_items') }}">
+  <div class="bulk-bar">
+    <strong>Ausgewählt:</strong>
+    <select name="action" id="bulk-action">
+      <option value="released">Verwalter-Zugriff erlauben</option>
+      <option value="rarity">Seltenheit ändern …</option>
+      <option value="duration">Herstelldauer überschreiben …</option>
+      {% if is_admin %}
+        <option value="invisible_on">unsichtbar setzen</option>
+        <option value="invisible_off">unsichtbar aufheben</option>
+        <option value="hidden_on">verdeckt setzen</option>
+        <option value="hidden_off">verdeckt aufheben</option>
+        <option value="delete">löschen</option>
+      {% endif %}
+    </select>
+    <span id="bulk-duration" style="display:none;">Dauer: <input type="number" name="duration_days" min="0" value="0" style="width: 4rem;"> T <input type="number" name="duration_hours" min="0" max="11" value="0" style="width: 4rem;"> h</span>
+    <select name="rarity_id" id="bulk-rarity" style="display:none;">
+      {% for r in rarities %}<option value="{{ r['id'] }}">{{ r['name'] }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn small">Ausführen</button>
+    <span class="muted" id="bulk-count">0 ausgewählt</span>
+  </div>
+
+
+<table class="req-table">
+  <thead>
+    <tr><th><input type="checkbox" id="sel-all" title="alle"></th><th>Name</th><th>Seltenheit</th><th>Tier</th><th>Kosten</th><th>Dauer</th><th>Materialien</th><th>Flags</th><th>Aktionen</th></tr>
+  </thead>
+  <tbody>
+    {% for item in items %}
+      <tr id="item-{{ item.id }}" class="{% if item.invisible %}row-invisible{% endif %}">
+        <td><input type="checkbox" name="sel" value="{{ item.id }}" class="sel-box"></td>
+        <td><details class="desc-strip">
+          <summary class="strip" title="Beschreibung ausklappen">{{ item.name }}</summary>
+          <div class="desc-panel">{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</div>
+        </details></td>
+        <td class="{% if not item.rarity_name %}missing{% endif %}">{{ item.rarity_name or '–' }}</td>
+        <td>T{{ item.forge_tier }}</td>
+        <td class="{% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp is not none %}{{ item.cost_gp }} GP{% else %}–{% endif %}</td>
+        <td>{{ item.duration_text }}</td>
+        <td>{{ materials_text(item.materials) or '–' }}</td>
+        <td>
+          {% if item.released %}<span class="tag released-tag">freigegeben</span>{% endif %}
+          {% if item.hidden %}<span class="tag hidden-tag">verdeckt #{{ item.hidden_num }}</span>{% endif %}
+          {% if item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
+          {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
+          {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>{% else %}<span class="tag missing-tag">✖ ungeprüft</span>{% endif %}
+          {% if item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}{% if item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}{% if item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
+        </td>
+        <td class="row-actions">
+          {% if is_admin or item.released %}
+            <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}?next={{ (request.full_path if request.args else url_for('admin_items'))|urlencode }}">Bearbeiten</a>
+          {% endif %}
+          {% if is_admin %}
+            <button type="submit" class="btn small danger" form="bulk-form"
+                    formaction="{{ url_for('admin_item_delete', item_id=item.id) }}"
+                    onclick="return confirm('Item wirklich löschen?');">Löschen</button>
+          {% endif %}
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="muted">Noch keine Items.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+</form>
+{% endblock %}

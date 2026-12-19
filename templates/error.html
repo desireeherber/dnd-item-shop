@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Fehler {{ code }}{% endblock %}
+{% block content %}
+<h1>Fehler {{ code }}</h1>
+<p>{{ message }}</p>
+<p><a href="{{ url_for('index') }}">Zurück zum Shop</a></p>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Forge Benefits – Mithralschmiede Katalog  <dialog id="table-dialog">
+    <form method="dialog">
+      <button type="submit" class="dialog-close" id="tbl-x" title="Schließen" aria-label="Schließen">✕</button>
+      <h3>Tabelle einfügen</h3>
+      <label>Zeilen <input type="number" id="tbl-rows" min="1" max="50" value="3"></label>
+      <label>Spalten <input type="number" id="tbl-cols" min="1" max="10" value="2"></label>
+      <label class="check"><input type="checkbox" id="tbl-header" checked> mit Kopfzeile</label>
+      <div class="filter-actions">
+        <button type="submit" class="btn small" id="tbl-ok">Einfügen</button>
+        <button type="submit" class="btn small danger" id="tbl-cancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
+{% block content %}
+<h1>🔨 Forge Benefits</h1>
+
+{% if benefits %}
+  {% for b in benefits %}
+    <div class="benefit-block{% if is_admin %} has-move{% endif %}">
+      {% if is_admin %}
+        <div class="benefit-move">
+          <form method="post" action="{{ url_for('forge_benefit_move', bid=b.id) }}"><input type="hidden" name="dir" value="up"><button type="submit" class="move-btn" title="Nach oben">↑</button></form>
+          <form method="post" action="{{ url_for('forge_benefit_move', bid=b.id) }}"><input type="hidden" name="dir" value="down"><button type="submit" class="move-btn" title="Nach unten">↓</button></form>
+        </div>
+      {% endif %}
+      {% if b.title %}<h3 class="benefit-title">{{ b.title }}</h3>{% endif %}
+      <div class="benefit-content">{{ b.content|desc_html|safe }}</div>
+      {% if is_staff %}
+        <form method="post" action="{{ url_for('forge_benefit_toggle_hidden', bid=b.id) }}" class="vis-form">
+          <button type="submit" class="vis-btn {% if b.hidden %}off{% endif %}"
+                  title="{% if b.hidden %}Klicken: für Spieler & Verwalter sichtbar machen{% else %}Klicken: für Spieler & Verwalter unsichtbar machen{% endif %}"
+                  aria-label="Sichtbarkeit umschalten">👁</button>
+        </form>
+        {% if is_admin and b.hidden %}<span class="tag hidden-tag">unsichtbar für Spieler &amp; Verwalter</span>{% endif %}
+        <details class="benefit-edit">
+          <summary class="btn small">✏️ Bearbeiten</summary>
+          <form method="post" action="{{ url_for('forge_benefits') }}">
+            <input type="hidden" name="action" value="edit">
+            <input type="hidden" name="benefit_id" value="{{ b.id }}">
+            <input type="text" name="title" placeholder="Überschrift (optional)" value="{{ b.title }}">
+            <div class="rich-toolbar">
+      <button type="button" class="rich-btn" data-md="**" title="Fett"><b>B</b></button>
+      <button type="button" class="rich-btn" data-md="*" title="Kursiv"><i>I</i></button>
+      <button type="button" class="rich-btn" data-md="__" title="Unterstrichen"><u>U</u></button>
+      <button type="button" class="rich-btn" data-md="~~" title="Durchgestrichen"><s>S</s></button>
+      <button type="button" class="rich-btn" data-md="NEWLINE" title="Zeilenumbruch einfügen">↵</button>
+      <button type="button" class="rich-btn insert-table" data-tbl="1" title="Tabelle einfügen">▦</button>
+    </div>
+<textarea name="content" rows="4" class="rich-area">{{ b.content }}</textarea>
+            <button type="submit" class="btn small">Speichern</button>
+          </form>
+        </details>
+      {% endif %}
+    </div>
+  {% endfor %}
+{% else %}
+  <p class="muted">Noch keine Forge Benefits hinterlegt.</p>
+{% endif %}
+
+{% if is_staff %}
+  <h2>Neues Textfeld</h2>
+  <form class="item-form" method="post" action="{{ url_for('forge_benefits') }}">
+    <input type="hidden" name="action" value="add">
+    <input type="text" name="title" placeholder="Überschrift (optional)">
+    <div class="rich-toolbar">
+      <button type="button" class="rich-btn" data-md="**" title="Fett"><b>B</b></button>
+      <button type="button" class="rich-btn" data-md="*" title="Kursiv"><i>I</i></button>
+      <button type="button" class="rich-btn" data-md="__" title="Unterstrichen"><u>U</u></button>
+      <button type="button" class="rich-btn" data-md="~~" title="Durchgestrichen"><s>S</s></button>
+      <button type="button" class="rich-btn" data-md="NEWLINE" title="Zeilenumbruch einfügen">↵</button>
+      <button type="button" class="rich-btn insert-table" data-tbl="1" title="Tabelle einfügen">▦</button>
+    </div>
+<textarea name="content" rows="4" class="rich-area" placeholder="Info über die Schmiede (Text, Links, Tabellen, **fett**, *kursiv*, __unterstrichen__, ~~durchgestrichen~~)"></textarea>
+    <button type="submit">Hinzufügen</button>
+  </form>
+{% endif %}
+  <dialog id="table-dialog">
+    <form method="dialog">
+      <button type="submit" class="dialog-close" id="tbl-x" title="Schließen" aria-label="Schließen">✕</button>
+      <h3>Tabelle einfügen</h3>
+      <label>Zeilen <input type="number" id="tbl-rows" min="1" max="50" value="3"></label>
+      <label>Spalten <input type="number" id="tbl-cols" min="1" max="10" value="2"></label>
+      <label class="check"><input type="checkbox" id="tbl-header" checked> mit Kopfzeile</label>
+      <div class="filter-actions">
+        <button type="submit" class="btn small" id="tbl-ok">Einfügen</button>
+        <button type="submit" class="btn small danger" id="tbl-cancel">Abbrechen</button>
+      </div>
+    </form>
+  </dialog>
+{% endblock %}
