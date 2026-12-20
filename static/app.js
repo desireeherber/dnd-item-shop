@@ -130,6 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
     opt.addEventListener("mousedown", function (e) {
       opt.selected = !opt.selected;
       e.preventDefault();
+      opt.closest("select").dispatchEvent(new Event("change"));
     });
   });
 
