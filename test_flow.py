@@ -1793,6 +1793,15 @@ with app.app_context():
     get_db().execute("DELETE FROM users WHERE id = ?", (muid,))
     get_db().commit()
 
+# 136. Spellcaster als Klassen-Option
+with app.app_context():
+    from app import DND_CLASSES
+check("Spellcaster in DND_CLASSES", "Spellcaster" in DND_CLASSES)
+r = ca.get("/admin/items/new")
+check("item-form: Spellcaster in dropdown", "Spellcaster" in r.data.decode())
+r = c.get("/")
+check("shop filter: Spellcaster option", '<option value="Spellcaster"' in r.data.decode())
+
 print()
 if failures:
     print("FAILURES:", failures)

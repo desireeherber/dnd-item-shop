@@ -731,7 +731,7 @@ def materials_by_rarity():
 
 
 DND_CLASSES = ["Barbar", "Barde", "Druide", "Hexenmeister", "Kämpfer", "Kleriker",
-               "Magier", "Mönch", "Paladin", "Schurke", "Waldläufer", "Zauberer"]
+               "Magier", "Mönch", "Paladin", "Schurke", "Waldläufer", "Zauberer", "Spellcaster"]
 
 
 def item_classes(item_id):
