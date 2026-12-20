@@ -1837,6 +1837,24 @@ with app.app_context():
 js138 = open("static/app.js").read()
 check("js: custom feld wird eingeblendet", "class_custom" in js138 and "__custom__" in js138)
 
+# 139. Items verwalten: Namenssuche (nur Name, nicht Beschreibung)
+r = ca.get("/admin")
+check("admin: suchfeld vorhanden", 'name="item_q"' in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible) VALUES ('NamensSuchItem', 'BeschreibungMitSpezialwort', 1, 'Weapon', 1, 0)")
+    nid = query("SELECT id FROM items WHERE name = 'NamensSuchItem'")[0]["id"]
+    db.commit()
+r = ca.get("/admin?item_q=NamensSuch")
+check("namenssuche findet item", "NamensSuchItem" in r.data.decode())
+r = ca.get("/admin?item_q=Spezialwort")
+check("beschreibung wird NICHT durchsucht", "NamensSuchItem" not in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM items WHERE id = ?", (nid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('NamensSuchItem')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)
