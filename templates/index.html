@@ -77,6 +77,7 @@
             <summary>Klassen{% if filters.class_filter %} ({{ filters.class_filter|length }}){% endif %} ▾</summary>
             <select name="class_filter" multiple size="6" class="filter-dd-list" title="Klassen (Mehrfachauswahl mit Strg/Cmd)">
               <option value="none" {% if 'none' in filters.class_filter %}selected{% endif %}>keine Klasseneinschränkung</option>
+              <option value="other" {% if 'other' in filters.class_filter %}selected{% endif %}>andere (frei)</option>
               {% for c in filters.dnd_classes %}<option value="{{ c }}" {% if c in filters.class_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
             </select>
           </details>

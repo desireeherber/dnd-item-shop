@@ -1813,6 +1813,30 @@ with app.app_context():
     get_db().execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('MgrCreatedItem')")
     get_db().commit()
 
+# 138. Klasse 'Andere…' mit Freitext
+r = ca.get("/admin/items/new")
+check("item-form: Andere… option + freitextfeld", "✏️ Andere…" in r.data.decode() and 'id="class_custom"' in r.data.decode())
+ca.post("/admin/items/new", data={"name": "CustomClassItem", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "classes": ["__custom__", "Elfenmagier"], "material_0": "", "material_1": "", "material_2": ""})
+with app.app_context():
+    from app import item_classes
+    ciid = query("SELECT id FROM items WHERE name = 'CustomClassItem'")[0]["id"]
+    check("custom klasse gespeichert", item_classes(ciid) == ["Elfenmagier"])
+    check("class_restrictions enthält custom", query("SELECT class_restrictions FROM items WHERE id = ?", (ciid,))[0]["class_restrictions"] == "Elfenmagier")
+r = c.get("/")
+check("shop zeigt custom klasse als tag", "🔒 Elfenmagier" in r.data.decode())
+r = c.get("/?class_filter=other")
+check("filter 'andere (frei)' zeigt custom item", "CustomClassItem" in r.data.decode())
+r = c.get("/?class_filter=Magier")
+check("filter Magier zeigt custom item NICHT", "CustomClassItem" not in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM item_classes WHERE item_id = ?", (ciid,))
+    db.execute("DELETE FROM items WHERE id = ?", (ciid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('CustomClassItem')")
+    db.commit()
+js138 = open("static/app.js").read()
+check("js: custom feld wird eingeblendet", "class_custom" in js138 and "__custom__" in js138)
+
 print()
 if failures:
     print("FAILURES:", failures)

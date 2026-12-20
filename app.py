@@ -789,7 +789,7 @@ def index():
         checked = "all"
     placeholder = request.args.get("placeholder") == "yes" and is_staff
     forge_tier = request.args.get("forge_tier", "")
-    class_filter = [c for c in request.args.getlist("class_filter") if c in DND_CLASSES or c == "none"]
+    class_filter = [c for c in request.args.getlist("class_filter") if c in DND_CLASSES or c in ("none", "other")]
     mat_rarities = [r for r in request.args.getlist("mat_rarity") if r in ("normal", "rare", "very_rare", "bit_special", "very_special", "consumable")]
     visibility = request.args.get("visibility", "all")
     if visibility not in ("all", "visible", "hidden", "invisible"):
@@ -834,7 +834,12 @@ def index():
         if "none" in class_filter:
             _parts.append("i.class_restrictions = ''")
         for _c in class_filter:
-            if _c != "none":
+            if _c == "other":
+                _std = ",".join(DND_CLASSES)
+                _notstd = " AND ".join(f"(',' || i.class_restrictions || ',') NOT LIKE ?" for _ in DND_CLASSES)
+                _parts.append(f"(i.class_restrictions != '' AND {_notstd})")
+                args += [f"%,{c},%" for c in DND_CLASSES]
+            elif _c != "none":
                 _parts.append("(',' || i.class_restrictions || ',') LIKE ?")
                 args.append(f"%,{_c},%")
         sql += " AND (" + " OR ".join(_parts) + ")"
@@ -1181,7 +1186,8 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
 
 
 def save_item(data, item_id=None):
-    classes = [c for c in data.get("classes", []) if c in DND_CLASSES]
+    classes = [c.strip()[:60] for c in data.get("classes", []) if c and c.strip() and (c in DND_CLASSES or c == "__custom__" or len(c) <= 60)]
+    classes = [c for c in classes if c != "__custom__"]
     db = get_db()
     if item_id is None:
         base_hours = math.ceil(data["craft_days"] * 12 + data["craft_hours"])

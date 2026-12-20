@@ -105,6 +105,26 @@ document.addEventListener("DOMContentLoaded", function () {
     syncCat();
   }
 
+  // „Andere…": Freitextfeld für eigene Klasse ein-/ausblenden und mitsenden
+  var classSel = document.querySelector('select[name="classes"][multiple]');
+  var classCustom = document.getElementById("class_custom");
+  if (classSel && classCustom) {
+    var syncCustom = function () {
+      var has = Array.prototype.some.call(classSel.options, function (o) { return o.value === "__custom__" && o.selected; });
+      classCustom.style.display = has ? "" : "none";
+      if (!has) { classCustom.value = ""; }
+    };
+    classSel.addEventListener("change", syncCustom);
+    syncCustom();
+    classSel.closest("form").addEventListener("submit", function () {
+      if (classCustom.value.trim()) {
+        var o = document.createElement("option");
+        o.value = classCustom.value.trim(); o.textContent = classCustom.value.trim(); o.selected = true;
+        classSel.appendChild(o);
+      }
+    });
+  }
+
   // Mehrfachauswahl: erneutes Anklicken einer ausgewählten Klasse hebt die Auswahl auf
   document.querySelectorAll('select[multiple] option').forEach(function (opt) {
     opt.addEventListener("mousedown", function (e) {

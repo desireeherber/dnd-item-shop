@@ -95,7 +95,12 @@
       {% for c in dnd_classes %}
         <option value="{{ c }}" {% if item and c in item.classes %}selected{% endif %}>{{ c }}</option>
       {% endfor %}
+      {% set has_custom = item and item.classes and (item.classes | reject('in', dnd_classes) | list) %}
+      <option value="__custom__" {% if has_custom %}selected{% endif %}>✏️ Andere…</option>
     </select>
+    <input type="text" name="class_custom" id="class_custom" placeholder="Eigene Klasse eingeben"
+           value="{{ (item.classes | reject('in', dnd_classes) | first) if has_custom else '' }}"
+           style="display: none; margin-top: 0.3rem; min-width: 16rem;">
     <p class="muted">Leer lassen = keine Beschränkung. Strg/Cmd für Mehrfachauswahl.</p>
   </fieldset>
 
