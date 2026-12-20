@@ -261,6 +261,13 @@ def init_db():
     if not query_one("SELECT value FROM settings WHERE key = 'split_special_rarity_v1'"):
         db.execute("UPDATE materials SET rarity = 'very_special' WHERE rarity = 'special'")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('split_special_rarity_v1', '1')")
+    if not query_one("SELECT value FROM settings WHERE key = 'classes_english_v1'"):
+        # explicit-change-ok: German class names -> English
+        for _de, _en in CLASS_DE_EN.items():
+            db.execute("UPDATE item_classes SET class_name = ? WHERE class_name = ?", (_en, _de))
+            db.execute("UPDATE items SET class_restrictions = REPLACE(class_restrictions, ?, ?) WHERE class_restrictions LIKE ?",
+                       (_de, _en, "%" + _de + "%"))
+        db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('classes_english_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'tombstone_deleted_seeds_v1'"):
         for _n in ("Covolt Dagger", "Frozen Dagger"):
             db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n,))
@@ -730,8 +737,11 @@ def materials_by_rarity():
     return groups
 
 
-DND_CLASSES = ["Barbar", "Barde", "Druide", "Hexenmeister", "Kämpfer", "Kleriker",
-               "Magier", "Mönch", "Paladin", "Schurke", "Waldläufer", "Zauberer", "Spellcaster"]
+DND_CLASSES = ["Barbarian", "Bard", "Druid", "Warlock", "Fighter", "Cleric",
+               "Wizard", "Monk", "Paladin", "Rogue", "Ranger", "Sorcerer", "Spellcaster"]
+CLASS_DE_EN = {"Barbar": "Barbarian", "Barde": "Bard", "Druide": "Druid", "Hexenmeister": "Warlock",
+               "Kämpfer": "Fighter", "Kleriker": "Cleric", "Magier": "Wizard", "Mönch": "Monk",
+               "Schurke": "Rogue", "Waldläufer": "Ranger", "Zauberer": "Sorcerer"}
 
 
 def item_classes(item_id):

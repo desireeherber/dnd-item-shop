@@ -1623,13 +1623,13 @@ with app.app_context():
 # class restriction
 r = ca.get("/admin/items/new")
 check("item-form: klassen multi-select", 'name="classes" multiple' in r.data.decode() and "Paladin" in r.data.decode())
-ca.post("/admin/items/new", data={"name": "KlassenItem", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "classes": ["Magier", "Paladin"], "material_0": "", "material_1": "", "material_2": ""})
+ca.post("/admin/items/new", data={"name": "KlassenItem", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "classes": ["Wizard", "Paladin"], "material_0": "", "material_1": "", "material_2": ""})
 with app.app_context():
     cid = query("SELECT id FROM items WHERE name = 'KlassenItem'")[0]["id"]
-    check("klassen gespeichert", sorted(item_classes(cid)) == ["Magier", "Paladin"])
-    check("class_restrictions spalte", query("SELECT class_restrictions FROM items WHERE id = ?", (cid,))[0]["class_restrictions"] == "Magier,Paladin")
+    check("klassen gespeichert", sorted(item_classes(cid)) == ["Paladin", "Wizard"])
+    check("class_restrictions spalte", query("SELECT class_restrictions FROM items WHERE id = ?", (cid,))[0]["class_restrictions"] == "Wizard,Paladin")
 r = ca.get("/")
-check("shop zeigt klassen-tag", "🔒 Magier" in r.data.decode())
+check("shop zeigt klassen-tag", "🔒 Wizard" in r.data.decode())
 with app.app_context():
     db = get_db()
     db.execute("DELETE FROM item_classes WHERE item_id = ?", (cid,))
@@ -1668,20 +1668,20 @@ with app.app_context():
 # 128. Shop-Filter 'Einschränkungen' mit Klassen-Mehrfachauswahl
 with app.app_context():
     db = get_db()
-    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, class_restrictions) VALUES ('KlassenFilterItem', '', 1, 'Weapon', 1, 0, 'Magier,Paladin')")
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, class_restrictions) VALUES ('KlassenFilterItem', '', 1, 'Weapon', 1, 0, 'Wizard,Paladin')")
     kfid = query("SELECT id FROM items WHERE name = 'KlassenFilterItem'")[0]["id"]
     db.commit()
 r = c.get("/")
 check("filter heisst Einschränkungen", "<legend>Einschränkungen</legend>" in r.data.decode() and "<legend>Forge-Tier</legend>" not in r.data.decode())
 check("klassen dropdown mit 'keine Klasseneinschränkung'", 'name="class_filter" multiple' in r.data.decode() and "keine Klasseneinschränkung" in r.data.decode() and 'class="filter-dd"' in r.data.decode())
-r = c.get("/?class_filter=Magier")
-check("klassenfilter Magier zeigt item", "KlassenFilterItem" in r.data.decode())
-r = c.get("/?class_filter=Schurke")
-check("klassenfilter Schurke blendet item aus", "KlassenFilterItem" not in r.data.decode())
+r = c.get("/?class_filter=Wizard")
+check("klassenfilter Wizard zeigt item", "KlassenFilterItem" in r.data.decode())
+r = c.get("/?class_filter=Rogue")
+check("klassenfilter Rogue blendet item aus", "KlassenFilterItem" not in r.data.decode())
 r = c.get("/?class_filter=none")
 check("filter 'keine Einschränkung' blendet klassifizierte aus", "KlassenFilterItem" not in r.data.decode() and "+1 Waffe" in r.data.decode())
-r = c.get("/?class_filter=Magier&class_filter=none")
-check("mehrfachauswahl Magier+none", "KlassenFilterItem" in r.data.decode())
+r = c.get("/?class_filter=Wizard&class_filter=none")
+check("mehrfachauswahl Wizard+none", "KlassenFilterItem" in r.data.decode())
 with app.app_context():
     db = get_db()
     db.execute("DELETE FROM items WHERE id = ?", (kfid,))
@@ -1696,10 +1696,10 @@ css129 = open("static/style.css").read()
 check("name-spalte schmaler (1.6fr)", "minmax(140px, 1.6fr)" in css129)
 with app.app_context():
     db = get_db()
-    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, class_restrictions) VALUES ('KlassenSpaltenItem', '', 1, 'Weapon', 1, 0, 'Magier')")
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, class_restrictions) VALUES ('KlassenSpaltenItem', '', 1, 'Weapon', 1, 0, 'Wizard')")
     db.commit()
 r = c.get("/")
-check("name-zelle zeigt 🔒 Magier tag", '<span class="tag">🔒 Magier</span>' in r.data.decode())
+check("name-zelle zeigt 🔒 Wizard tag", '<span class="tag">🔒 Wizard</span>' in r.data.decode())
 r = c.get("/")
 check("items ohne klasse: kein 🔒 tag bei +1 Waffe", r.data.decode().count("🔒") == 1)
 with app.app_context():
@@ -1826,8 +1826,8 @@ r = c.get("/")
 check("shop zeigt custom klasse als tag", "🔒 Elfenmagier" in r.data.decode())
 r = c.get("/?class_filter=other")
 check("filter 'andere (frei)' zeigt custom item", "CustomClassItem" in r.data.decode())
-r = c.get("/?class_filter=Magier")
-check("filter Magier zeigt custom item NICHT", "CustomClassItem" not in r.data.decode())
+r = c.get("/?class_filter=Wizard")
+check("filter Wizard zeigt custom item NICHT", "CustomClassItem" not in r.data.decode())
 with app.app_context():
     db = get_db()
     db.execute("DELETE FROM item_classes WHERE item_id = ?", (ciid,))
@@ -1869,6 +1869,28 @@ with app.app_context():
     db.execute("DELETE FROM items WHERE name IN ('Zesc WortItem', 'Aaa BeschreibungsItem')")
     db.executemany("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", [("Zesc WortItem",), ("Aaa BeschreibungsItem",)])
     db.commit()
+
+# 141. Klassen auf Englisch + Migration Deutsch->Englisch
+with app.app_context():
+    from app import DND_CLASSES
+    check("DND_CLASSES englisch", DND_CLASSES[0] == "Barbarian" and "Wizard" in DND_CLASSES and "Spellcaster" in DND_CLASSES and "Magier" not in DND_CLASSES)
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, class_restrictions) VALUES ('DeClassItem', '', 1, 'Weapon', 1, 0, 'Magier,Paladin')")
+    di = query("SELECT id FROM items WHERE name = 'DeClassItem'")[0]["id"]
+    db.execute("INSERT INTO item_classes (item_id, class_name) VALUES (?, 'Magier')", (di,))
+    db.execute("INSERT INTO item_classes (item_id, class_name) VALUES (?, 'Paladin')", (di,))
+    db.execute("DELETE FROM settings WHERE key = 'classes_english_v1'")
+    db.commit()
+    init_db()
+    from app import item_classes as _ic
+    check("migration: Magier -> Wizard", _ic(di) == ["Paladin", "Wizard"])
+    check("class_restrictions migriert", "Wizard" in query("SELECT class_restrictions FROM items WHERE id = ?", (di,))[0]["class_restrictions"] and "Magier" not in query("SELECT class_restrictions FROM items WHERE id = ?", (di,))[0]["class_restrictions"])
+    db.execute("DELETE FROM item_classes WHERE item_id = ?", (di,))
+    db.execute("DELETE FROM items WHERE id = ?", (di,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('DeClassItem')")
+    db.commit()
+r = ca.get("/admin/items/new")
+check("item-form: englische klassen", "Barbarian" in r.data.decode() and "Sorcerer" in r.data.decode())
 
 print()
 if failures:
