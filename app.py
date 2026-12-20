@@ -919,9 +919,13 @@ def index():
     }
     direction = "DESC" if order == "desc" else "ASC"
     pin_sql = f"CASE WHEN i.category = '{HERITAGE_CATEGORY}' THEN 0 ELSE 1 END, " if pin_heritage else ""
+    name_rank = ""
+    if q:
+        name_rank = "(i.name LIKE ?) DESC, "
+        args.append(f"%{q}%")
     if sort == "name":
         args.append(1 if staff_sees_hidden else 0)
-    sql += f" ORDER BY {pin_sql}{sort_map.get(sort, sort_map['name'])} {direction}, i.name COLLATE NOCASE"
+    sql += f" ORDER BY {pin_sql}{name_rank}{sort_map.get(sort, sort_map['name'])} {direction}, i.name COLLATE NOCASE"
 
     items = query(sql, args)
     gold_pct = get_pct("gold_pct")

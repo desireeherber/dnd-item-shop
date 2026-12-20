@@ -1855,6 +1855,21 @@ with app.app_context():
     db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('NamensSuchItem')")
     db.commit()
 
+# 140. Shop-Suche: Namens-Treffer vor Beschreibungs-Treffer
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, hidden) VALUES ('Zesc WortItem', 'nichts', 1, 'Weapon', 1, 0, 0)")
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, hidden) VALUES ('Aaa BeschreibungsItem', 'hier steht Wort drin', 1, 'Weapon', 1, 0, 0)")
+    db.commit()
+r = c.get("/?q=Wort")
+body = r.data.decode()
+check("namens-treffer vor beschreibungs-treffer", body.index("Zesc WortItem") < body.index("Aaa BeschreibungsItem"))
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM items WHERE name IN ('Zesc WortItem', 'Aaa BeschreibungsItem')")
+    db.executemany("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", [("Zesc WortItem",), ("Aaa BeschreibungsItem",)])
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)
