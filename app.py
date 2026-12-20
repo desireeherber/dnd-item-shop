@@ -1498,7 +1498,7 @@ def admin_items():
 
 
 @app.route("/admin/items/new", methods=["GET", "POST"])
-@admin_required
+@staff_required
 def admin_item_new():
     db = get_db()
     if request.method == "POST":
@@ -1524,8 +1524,9 @@ def admin_item_new():
             sep = "&" if "?" in nxt else "?"
             return redirect(nxt + sep + f"_anchor=item-{item_id}#item-{item_id}")
         return redirect(url_for("admin_items"))
+    _u = current_user()
     return render_template(
-        "admin_item_form.html", user=current_user(), item=None, is_admin=True, is_manager=bool(current_user()["is_manager"]),
+        "admin_item_form.html", user=_u, item=None, is_admin=bool(_u["is_admin"]), is_manager=bool(_u["is_manager"]),
         rarities=all_rarities(), materials=all_materials(), materials_by_rarity=materials_by_rarity(),
         categories=OFFICIAL_CATEGORIES, custom_categories=all_categories(), dnd_classes=DND_CLASSES,
         MAX_MATERIALS=MAX_MATERIALS, invisible_min_tier=invisible_min_tier(),

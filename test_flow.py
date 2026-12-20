@@ -304,7 +304,7 @@ check("verwalter: POST auf gesperrtes item (403)", r.status_code == 403)
 r = cm.get("/admin/users")
 check("verwalter: kein zugriff auf nutzerverwaltung", r.status_code == 403)
 r = cm.get("/admin/items/new")
-check("verwalter: kein neues item", r.status_code == 403)
+check("verwalter: neues item erlaubt", r.status_code == 200)
 r = cm.post(f"/admin/items/{FLAME}/delete")
 check("verwalter: kein löschen", r.status_code == 403)
 
@@ -1801,6 +1801,17 @@ r = ca.get("/admin/items/new")
 check("item-form: Spellcaster in dropdown", "Spellcaster" in r.data.decode())
 r = c.get("/")
 check("shop filter: Spellcaster option", '<option value="Spellcaster"' in r.data.decode())
+
+# 137. Verwalter kann neue Items erstellen
+r = cm.get("/admin/items/new")
+check("verwalter sieht create-formular", r.status_code == 200 and "Item" in r.data.decode())
+r = cm.post("/admin/items/new", data={"name": "MgrCreatedItem", "description": "", "rarity_id": "1", "category_select": "Weapon", "forge_tier": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": ""})
+with app.app_context():
+    check("verwalter-item angelegt", query("SELECT id FROM items WHERE name = 'MgrCreatedItem'") != [])
+    mid137 = query("SELECT id FROM items WHERE name = 'MgrCreatedItem'")[0]["id"]
+    get_db().execute("DELETE FROM items WHERE id = ?", (mid137,))
+    get_db().execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('MgrCreatedItem')")
+    get_db().commit()
 
 print()
 if failures:
