@@ -802,6 +802,7 @@ def index():
     forge_tier = request.args.get("forge_tier", "")
     class_filter = [c for c in request.args.getlist("class_filter") if c in DND_CLASSES or c in ("none", "other")]
     mat_rarities = [r for r in request.args.getlist("mat_rarity") if r in ("normal", "rare", "very_rare", "bit_special", "very_special", "consumable")]
+    npc_ext = [k for k in request.args.getlist("npc_ext") if k in UPGRADE_KINDS]
     visibility = request.args.get("visibility", "all")
     if visibility not in ("all", "visible", "hidden", "invisible"):
         visibility = "all"
@@ -836,6 +837,8 @@ def index():
     if forge_tier in ("1", "2", "3", "4"):
         sql += " AND i.forge_tier = ?"
         args.append(int(forge_tier))
+    if npc_ext:
+        sql += " AND (" + " OR ".join(f"i.{k} = 1" for k in npc_ext) + ")"
     if mat_rarities:
         sql += (" AND EXISTS (SELECT 1 FROM item_materials im2 JOIN materials m2 ON m2.id = im2.material_id "
                 "WHERE im2.item_id = i.id AND m2.rarity IN (%s))" % ",".join("?" * len(mat_rarities)))

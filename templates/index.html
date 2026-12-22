@@ -81,6 +81,14 @@
               {% for c in filters.dnd_classes %}<option value="{{ c }}" {% if c in filters.class_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
             </select>
           </details>
+          <details class="filter-dd" {% if filters.npc_ext %}open{% endif %} style="margin-top: 0.4rem;">
+            <summary>NPC-Erweiterung{% if filters.npc_ext %} ({{ filters.npc_ext|length }}){% endif %} ▾</summary>
+            <div class="filter-dd-list">
+              {% for k, lbl in [("celestial", "✨ Celestial"), ("fiend", "😈 Fiend"), ("fey", "🧚 Fey"), ("underworld", "🕳️ City-Underground"), ("teleportation", "🌀 Teleportation"), ("communication", "📡 Communication"), ("druidic_magic", "🌿 Druidic Magic"), ("dream_magic", "💤 Dream Magic")] %}
+                <label class="check"><input type="checkbox" name="npc_ext" value="{{ k }}" {% if k in filters.npc_ext %}checked{% endif %}> {{ lbl }}</label>
+              {% endfor %}
+            </div>
+          </details>
           <div style="margin-top: 0.5rem;"><strong>Attunement:</strong></div>
           <label class="check"><input type="radio" name="attune" value="any" {% if filters.attune == 'any' %}checked{% endif %}> egal</label>
           <label class="check"><input type="radio" name="attune" value="yes" {% if filters.attune == 'yes' %}checked{% endif %}> nötig</label>
@@ -163,7 +171,7 @@
             {% if is_admin and item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}
             {% if is_admin and item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}
             {% if is_admin and item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
-            {% if is_admin and item.underworld %}<span class="tag">🕳️ Underworld</span>{% endif %}
+            {% if is_admin and item.underworld %}<span class="tag">🕳️ City-Underground</span>{% endif %}
             {% if item.category %}<span class="tag">{{ item.category }}</span>{% endif %}
             {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.name or not (item.craft_days or item.craft_hours) or not item.description %}
