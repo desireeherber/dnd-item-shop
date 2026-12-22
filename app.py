@@ -163,6 +163,7 @@ def init_db():
             communication INTEGER NOT NULL DEFAULT 0,
             druidic_magic INTEGER NOT NULL DEFAULT 0,
             dream_magic INTEGER NOT NULL DEFAULT 0,
+            underworld INTEGER NOT NULL DEFAULT 0,
             fiend INTEGER NOT NULL DEFAULT 0,
             fey INTEGER NOT NULL DEFAULT 0,
             cost_gp_base INTEGER,
@@ -204,7 +205,7 @@ def init_db():
     cols = [r["name"] for r in db.execute("PRAGMA table_info(items)").fetchall()]
     if "class_restrictions" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN class_restrictions TEXT NOT NULL DEFAULT ''")
-    for _c in ("teleportation", "communication", "druidic_magic", "dream_magic"):
+    for _c in ("teleportation", "communication", "druidic_magic", "dream_magic", "underworld"):
         if _c not in cols:
             db.execute(f"ALTER TABLE items ADD COLUMN {_c} INTEGER NOT NULL DEFAULT 0")
     if "image_file" not in cols:
@@ -1080,11 +1081,11 @@ def my_page():
     return render_template("me.html", user=user, items=enriched)
 
 
-UPGRADE_KINDS = ("celestial", "fiend", "fey", "teleportation", "communication", "druidic_magic", "dream_magic")
+UPGRADE_KINDS = ("celestial", "fiend", "fey", "teleportation", "communication", "druidic_magic", "dream_magic", "underworld")
 
 
 def upgrade_fulfilled(kind):
-    if kind in ("celestial", "fiend", "fey"):
+    if kind in ("celestial", "fiend", "fey", "underworld"):
         return global_show(kind)
     return setting_on(f"upgrade_{kind}")
 
@@ -1179,6 +1180,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
         "communication": 1 if form.get("communication") else 0,
         "druidic_magic": 1 if form.get("druidic_magic") else 0,
         "dream_magic": 1 if form.get("dream_magic") else 0,
+        "underworld": 1 if form.get("underworld") else 0,
         "cost_gp": cost,
         "craft_days": days,
         "craft_hours": hours,
@@ -1207,15 +1209,15 @@ def save_item(data, item_id=None):
         base_hours = math.ceil(data["craft_days"] * 12 + data["craft_hours"])
         cur = db.execute(
             "INSERT INTO items (name, description, rarity_id, category, forge_tier, checked, celestial, fiend, fey, "
-            "teleportation, communication, druidic_magic, dream_magic, "
+            "teleportation, communication, druidic_magic, dream_magic, underworld, "
             "cost_gp, craft_days, "
             "craft_hours, attune_required, weight, image_url, dm_note, hidden, invisible, image_file, released, "
             "cost_gp_base, craft_hours_base) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
                 data["checked"], data["celestial"], data["fiend"], data["fey"],
-                data["teleportation"], data["communication"], data["druidic_magic"], data["dream_magic"],
+                data["teleportation"], data["communication"], data["druidic_magic"], data["dream_magic"], data["underworld"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
@@ -1230,14 +1232,14 @@ def save_item(data, item_id=None):
         base_hours = math.ceil(data["craft_days"] * 12 + data["craft_hours"])
         db.execute(
             "UPDATE items SET name = ?, description = ?, rarity_id = ?, category = ?, forge_tier = ?, "
-            "checked = ?, celestial = ?, fiend = ?, fey = ?, teleportation = ?, communication = ?, druidic_magic = ?, dream_magic = ?, "
+            "checked = ?, celestial = ?, fiend = ?, fey = ?, teleportation = ?, communication = ?, druidic_magic = ?, dream_magic = ?, underworld = ?, "
             "cost_gp = ?, craft_days = ?, craft_hours = ?, attune_required = ?, weight = ?, image_url = ?, "
             "dm_note = ?, hidden = ?, invisible = ?, image_file = ?, released = ?, "
             "cost_gp_base = ?, craft_hours_base = ? WHERE id = ?",
             (
                 data["name"], data["description"], data["rarity_id"], data["category"], data["forge_tier"],
                 data["checked"], data["celestial"], data["fiend"], data["fey"],
-                data["teleportation"], data["communication"], data["druidic_magic"], data["dream_magic"],
+                data["teleportation"], data["communication"], data["druidic_magic"], data["dream_magic"], data["underworld"],
                 data["cost_gp"], data["craft_days"], data["craft_hours"],
                 data["attune_required"], data["weight"], data["image_url"],
                 data["dm_note"], data["hidden"], data["invisible"], data["image_file"],
@@ -1645,7 +1647,7 @@ def admin_config():
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('time_pct', ?)", (str(time_pct),))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('invisible_min_tier', ?)",
                    (str(inv_tier),))
-        for kind in ("celestial", "fiend", "fey"):
+        for kind in ("celestial", "fiend", "fey", "underworld"):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                        (f"show_{kind}", "1" if request.form.get(f"show_{kind}") else "0"))
         for kind in ("teleportation", "communication", "druidic_magic", "dream_magic"):
@@ -1655,7 +1657,7 @@ def admin_config():
             _conds = " OR ".join(
                 f"({k} = 1 AND (SELECT value FROM settings s WHERE s.key = ?) = '0')"
                 for k in UPGRADE_KINDS)
-            _keys = [f"show_{k}" if k in ("celestial", "fiend", "fey") else f"upgrade_{k}" for k in UPGRADE_KINDS]
+            _keys = [f"show_{k}" if k in ("celestial", "fiend", "fey", "underworld") else f"upgrade_{k}" for k in UPGRADE_KINDS]
             _conds += " OR forge_tier > (SELECT CAST(value AS INTEGER) FROM settings s WHERE s.key = 'invisible_min_tier')"
             n = db.execute(
                 f"UPDATE items SET invisible = 1 WHERE {_conds}", _keys).rowcount
@@ -1731,6 +1733,7 @@ def admin_config():
         gold_pct=gold_pct, time_pct=time_pct,
         invisible_min_tier=invisible_min_tier(),
         show_celestial=global_show("celestial"), show_fiend=global_show("fiend"), show_fey=global_show("fey"),
+        show_underworld=global_show("underworld"),
         upgrade_teleportation=setting_on("upgrade_teleportation"),
         upgrade_communication=setting_on("upgrade_communication"),
         upgrade_druidic_magic=setting_on("upgrade_druidic_magic"),

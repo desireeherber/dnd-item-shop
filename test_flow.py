@@ -1892,6 +1892,30 @@ with app.app_context():
 r = ca.get("/admin/items/new")
 check("item-form: englische klassen", "Barbarian" in r.data.decode() and "Sorcerer" in r.data.decode())
 
+# 142. Underworld prerequisite (wie fey/fiend/celestial)
+r = ca.get("/admin/items/new")
+check("item-form: underworld checkbox", 'name="underworld"' in r.data.decode() and "Underworld" in r.data.decode())
+ca.post("/admin/items/new", data={"name": "UWItem", "description": "", "rarity_id": "1", "category_select": "Wondrous Item", "forge_tier": "1", "underworld": "1", "cost_gp": "", "craft_days": "0", "craft_hours": "0", "material_0": "", "material_1": "", "material_2": ""})
+with app.app_context():
+    uwid = query("SELECT id FROM items WHERE name = 'UWItem'")[0]["id"]
+    check("underworld flag gespeichert", query("SELECT underworld FROM items WHERE id = ?", (uwid,))[0]["underworld"] == 1)
+r = c.get("/")
+check("spieler sieht UWItem NICHT (underworld aus)", "UWItem" not in r.data.decode())
+r = ca.get("/admin/config")
+check("config: underworld checkbox", 'name="show_underworld"' in r.data.decode())
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "show_underworld": "1", "apply": "0"})
+r = c.get("/")
+check("nach show_underworld=1: spieler sieht UWItem", "UWItem" in r.data.decode())
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "enforce_missing_upgrades": "1", "apply": "0"})
+with app.app_context():
+    check("enforce: UWItem wieder unsichtbar", query("SELECT invisible FROM items WHERE id = ?", (uwid,))[0]["invisible"] == 1)
+    db = get_db()
+    db.execute("UPDATE items SET invisible = 0 WHERE id = ?", (uwid,))
+    db.execute("DELETE FROM items WHERE id = ?", (uwid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('UWItem')")
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_underworld', '0')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)
