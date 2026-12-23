@@ -1656,7 +1656,7 @@ def admin_config():
         for kind in ("teleportation", "communication", "druidic_magic", "dream_magic"):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                        (f"upgrade_{kind}", "1" if request.form.get(f"upgrade_{kind}") else "0"))
-        if request.form.get("enforce_missing_upgrades") == "1":
+        if request.form.get("enforce_missing_upgrades") == "1" or request.form.get("save_visibility") == "1":
             _conds = " OR ".join(
                 f"({k} = 1 AND (SELECT value FROM settings s WHERE s.key = ?) = '0')"
                 for k in UPGRADE_KINDS)

@@ -1944,6 +1944,21 @@ with app.app_context():
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_underworld', '0')")
     db.commit()
 
+# 144. 'Sichtbarkeit speichern & durchsetzen' setzt auch Items mit inaktiven NPC-Erweiterungen (inkl. City-Underground) unsichtbar
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, underworld) VALUES ('UWEnforceItem', '', 1, 'Wondrous Item', 1, 0, 1)")
+    uw2 = query("SELECT id FROM items WHERE name = 'UWEnforceItem'")[0]["id"]
+    db.commit()
+ca.post("/admin/config", data={"gold_pct": "100", "time_pct": "100", "invisible_min_tier": "1", "save_visibility": "1", "apply": "0"})
+with app.app_context():
+    check("save_visibility: underworld-item unsichtbar", query("SELECT invisible FROM items WHERE id = ?", (uw2,))[0]["invisible"] == 1)
+    db = get_db()
+    db.execute("UPDATE items SET invisible = 0 WHERE id = ?", (uw2,))
+    db.execute("DELETE FROM items WHERE id = ?", (uw2,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('UWEnforceItem')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)
