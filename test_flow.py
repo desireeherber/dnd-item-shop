@@ -2031,7 +2031,7 @@ with app.app_context():
 r = ca.get("/schmiede")
 check("tasks in tiles gerendert", "Schwert schmieden" in r.data.decode() and "Polieren" in r.data.decode())
 check("heute-tile markiert", "forge-day-cur" in r.data.decode())
-check("pfeile vorhanden", "off=-1" in r.data.decode() and "off=1" in r.data.decode())
+check("pfeile pro eintrag vorhanden", r.data.decode().count("forge-arrow") >= 2 and "off=-1" in r.data.decode() and "off=1" in r.data.decode())
 r = ca.get("/schmiede?off=1")
 check("pfeil +1 tag: Samstag 4.", "Sa 4" in r.data.decode())
 # admin datum ändern

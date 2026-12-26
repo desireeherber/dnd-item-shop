@@ -22,9 +22,7 @@
 </div>
 
 <div class="forge-nav">
-  <a class="btn" href="{{ url_for('forge_planner', off=off-1) }}">◀ 1 Tag zurück</a>
-  <span class="muted">Woche ab {{ days[0][2] }}. {{ months[days[0][1]-1] }} {{ days[0][0] }} – {{ days[6][2] }}. {{ months[days[6][1]-1] }} {{ days[6][0] }}</span>
-  <a class="btn" href="{{ url_for('forge_planner', off=off+1) }}">1 Tag vor ▶</a>
+  <span class="muted">Angezeigt ab {{ days[0][2] }}. {{ months[days[0][1]-1] }} {{ days[0][0] }} (pro Eintrag per Pfeil verschiebbar)</span>
 </div>
 
 {% for sec in sections %}
@@ -59,6 +57,7 @@
           <button type="submit" class="btn small danger">🗑</button>
         </form>
       </div>
+      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off-1) }}" title="1 Tag zurück">◀</a>
       <div class="forge-days">
         {% for (y, m, d) in days %}
           {% set is_cur = (y, m, d) == cur %}
@@ -89,6 +88,7 @@
           </div>
         {% endfor %}
       </div>
+      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off+1) }}" title="1 Tag vor">▶</a>
     </div>
   {% else %}
     <p class="muted">Noch keine Einträge.</p>
