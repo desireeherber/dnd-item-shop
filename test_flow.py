@@ -1919,7 +1919,7 @@ with app.app_context():
 # 143. NPC-Erweiterung Dropdown im Einschränkungen-Filter + City-Underground Umbenennung
 r = c.get("/")
 body = r.data.decode()
-check("filter: NPC-Erweiterung dropdown mit optionen", "NPC-Erweiterung" in body and body.count('name="npc_ext"') == 8 and "City-Underground" in body)
+check("filter: NPC-Erweiterung dropdown mit optionen", "NPC-Erweiterung" in body and 'name="npc_ext" multiple' in body and body.count('<option value=') >= 8 and "City-Underground" in body)
 with app.app_context():
     db = get_db()
     db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, hidden, fey, underworld) VALUES ('NpcExtItem', '', 1, 'Wondrous Item', 1, 0, 0, 1, 1)")

@@ -83,11 +83,11 @@
           </details>
           <details class="filter-dd" {% if filters.npc_ext %}open{% endif %} style="margin-top: 0.4rem;">
             <summary>NPC-Erweiterung{% if filters.npc_ext %} ({{ filters.npc_ext|length }}){% endif %} ▾</summary>
-            <div class="filter-dd-list">
+            <select name="npc_ext" multiple size="8" class="filter-dd-list" title="NPC-Erweiterung (Mehrfachauswahl mit Strg/Cmd)">
               {% for k, lbl in [("celestial", "✨ Celestial"), ("fiend", "😈 Fiend"), ("fey", "🧚 Fey"), ("underworld", "🕳️ City-Underground"), ("teleportation", "🌀 Teleportation"), ("communication", "📡 Communication"), ("druidic_magic", "🌿 Druidic Magic"), ("dream_magic", "💤 Dream Magic")] %}
-                <label class="check"><input type="checkbox" name="npc_ext" value="{{ k }}" {% if k in filters.npc_ext %}checked{% endif %}> {{ lbl }}</label>
+                <option value="{{ k }}" {% if k in filters.npc_ext %}selected{% endif %}>{{ lbl }}</option>
               {% endfor %}
-            </div>
+            </select>
           </details>
           <div style="margin-top: 0.5rem;"><strong>Attunement:</strong></div>
           <label class="check"><input type="radio" name="attune" value="any" {% if filters.attune == 'any' %}checked{% endif %}> egal</label>
