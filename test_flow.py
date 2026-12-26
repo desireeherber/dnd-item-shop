@@ -2035,7 +2035,8 @@ check("heute-tile markiert", "forge-day-cur" in r.data.decode())
 check("pfeile pro eintrag vorhanden", r.data.decode().count("forge-arrow") >= 2 and "off=-1" in r.data.decode() and "off=1" in r.data.decode())
 r = ca.get("/schmiede?off=1")
 check("pfeil +1 tag: Samstag 4.", "Sa 4" in r.data.decode())
-check("monat abgekuerzt: Schaffen (ohne s)", "Schaffen" in ca.get("/schmiede").data.decode() and "Schaffens" not in ca.get("/schmiede").data.decode())
+b151x = ca.get("/schmiede").data.decode()
+check("monat abgekuerzt: Schaffen (ohne s) im tile", "3. Schaffen" in b151x and "3. Schaffens" not in b151x)
 # admin datum ändern
 ca.post("/schmiede", data={"action": "set_date", "y": "499", "m": "7", "d": "10", "off": "0"})
 with app.app_context():
