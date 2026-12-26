@@ -2001,6 +2001,53 @@ with app.app_context():
 js147 = open("static/app.js").read()
 check("js: filter-dd checkboxen ohne sofort-submit", 'e.target.closest("details.filter-dd")' in js147)
 
+# 148. Schmiede-Seite: Kalender (Freitag 3. Monat des Schaffens 499), Sektionen, Worker, Tasks, Datum ändern
+from app import forge_weekday, forge_add_days
+check("kalender: 499-6-3 ist Freitag", forge_weekday(499, 6, 3) == "Freitag")
+with app.app_context():
+    from app import forge_current_date as _fcd
+    check("kalender: default-datum", _fcd() == (499, 6, 3))
+check("kalender: +1 tag = Samstag 4.", forge_add_days(499, 6, 3, 1) == (499, 6, 4) and forge_weekday(499, 6, 4) == "Samstag")
+r = ca.get("/schmiede")
+body148 = r.data.decode()
+check("schmiede-seite erreichbar (admin)", r.status_code == 200 and "Schmiedemeister" in body148 and "NPC-Specialist" in body148)
+check("datum oben angezeigt", "Freitag" in body148 and "Monat des Schaffens" in body148 and "499" in body148)
+check("admin sieht datum-formular", 'name="action" value="set_date"' in body148)
+r = cm.get("/schmiede")
+check("verwalter sieht seite, aber kein datum-formular", r.status_code == 200 and 'value="set_date"' not in r.data.decode())
+ca.post("/schmiede", data={"action": "add_worker", "section": "Schmiedemeister", "name": "Borin", "description": "Meisterhammer", "off": "0"})
+with app.app_context():
+    wid148 = query("SELECT id FROM forge_workers WHERE name = 'Borin'")[0]["id"]
+ca.post("/schmiede", data={"action": "add_worker", "section": "NPC-Specialist", "name": "Ilyra", "description": "Fey-Kontakt", "off": "0"})
+# Task: 2 Tasks à 6h an aktuellem Tag
+ca.post("/schmiede", data={"action": "add_task", "worker_id": str(wid148), "y": "499", "m": "6", "d": "3", "start_hour": "0", "duration": "6", "title": "Schwert schmieden", "off": "0"})
+ca.post("/schmiede", data={"action": "add_task", "worker_id": str(wid148), "y": "499", "m": "6", "d": "3", "start_hour": "6", "duration": "6", "title": "Polieren", "off": "0"})
+with app.app_context():
+    check("2 tasks à 6h gespeichert", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE worker_id = ?", (wid148,))[0]["c"] == 2)
+# Überlappung abgelehnt
+ca.post("/schmiede", data={"action": "add_task", "worker_id": str(wid148), "y": "499", "m": "6", "d": "3", "start_hour": "3", "duration": "2", "title": "Ueberlappt", "off": "0"})
+with app.app_context():
+    check("ueberlappende task abgelehnt", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE worker_id = ? AND title = 'Ueberlappt'", (wid148,))[0]["c"] == 0)
+r = ca.get("/schmiede")
+check("tasks in tiles gerendert", "Schwert schmieden" in r.data.decode() and "Polieren" in r.data.decode())
+check("heute-tile markiert", "forge-day-cur" in r.data.decode())
+check("pfeile vorhanden", "off=-1" in r.data.decode() and "off=1" in r.data.decode())
+r = ca.get("/schmiede?off=1")
+check("pfeil +1 tag: Samstag 4.", "Sa 4" in r.data.decode())
+# admin datum ändern
+ca.post("/schmiede", data={"action": "set_date", "y": "499", "m": "7", "d": "10", "off": "0"})
+with app.app_context():
+    check("datum geaendert", _fcd() == (499, 7, 10))
+cm.post("/schmiede", data={"action": "set_date", "y": "499", "m": "1", "d": "1", "off": "0"})
+with app.app_context():
+    check("verwalter darf datum nicht ändern", _fcd() == (499, 7, 10))
+# aufräumen
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM forge_tasks"); db.execute("DELETE FROM forge_workers")
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('forge_current_date', '499-6-3')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

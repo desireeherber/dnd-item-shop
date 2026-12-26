@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Schmiede – Schichtplan{% endblock %}
+{% block content %}
+<h1>🔨 Schmiede – Schichtplan</h1>
+
+<div class="forge-date-bar">
+  <strong>Aktuelles Datum:</strong>
+  {{ weekdays[(6 + (cur[0]-499)*360 + (cur[1]-1)*30 + (cur[2]-1)) % 7] }},
+  {{ cur[2] }}. {{ months[cur[1]-1] }} {{ cur[0] }}
+  {% if user['is_admin'] %}
+    <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form" style="margin-left: 1rem;">
+      <input type="hidden" name="action" value="set_date">
+      <input type="hidden" name="off" value="{{ off }}">
+      <input type="number" name="d" min="1" max="30" value="{{ cur[2] }}" style="width: 3.5rem;" title="Tag">
+      <select name="m">
+        {% for i in range(1, 13) %}<option value="{{ i }}" {% if i == cur[1] %}selected{% endif %}>{{ i }}. {{ months[i-1] }}</option>{% endfor %}
+      </select>
+      <input type="number" name="y" min="499" value="{{ cur[0] }}" style="width: 4.5rem;" title="Jahr">
+      <button type="submit" class="btn small">Datum speichern</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="forge-nav">
+  <a class="btn" href="{{ url_for('forge_planner', off=off-1) }}">◀ 1 Tag zurück</a>
+  <span class="muted">Woche ab {{ days[0][2] }}. {{ months[days[0][1]-1] }} {{ days[0][0] }} – {{ days[6][2] }}. {{ months[days[6][1]-1] }} {{ days[6][0] }}</span>
+  <a class="btn" href="{{ url_for('forge_planner', off=off+1) }}">1 Tag vor ▶</a>
+</div>
+
+{% for sec in sections %}
+  <h2>{{ sec }}</h2>
+  <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form" style="margin-bottom: 0.6rem;">
+    <input type="hidden" name="action" value="add_worker">
+    <input type="hidden" name="section" value="{{ sec }}">
+    <input type="hidden" name="off" value="{{ off }}">
+    <input type="text" name="name" placeholder="Name" required>
+    <input type="text" name="description" placeholder="Kurzbeschreibung" style="width: 16rem;">
+    <button type="submit" class="btn small">+ Eintrag</button>
+  </form>
+
+  {% for w in workers[sec] %}
+    <div class="forge-row">
+      <div class="forge-worker">
+        <strong>{{ w.name }}</strong>
+        <div class="muted" style="font-size: 0.8rem;">{{ w.description }}</div>
+        <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form">
+          <input type="hidden" name="action" value="del_worker">
+          <input type="hidden" name="worker_id" value="{{ w.id }}">
+          <input type="hidden" name="off" value="{{ off }}">
+          <button type="submit" class="btn small danger">🗑</button>
+        </form>
+      </div>
+      <div class="forge-days">
+        {% for (y, m, d) in days %}
+          {% set is_cur = (y, m, d) == cur %}
+          <div class="forge-day {% if is_cur %}forge-day-cur{% endif %}">
+            <div class="forge-day-head">
+              {{ weekdays[(6 + (y-499)*360 + (m-1)*30 + (d-1)) % 7][:2] }} {{ d }}. {{ months[m-1]|replace('Monat der ','')|replace('Monat des ','') }}
+              {% if is_cur %}<span class="tag">heute</span>{% endif %}
+            </div>
+            <div class="forge-slots" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}">
+              {% set dayrows = day_tasks[(y, m, d)]|selectattr('worker_id', 'equalto', w.id)|list %}
+              {% for h in range(slots) %}
+                {% set t = dayrows|selectattr('start_hour', 'le', h)|selectattr('start_hour', 'gt', h - 12)|list %}
+                {% set task = t|selectattr('start_hour', 'le', h)|selectattr('start_hour', 'gt', h - 99)|first if false else none %}
+                {% set ns = namespace(task=none) %}
+                {% for r in dayrows %}
+                  {% if r.start_hour <= h < r.start_hour + r.duration %}{% set ns.task = r %}{% endif %}
+                {% endfor %}
+                {% if ns.task and ns.task.start_hour == h %}
+                  <div class="forge-slot filled" style="grid-row: span {{ ns.task.duration }}" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
+                {% elif ns.task %}
+                  {# Slot von Task überdeckt – wird vom span abgedeckt #}
+                {% else %}
+                  <div class="forge-slot" data-h="{{ h }}" title="Stunde {{ h+1 }} – klicken für Task"></div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% else %}
+    <p class="muted">Noch keine Einträge.</p>
+  {% endfor %}
+{% endfor %}
+
+<form id="task-form" method="post" action="{{ url_for('forge_planner') }}" style="display:none;">
+  <input type="hidden" name="action" value="add_task">
+  <input type="hidden" name="worker_id" id="tf-worker">
+  <input type="hidden" name="y" id="tf-y">
+  <input type="hidden" name="m" id="tf-m">
+  <input type="hidden" name="d" id="tf-d">
+  <input type="hidden" name="start_hour" id="tf-h">
+  <input type="hidden" name="duration" id="tf-dur">
+  <input type="hidden" name="title" id="tf-title">
+  <input type="hidden" name="off" value="{{ off }}">
+</form>
+<form id="del-form" method="post" action="{{ url_for('forge_planner') }}" style="display:none;">
+  <input type="hidden" name="action" value="del_task">
+  <input type="hidden" name="task_id" id="df-id">
+  <input type="hidden" name="off" value="{{ off }}">
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll(".forge-slots").forEach(function (box) {
+  box.addEventListener("click", function (e) {
+    var slot = e.target.closest(".forge-slot");
+    if (!slot) return;
+    if (slot.classList.contains("filled")) {
+      if (confirm("Task wirklich löschen?")) {
+        document.getElementById("df-id").value = slot.dataset.task;
+        document.getElementById("del-form").submit();
+      }
+      return;
+    }
+    var title = prompt("Task-Titel:");
+    if (!title) return;
+    var dur = parseInt(prompt("Dauer in Stunden (1-12):", "1"), 10);
+    if (!dur || dur < 1 || dur > 12) { alert("Ungültige Dauer."); return; }
+    document.getElementById("tf-worker").value = box.dataset.worker;
+    document.getElementById("tf-y").value = box.dataset.y;
+    document.getElementById("tf-m").value = box.dataset.m;
+    document.getElementById("tf-d").value = box.dataset.d;
+    document.getElementById("tf-h").value = slot.dataset.h;
+    document.getElementById("tf-dur").value = dur;
+    document.getElementById("tf-title").value = title;
+    document.getElementById("task-form").submit();
+  });
+});
+</script>
+{% endblock %}

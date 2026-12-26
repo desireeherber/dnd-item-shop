@@ -170,6 +170,19 @@ def init_db():
             craft_hours_base INTEGER,
             created_at TEXT NOT NULL DEFAULT (datetime('now'))
         );
+        CREATE TABLE IF NOT EXISTS forge_workers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            section TEXT NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE TABLE IF NOT EXISTS forge_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            worker_id INTEGER NOT NULL REFERENCES forge_workers(id) ON DELETE CASCADE,
+            y INTEGER NOT NULL, m INTEGER NOT NULL, d INTEGER NOT NULL,
+            start_hour INTEGER NOT NULL, duration INTEGER NOT NULL, title TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS item_classes (
             item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
             class_name TEXT NOT NULL,
@@ -745,6 +758,46 @@ CLASS_DE_EN = {"Barbar": "Barbarian", "Barde": "Bard", "Druide": "Druid", "Hexen
                "Schurke": "Rogue", "Waldläufer": "Ranger", "Zauberer": "Sorcerer"}
 
 
+FORGE_MONTHS = ["Monat des Neubeginns", "Monat der Stille", "Monat der Winde", "Monat des Erwachens",
+                "Monat der Blueten", "Monat des Schaffens", "Monat der Festivitaeten",
+                "Monat der Goldenen Tage", "Monat der Allmutter", "Monat der Weinlese",
+                "Monat der Stuerme", "Monat der Heimkehr"]
+FORGE_WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+FORGE_DAYS_PER_MONTH = 30
+FORGE_EPOCH_WEEKDAY = 6  # 499-1-1 = Sonntag
+FORGE_SLOTS = 12
+
+
+def forge_ord(y, m, d):
+    return (y - 499) * 12 * FORGE_DAYS_PER_MONTH + (m - 1) * FORGE_DAYS_PER_MONTH + (d - 1)
+
+
+def forge_date(ordinal):
+    y = 499 + ordinal // (12 * FORGE_DAYS_PER_MONTH)
+    rem = ordinal % (12 * FORGE_DAYS_PER_MONTH)
+    m = rem // FORGE_DAYS_PER_MONTH + 1
+    d = rem % FORGE_DAYS_PER_MONTH + 1
+    return y, m, d
+
+
+def forge_add_days(y, m, d, n):
+    return forge_date(forge_ord(y, m, d) + n)
+
+
+def forge_weekday(y, m, d):
+    return FORGE_WEEKDAYS[(FORGE_EPOCH_WEEKDAY + forge_ord(y, m, d)) % 7]
+
+
+def forge_current_date():
+    raw = query_one("SELECT value FROM settings WHERE key = 'forge_current_date'")
+    try:
+        y, m, d = (int(x) for x in (raw["value"] if raw else "499-6-3").split("-"))
+        assert 1 <= m <= 12 and 1 <= d <= FORGE_DAYS_PER_MONTH
+        return y, m, d
+    except Exception:
+        return 499, 6, 3
+
+
 def item_classes(item_id):
     return [r["class_name"] for r in query(
         "SELECT class_name FROM item_classes WHERE item_id = ? ORDER BY class_name", (item_id,))]
@@ -1263,6 +1316,89 @@ def save_item(data, item_id=None):
         )
     db.commit()
     return item_id
+
+
+FORGE_SECTIONS = ("Schmiedemeister", "NPC-Specialist")
+
+
+@app.route("/schmiede", methods=["GET", "POST"])
+@staff_required
+def forge_planner():
+    db = get_db()
+    user = current_user()
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if action == "add_worker":
+            section = request.form.get("section", "")
+            name = request.form.get("name", "").strip()
+            if section in FORGE_SECTIONS and name:
+                mo = query_one("SELECT COALESCE(MAX(sort_order),0) AS m FROM forge_workers WHERE section = ?", (section,))["m"]
+                db.execute("INSERT INTO forge_workers (section, name, description, sort_order) VALUES (?, ?, ?, ?)",
+                           (section, name, request.form.get("description", "").strip(), mo + 1))
+                db.commit()
+                flash(f"Eintrag '{name}' angelegt.", "success")
+        elif action == "del_worker":
+            wid = request.form.get("worker_id", type=int)
+            if wid:
+                db.execute("DELETE FROM forge_tasks WHERE worker_id = ?", (wid,))
+                db.execute("DELETE FROM forge_workers WHERE id = ?", (wid,))
+                db.commit()
+                flash("Eintrag gelöscht.", "success")
+        elif action == "add_task":
+            wid = request.form.get("worker_id", type=int)
+            try:
+                y, m, d = int(request.form.get("y")), int(request.form.get("m")), int(request.form.get("d"))
+                h = int(request.form.get("start_hour"))
+                dur = int(request.form.get("duration"))
+                title = request.form.get("title", "").strip()
+                assert 1 <= m <= 12 and 1 <= d <= FORGE_DAYS_PER_MONTH and 0 <= h < FORGE_SLOTS and 1 <= dur <= FORGE_SLOTS - h
+                assert title
+                # keine Ueberlappung
+                clash = query_one("SELECT id FROM forge_tasks WHERE worker_id = ? AND y = ? AND m = ? AND d = ? "
+                                  "AND start_hour < ? AND start_hour + duration > ?",
+                                  (wid, y, m, d, h + dur, h))
+                assert clash is None
+                db.execute("INSERT INTO forge_tasks (worker_id, y, m, d, start_hour, duration, title) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           (wid, y, m, d, h, dur, title))
+                db.commit()
+                flash("Task eingetragen.", "success")
+            except Exception:
+                flash("Ungültige Task (Titel fehlt oder Slot belegt/ueberlappt).", "error")
+        elif action == "del_task":
+            tid = request.form.get("task_id", type=int)
+            if tid:
+                db.execute("DELETE FROM forge_tasks WHERE id = ?", (tid,))
+                db.commit()
+                flash("Task gelöscht.", "success")
+        elif action == "set_date":
+            if not user["is_admin"]:
+                flash("Nur Admin darf das Datum ändern.", "error")
+            else:
+                try:
+                    y = int(request.form.get("y")); m = int(request.form.get("m")); d = int(request.form.get("d"))
+                    assert 1 <= m <= 12 and 1 <= d <= FORGE_DAYS_PER_MONTH
+                    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('forge_current_date', ?)",
+                               (f"{y}-{m}-{d}",))
+                    db.commit()
+                    flash(f"Aktuelles Datum gesetzt: {forge_weekday(y, m, d)}, {d}. {FORGE_MONTHS[m-1]} {y}.", "success")
+                except Exception:
+                    flash("Ungültiges Datum.", "error")
+        return redirect(url_for("forge_planner", off=request.form.get("off", 0)))
+
+    off = request.args.get("off", 0, type=int) or 0
+    cy, cm, cd = forge_current_date()
+    wy, wm, wd = forge_add_days(cy, cm, cd, off)
+    days = [forge_add_days(wy, wm, wd, i) for i in range(7)]
+    day_tasks = {}
+    for (y, m, d) in days:
+        rows = query("SELECT * FROM forge_tasks WHERE y = ? AND m = ? AND d = ?", (y, m, d))
+        day_tasks[(y, m, d)] = rows
+    workers = {}
+    for sec in FORGE_SECTIONS:
+        workers[sec] = query("SELECT * FROM forge_workers WHERE section = ? ORDER BY sort_order, id", (sec,))
+    return render_template("forge.html", user=user, off=off, days=days, day_tasks=day_tasks,
+                           cur=(cy, cm, cd), months=FORGE_MONTHS, weekdays=FORGE_WEEKDAYS,
+                           slots=FORGE_SLOTS, sections=FORGE_SECTIONS, workers=workers)
 
 
 @app.route("/admin/forge-benefits/<int:bid>/move", methods=["POST"])
