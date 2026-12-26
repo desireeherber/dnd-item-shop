@@ -12,7 +12,7 @@
     <nav>
       <a href="{{ url_for('index') }}">Shop</a>
       <a href="{{ url_for('forge_benefits') }}">Forge Benefits</a>
-      {% if user and (user['is_admin'] or user['is_manager']) %}<a href="{{ url_for('forge_planner') }}">Schmiede</a>{% endif %}
+      {% if user and (user['is_admin'] or user['is_manager']) %}<a href="{{ url_for('forge_planner') }}">NPC-Arbeits- und Zeitplan</a>{% endif %}
       {% if user %}
         <a href="{{ url_for('my_page') }}">Favoriten</a>
         {% if user['is_admin'] %}

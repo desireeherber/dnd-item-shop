@@ -2010,6 +2010,7 @@ with app.app_context():
 check("kalender: +1 tag = Samstag 4.", forge_add_days(499, 6, 3, 1) == (499, 6, 4) and forge_weekday(499, 6, 4) == "Samstag")
 r = ca.get("/schmiede")
 body148 = r.data.decode()
+check("seite heisst NPC-Arbeits- und Zeitplan", "NPC-Arbeits- und Zeitplan" in ca.get("/schmiede").data.decode())
 check("schmiede-seite erreichbar (admin)", r.status_code == 200 and "Schmiedemeister" in body148 and "NPC-Specialist" in body148)
 check("datum oben angezeigt", "Freitag" in body148 and "Monat des Schaffens" in body148 and "499" in body148)
 check("admin sieht datum-formular", 'name="action" value="set_date"' in body148)
