@@ -1371,8 +1371,11 @@ def forge_planner():
                               (wid, y, m, d, h + dur, h))
                 if clash and request.form.get("overwrite") == "1":
                     db.executemany("DELETE FROM forge_tasks WHERE id = ?", [(c["id"],) for c in clash])
-                else:
-                    assert not clash
+                elif clash:
+                    names = ", ".join(f"'{c2['title']}' ({c2['start_hour']+1}–{c2['start_hour']+c2['duration']} h)"
+                                      for c2 in query("SELECT title, start_hour, duration FROM forge_tasks WHERE id IN (%s)"
+                                                     % ",".join("?" * len(clash)), [c["id"] for c in clash]))
+                    raise ValueError(f"Überlappung: Stunden {h+1}–{h+dur} sind bereits belegt ({names}). Bitte freie Zeitslots auswählen.")
                 secs = [x for x in request.form.getlist("sections") if x in FORGE_SECTIONS]
                 if not secs:
                     wsec = query_one("SELECT section FROM forge_workers WHERE id = ?", (wid,))
@@ -1381,8 +1384,10 @@ def forge_planner():
                            (wid, y, m, d, h, dur, title, ",".join(secs)))
                 db.commit()
                 flash("Task eingetragen.", "success")
+            except ValueError as ve:
+                flash(str(ve), "error")
             except Exception:
-                flash("Ungültige Task (Titel fehlt oder Slot belegt/ueberlappt).", "error")
+                flash("Ungültige Task (Titel fehlt oder Stunden außerhalb 1–12).", "error")
         elif action == "del_task":
             tid = request.form.get("task_id", type=int)
             if tid:

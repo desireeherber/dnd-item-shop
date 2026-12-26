@@ -2162,6 +2162,29 @@ with app.app_context():
     db = get_db()
     db.execute("DELETE FROM forge_tasks WHERE worker_id=?", (ow,)); db.execute("DELETE FROM forge_workers WHERE id=?", (ow,)); db.commit()
 
+# 154. Zwei Tasks pro Tile möglich; Grenz-Überlappung (1-7 & 7-12) -> Fehlermeldung; Löschen einzelner Tasks
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO forge_workers (section, name, description, sort_order) VALUES ('Schmiedemeister','Co', '', 1)")
+    cw = query("SELECT id FROM forge_workers WHERE name='Co'")[0]["id"]
+    db.commit()
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(cw),"y":"499","m":"6","d":"3","start_hour":"0","duration":"6","title":"T1","off":"0"})
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(cw),"y":"499","m":"6","d":"3","start_hour":"6","duration":"6","title":"T2","off":"0"})
+with app.app_context():
+    check("2 tasks coexist im selben tile", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE worker_id=?", (cw,))[0]["c"] == 2)
+# grenzwertig: 1-7 (h0 len7) und 7-12 (h6 len6) -> überlappt Stunde 7
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(cw),"y":"499","m":"6","d":"4","start_hour":"0","duration":"7","title":"A","off":"0"})
+r = ca.post("/schmiede", data={"action":"add_task","worker_id":str(cw),"y":"499","m":"6","d":"4","start_hour":"6","duration":"6","title":"B","off":"0"}, follow_redirects=True)
+check("grenz-ueberlappung 1-7 & 7-12 abgelehnt mit fehlermeldung", "Überlappung" in r.data.decode() and "freie Zeitslots" in r.data.decode())
+with app.app_context():
+    check("clash nicht gespeichert", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE worker_id=? AND title='B'", (cw,))[0]["c"] == 0)
+    t1 = query("SELECT id FROM forge_tasks WHERE worker_id=? AND title='T1'", (cw,))[0]["id"]
+ca.post("/schmiede", data={"action":"del_task","task_id":str(t1),"off":"0"})
+with app.app_context():
+    check("einzelner task löschbar", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE id=?", (t1,))[0]["c"] == 0)
+    db = get_db()
+    db.execute("DELETE FROM forge_tasks WHERE worker_id=?", (cw,)); db.execute("DELETE FROM forge_workers WHERE id=?", (cw,)); db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)
