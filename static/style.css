@@ -430,3 +430,6 @@ td.missing { color: var(--danger); font-style: italic; }
 .forge-slots { display: grid; grid-template-rows: repeat(12, 1fr); gap: 1px; padding: 2px; }
 .forge-slot { min-height: 0.85rem; background: var(--panel-2); border-radius: 3px; cursor: pointer; font-size: 0.62rem; overflow: hidden; padding: 0 2px; }
 .forge-slot.filled { background: var(--accent); color: #fff; cursor: pointer; }
+
+.forge-tile-edit { display: none; float: right; border: none; background: none; cursor: pointer; font-size: 0.7rem; }
+.forge-day:hover .forge-tile-edit { display: inline; }

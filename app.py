@@ -181,7 +181,8 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             worker_id INTEGER NOT NULL REFERENCES forge_workers(id) ON DELETE CASCADE,
             y INTEGER NOT NULL, m INTEGER NOT NULL, d INTEGER NOT NULL,
-            start_hour INTEGER NOT NULL, duration INTEGER NOT NULL, title TEXT NOT NULL
+            start_hour INTEGER NOT NULL, duration INTEGER NOT NULL, title TEXT NOT NULL,
+            sections TEXT NOT NULL DEFAULT ''
         );
         CREATE TABLE IF NOT EXISTS item_classes (
             item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
@@ -218,6 +219,8 @@ def init_db():
     cols = [r["name"] for r in db.execute("PRAGMA table_info(items)").fetchall()]
     if "class_restrictions" not in cols:
         db.execute("ALTER TABLE items ADD COLUMN class_restrictions TEXT NOT NULL DEFAULT ''")
+    if "sections" not in [r["name"] for r in db.execute("PRAGMA table_info(forge_tasks)").fetchall()]:
+        db.execute("ALTER TABLE forge_tasks ADD COLUMN sections TEXT NOT NULL DEFAULT ''")
     for _c in ("teleportation", "communication", "druidic_magic", "dream_magic", "underworld"):
         if _c not in cols:
             db.execute(f"ALTER TABLE items ADD COLUMN {_c} INTEGER NOT NULL DEFAULT 0")
@@ -1337,6 +1340,14 @@ def forge_planner():
                            (section, name, request.form.get("description", "").strip(), mo + 1))
                 db.commit()
                 flash(f"Eintrag '{name}' angelegt.", "success")
+        elif action == "edit_worker":
+            wid = request.form.get("worker_id", type=int)
+            name = request.form.get("name", "").strip()
+            if wid and name:
+                db.execute("UPDATE forge_workers SET name = ?, description = ? WHERE id = ?",
+                           (name, request.form.get("description", "").strip(), wid))
+                db.commit()
+                flash(f"Eintrag '{name}' aktualisiert.", "success")
         elif action == "del_worker":
             wid = request.form.get("worker_id", type=int)
             if wid:
@@ -1358,8 +1369,12 @@ def forge_planner():
                                   "AND start_hour < ? AND start_hour + duration > ?",
                                   (wid, y, m, d, h + dur, h))
                 assert clash is None
-                db.execute("INSERT INTO forge_tasks (worker_id, y, m, d, start_hour, duration, title) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                           (wid, y, m, d, h, dur, title))
+                secs = [x for x in request.form.getlist("sections") if x in FORGE_SECTIONS]
+                if not secs:
+                    wsec = query_one("SELECT section FROM forge_workers WHERE id = ?", (wid,))
+                    secs = [wsec["section"]] if wsec else []
+                db.execute("INSERT INTO forge_tasks (worker_id, y, m, d, start_hour, duration, title, sections) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                           (wid, y, m, d, h, dur, title, ",".join(secs)))
                 db.commit()
                 flash("Task eingetragen.", "success")
             except Exception:
@@ -1396,9 +1411,14 @@ def forge_planner():
     workers = {}
     for sec in FORGE_SECTIONS:
         workers[sec] = query("SELECT * FROM forge_workers WHERE section = ? ORDER BY sort_order, id", (sec,))
+    worker_tasknames = {}
+    for w in query("SELECT id FROM forge_workers"):
+        worker_tasknames[w["id"]] = [r["title"] for r in query(
+            "SELECT title FROM forge_tasks WHERE worker_id = ? ORDER BY y, m, d, start_hour", (w["id"],))]
     return render_template("forge.html", user=user, off=off, days=days, day_tasks=day_tasks,
                            cur=(cy, cm, cd), months=FORGE_MONTHS, weekdays=FORGE_WEEKDAYS,
-                           slots=FORGE_SLOTS, sections=FORGE_SECTIONS, workers=workers)
+                           slots=FORGE_SLOTS, sections=FORGE_SECTIONS, workers=workers,
+                           worker_tasknames=worker_tasknames)
 
 
 @app.route("/admin/forge-benefits/<int:bid>/move", methods=["POST"])

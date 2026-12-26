@@ -2048,6 +2048,32 @@ with app.app_context():
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('forge_current_date', '499-6-3')")
     db.commit()
 
+# 149. Schmiede: Eintraege bearbeiten, Tile-Edit-Button, Tasks mehreren Sektionen (Block), Hover zeigt Taskname
+ca.post("/schmiede", data={"action": "add_worker", "section": "Schmiedemeister", "name": "Borin", "description": "alt", "off": "0"})
+with app.app_context():
+    wid149 = query("SELECT id FROM forge_workers WHERE name = 'Borin'")[0]["id"]
+ca.post("/schmiede", data={"action": "edit_worker", "worker_id": str(wid149), "name": "Borin II", "description": "neu", "off": "0"})
+with app.app_context():
+    r149 = query("SELECT name, description FROM forge_workers WHERE id = ?", (wid149,))[0]
+    check("eintrag bearbeitbar (name+desc)", r149["name"] == "Borin II" and r149["description"] == "neu")
+r = ca.get("/schmiede")
+b149 = r.data.decode()
+check("edit-formular pro eintrag", f'id="edit-{wid149}"' in b149 and "forge-edit-btn" in b149)
+check("tile-edit-button pro tile (hover)", "forge-tile-edit" in b149)
+# task beiden sektionen zuweisen -> block
+ca.post("/schmiede", data={"action": "add_task", "worker_id": str(wid149), "y": "499", "m": "6", "d": "3", "start_hour": "0", "duration": "4", "title": "BlockTask", "sections": ["Schmiedemeister", "NPC-Specialist"], "off": "0"})
+with app.app_context():
+    secs149 = query("SELECT sections FROM forge_tasks WHERE title = 'BlockTask'")[0]["sections"]
+    check("task beiden sektionen = block", secs149 == "Schmiedemeister,NPC-Specialist")
+    check("hover zeigt taskname", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE worker_id = ?", (wid149,))[0]["c"] == 1)
+r = ca.get("/schmiede")
+check("task-name in worker-hover-Daten", "BlockTask" in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM forge_tasks WHERE worker_id = ?", (wid149,))
+    db.execute("DELETE FROM forge_workers WHERE id = ?", (wid149,))
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

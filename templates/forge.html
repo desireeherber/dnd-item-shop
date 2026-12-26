@@ -40,9 +40,18 @@
 
   {% for w in workers[sec] %}
     <div class="forge-row">
-      <div class="forge-worker">
+      <div class="forge-worker" data-worker-id="{{ w.id }}" data-tasks="{{ worker_tasknames.get(w.id, [])|join(' | ') }}" title="Klicken zeigt Tasks">
         <strong>{{ w.name }}</strong>
+        <button type="button" class="btn small forge-edit-btn" data-wid="{{ w.id }}" title="Bearbeiten">✏️</button>
         <div class="muted" style="font-size: 0.8rem;">{{ w.description }}</div>
+        <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form forge-edit-form" id="edit-{{ w.id }}" style="display:none; margin-top: 0.3rem;">
+          <input type="hidden" name="action" value="edit_worker">
+          <input type="hidden" name="worker_id" value="{{ w.id }}">
+          <input type="hidden" name="off" value="{{ off }}">
+          <input type="text" name="name" value="{{ w.name }}" required style="width: 8rem;">
+          <input type="text" name="description" value="{{ w.description }}" style="width: 8rem;">
+          <button type="submit" class="btn small">Speichern</button>
+        </form>
         <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form">
           <input type="hidden" name="action" value="del_worker">
           <input type="hidden" name="worker_id" value="{{ w.id }}">
@@ -57,6 +66,7 @@
             <div class="forge-day-head">
               {{ weekdays[(6 + (y-499)*360 + (m-1)*30 + (d-1)) % 7][:2] }} {{ d }}. {{ months[m-1]|replace('Monat der ','')|replace('Monat des ','') }}
               {% if is_cur %}<span class="tag">heute</span>{% endif %}
+              <button type="button" class="forge-tile-edit" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}" title="Task zuweisen">✏️</button>
             </div>
             <div class="forge-slots" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}">
               {% set dayrows = day_tasks[(y, m, d)]|selectattr('worker_id', 'equalto', w.id)|list %}
@@ -94,6 +104,7 @@
   <input type="hidden" name="start_hour" id="tf-h">
   <input type="hidden" name="duration" id="tf-dur">
   <input type="hidden" name="title" id="tf-title">
+  <span id="tf-sections"></span>
   <input type="hidden" name="off" value="{{ off }}">
 </form>
 <form id="del-form" method="post" action="{{ url_for('forge_planner') }}" style="display:none;">
@@ -104,6 +115,53 @@
 {% endblock %}
 {% block scripts %}
 <script>
+document.querySelectorAll(".forge-edit-btn").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var f = document.getElementById("edit-" + b.dataset.wid);
+    f.style.display = f.style.display === "none" ? "" : "none";
+  });
+});
+document.querySelectorAll(".forge-worker").forEach(function (el) {
+  var show = function () {
+    var t = el.dataset.tasks || "(keine Tasks)";
+    alert("Tasks von " + el.querySelector("strong").textContent + ":\n" + t);
+  };
+  el.addEventListener("click", function (e) { if (!e.target.closest("form") && !e.target.closest("button")) show(); });
+  el.addEventListener("mouseenter", function () {
+    el.title = (el.dataset.tasks || "(keine Tasks)");
+  });
+});
+document.querySelectorAll(".forge-tile-edit").forEach(function (b) {
+  b.addEventListener("click", function (e) {
+    e.stopPropagation();
+    var title = prompt("Task-Name:");
+    if (!title) return;
+    var dur = parseInt(prompt("Dauer in Stunden (1-12):", "1"), 10);
+    if (!dur || dur < 1 || dur > 12) { alert("Ungültige Dauer."); return; }
+    var h = parseInt(prompt("Startstunde (0-11):", "0"), 10);
+    if (isNaN(h) || h < 0 || h > 11) { alert("Ungültige Stunde."); return; }
+    var secSel = prompt("Sektion(en): 'schmiedemeister', 'npc' oder 'beide'", "beide");
+    var secs = [];
+    if (secSel === "beide") secs = ["Schmiedemeister", "NPC-Specialist"];
+    else if (secSel === "schmiedemeister") secs = ["Schmiedemeister"];
+    else if (secSel === "npc") secs = ["NPC-Specialist"];
+    document.getElementById("tf-worker").value = b.dataset.worker;
+    document.getElementById("tf-y").value = b.dataset.y;
+    document.getElementById("tf-m").value = b.dataset.m;
+    document.getElementById("tf-d").value = b.dataset.d;
+    document.getElementById("tf-h").value = h;
+    document.getElementById("tf-dur").value = dur;
+    document.getElementById("tf-title").value = title;
+    var box = document.getElementById("tf-sections");
+    box.innerHTML = "";
+    secs.forEach(function (s) {
+      var i = document.createElement("input");
+      i.type = "hidden"; i.name = "sections"; i.value = s;
+      box.appendChild(i);
+    });
+    document.getElementById("task-form").submit();
+  });
+});
 document.querySelectorAll(".forge-slots").forEach(function (box) {
   box.addEventListener("click", function (e) {
     var slot = e.target.closest(".forge-slot");
