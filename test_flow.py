@@ -2185,6 +2185,22 @@ with app.app_context():
     db = get_db()
     db.execute("DELETE FROM forge_tasks WHERE worker_id=?", (cw,)); db.execute("DELETE FROM forge_workers WHERE id=?", (cw,)); db.commit()
 
+# 155. Edit-Menü: vorhandene Einträge als hover-rows mit edit/delete
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO forge_workers (section, name, description, sort_order) VALUES ('Schmiedemeister','EM', '', 1)")
+    ew = query("SELECT id FROM forge_workers WHERE name='EM'")[0]["id"]
+    db.commit()
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(ew),"y":"499","m":"6","d":"3","start_hour":"0","duration":"6","title":"Vorhanden","off":"0"})
+r = ca.get("/schmiede").data.decode()
+check("raw task-daten mit id/h/dur", "__dayTasksRaw" in r and "Vorhanden" in r)
+js155 = open("static/app.js").read()
+check("js: sm-existing rows mit edit/del", "sm-existing-row" in js155 and "sm-edit" in js155 and "sm-del" in js155)
+check("css: hover zeigt aktionen", "sm-existing-row:hover .sm-existing-actions" in open("static/style.css").read())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM forge_tasks WHERE worker_id=?", (ew,)); db.execute("DELETE FROM forge_workers WHERE id=?", (ew,)); db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

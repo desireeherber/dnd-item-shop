@@ -102,7 +102,7 @@
 <div id="slot-modal" class="slot-modal" style="display:none;">
   <div class="slot-modal-box">
     <div class="slot-modal-title">Stunden markieren – <span id="sm-date"></span></div>
-    <div id="sm-existing" class="muted" style="font-size: 0.75rem; margin-bottom: 0.4rem;"></div>
+    <div id="sm-existing" class="sm-existing"></div>
     <div class="slot-modal-slots" id="sm-slots"></div>
     <div class="slot-modal-actions">
       <button type="button" class="btn small" id="sm-ok">Bestätigen</button>
@@ -112,6 +112,7 @@
 </div>
 <script>
 window.__dayTasks = {{ day_tasks_js|safe }};
+window.__dayTasksRaw = {{ day_tasks_raw|safe }};
 </script>
 <form id="task-form" method="post" action="{{ url_for('forge_planner') }}" style="display:none;">
   <input type="hidden" name="action" value="add_task">

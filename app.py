@@ -1421,11 +1421,15 @@ def forge_planner():
     for sec in FORGE_SECTIONS:
         workers[sec] = query("SELECT * FROM forge_workers WHERE section = ? ORDER BY sort_order, id", (sec,))
     day_tasks_js = {}
+    day_tasks_raw = {}
     for (y, m, d), rows in day_tasks.items():
         for r in rows:
             day_tasks_js.setdefault(f"{r['worker_id']}|{y}-{m}-{d}", []).append(
                 f"{r['title']} ({r['start_hour']+1}–{r['start_hour']+r['duration']} h)")
+            day_tasks_raw.setdefault(f"{r['worker_id']}|{y}-{m}-{d}", []).append(
+                {"id": r["id"], "title": r["title"], "h": r["start_hour"], "dur": r["duration"]})
     day_tasks_js = json.dumps(day_tasks_js)
+    day_tasks_raw = json.dumps(day_tasks_raw)
     worker_tasknames = {}
     for w in query("SELECT id FROM forge_workers"):
         worker_tasknames[w["id"]] = [r["title"] for r in query(
@@ -1433,7 +1437,7 @@ def forge_planner():
     return render_template("forge.html", user=user, off=off, days=days, day_tasks=day_tasks,
                            cur=(cy, cm, cd), months=FORGE_MONTHS, weekdays=FORGE_WEEKDAYS,
                            slots=FORGE_SLOTS, sections=FORGE_SECTIONS, workers=workers,
-                           worker_tasknames=worker_tasknames, day_tasks_js=day_tasks_js)
+                           worker_tasknames=worker_tasknames, day_tasks_js=day_tasks_js, day_tasks_raw=day_tasks_raw)
 
 
 @app.route("/admin/forge-benefits/<int:bid>/move", methods=["POST"])

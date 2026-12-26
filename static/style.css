@@ -453,3 +453,9 @@ td.missing { color: var(--danger); font-style: italic; }
 .forge-slot.filled.shade-3 { background: #a26619 !important; }
 .forge-slot.filled.shade-4 { background: #8f5814 !important; }
 .forge-slot.filled.shade-5, .forge-slot.filled.shade-6, .forge-slot.filled.shade-7, .forge-slot.filled.shade-8, .forge-slot.filled.shade-9, .forge-slot.filled.shade-10, .forge-slot.filled.shade-11, .forge-slot.filled.shade-12 { background: #7c4c10 !important; }
+
+.sm-existing { margin-bottom: 0.4rem; display: flex; flex-direction: column; gap: 2px; }
+.sm-existing-row { display: flex; justify-content: space-between; font-size: 0.75rem; background: #eee; border-radius: 4px; padding: 2px 6px; }
+.sm-existing-actions { display: none; gap: 2px; }
+.sm-existing-row:hover .sm-existing-actions { display: inline-flex; }
+.sm-existing-actions button { border: none; background: none; cursor: pointer; font-size: 0.75rem; }

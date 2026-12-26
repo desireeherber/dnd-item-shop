@@ -265,8 +265,41 @@ document.querySelectorAll(".forge-tile-edit").forEach(function (b) {
     var slotsBox = document.getElementById("sm-slots");
     document.getElementById("sm-date").textContent = b.dataset.d + "." + b.dataset.m + "." + b.dataset.y;
     var ex = document.getElementById("sm-existing");
-    var rows = (window.__dayTasks && window.__dayTasks[b.dataset.worker + "|" + b.dataset.y + "-" + b.dataset.m + "-" + b.dataset.d]) || [];
-    ex.textContent = rows.length ? "Bereits vorhanden: " + rows.join(", ") + " (Auswahl überschreibt)" : "Noch keine Einträge an diesem Tag.";
+    var key = b.dataset.worker + "|" + b.dataset.y + "-" + b.dataset.m + "-" + b.dataset.d;
+    var rows = (window.__dayTasksRaw && window.__dayTasksRaw[key]) || [];
+    ex.innerHTML = "";
+    if (!rows.length) { ex.innerHTML = '<span class="muted" style="font-size:0.75rem;">Noch keine Einträge an diesem Tag.</span>'; }
+    rows.forEach(function (r) {
+      var row = document.createElement("div");
+      row.className = "sm-existing-row";
+      row.innerHTML = '<span>' + r.title + ' (' + (r.h + 1) + '–' + (r.h + r.dur) + ' h)</span>' +
+        '<span class="sm-existing-actions"><button type="button" class="sm-edit" title="Bearbeiten">✏️</button>' +
+        '<button type="button" class="sm-del" title="Löschen">🗑</button></span>';
+      row.querySelector(".sm-del").addEventListener("click", function () {
+        if (confirm("Task '" + r.title + "' löschen?")) {
+          document.getElementById("df-id").value = r.id;
+          document.getElementById("del-form").submit();
+        }
+      });
+      row.querySelector(".sm-edit").addEventListener("click", function () {
+        selStart = r.h; selEnd = r.h + r.dur - 1; paint();
+        var nt = prompt("Task-Name:", r.title);
+        if (nt) {
+          document.getElementById("tf-worker").value = modal.dataset.worker;
+          document.getElementById("tf-y").value = modal.dataset.y;
+          document.getElementById("tf-m").value = modal.dataset.m;
+          document.getElementById("tf-d").value = modal.dataset.d;
+          document.getElementById("tf-h").value = r.h;
+          document.getElementById("tf-dur").value = r.dur;
+          document.getElementById("tf-title").value = nt;
+          document.getElementById("tf-sections").innerHTML = "";
+          var ow = document.createElement("input"); ow.type = "hidden"; ow.name = "overwrite"; ow.value = "1";
+          document.getElementById("task-form").appendChild(ow);
+          document.getElementById("task-form").submit();
+        }
+      });
+      ex.appendChild(row);
+    });
     modal.dataset.worker = b.dataset.worker;
     modal.dataset.y = b.dataset.y; modal.dataset.m = b.dataset.m; modal.dataset.d = b.dataset.d;
     slotsBox.innerHTML = "";
