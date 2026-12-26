@@ -63,7 +63,7 @@
           {% set is_cur = (y, m, d) == cur %}
           <div class="forge-day {% if is_cur %}forge-day-cur{% endif %}">
             <div class="forge-day-head">
-              {{ weekdays[(6 + (y-499)*360 + (m-1)*30 + (d-1)) % 7][:2] }} {{ d }}. {{ months[m-1]|replace('Monat der ','')|replace('Monat des ','') }}
+              {{ weekdays[(6 + (y-499)*360 + (m-1)*30 + (d-1)) % 7][:2] }} {{ d }}. {{ months[m-1]|replace('Monat der ','')|replace('Monat des ','')|replace('Schaffens','Schaffen') }}
               <button type="button" class="forge-tile-edit" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}" title="Task zuweisen">✏️</button>
             </div>
             <div class="forge-slots" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}">
