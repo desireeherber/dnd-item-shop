@@ -26,7 +26,7 @@ UPLOAD_DIR = os.path.join(INSTANCE_DIR, "uploads")
 os.makedirs(INSTANCE_DIR, exist_ok=True)
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
-DATABASE = os.path.join(INSTANCE_DIR, "shop.db")
+DATABASE = os.environ.get("SHOP_DB") or os.path.join(INSTANCE_DIR, "shop.db")
 ALLOWED_IMAGE_EXT = {"png", "jpg", "jpeg", "gif", "webp"}
 
 app = Flask(__name__)
