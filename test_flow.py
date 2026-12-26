@@ -2135,10 +2135,14 @@ with app.app_context():
 # spieler ohne staff-Rechte nicht
 with app.app_context():
     if not query("SELECT id FROM users WHERE username='spieler'"):
-        get_db().execute("INSERT INTO users (username, password_hash, password_plain, is_admin, is_manager) VALUES ('spieler2', 'x', 'x', 0, 0)")
+        from werkzeug.security import generate_password_hash
+        get_db().execute("INSERT INTO users (username, password_hash, password_plain, is_admin, is_manager) VALUES ('spieler2', ?, 'x', 0, 0)", (generate_password_hash('x'),))
         get_db().commit()
 c3 = app.test_client(); c3.post("/login", data={"username":"spieler2","password":"x"})
-check("spieler hat keinen zugriff auf zeitplan", c3.get("/schmiede").status_code in (302, 403))
+check("spieler sieht zeitplan (lesen)", c3.get("/schmiede").status_code == 200)
+check("spieler sieht keine aktionen", "forge-tile-edit" not in c3.get("/schmiede").data.decode())
+r = c3.post("/schmiede", data={"action":"add_worker","section":"Schmiedemeister","name":"Nope","description":"","off":"0"}, follow_redirects=True)
+check("spieler kann nicht anlegen", "Nope" not in ca.get("/schmiede").data.decode())
 
 # 153. Slot-Popup zeigt vorhandene Tasks + Überschreiben möglich
 with app.app_context():

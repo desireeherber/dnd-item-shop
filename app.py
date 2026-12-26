@@ -1326,11 +1326,13 @@ FORGE_SECTIONS = ("Schmiedemeister", "NPC-Specialist")
 
 
 @app.route("/schmiede", methods=["GET", "POST"])
-@staff_required
 def forge_planner():
     db = get_db()
     user = current_user()
     if request.method == "POST":
+        if not (user and (user["is_admin"] or user["is_manager"])):
+            flash("Bitte als Verwalter/Admin einloggen zum Bearbeiten.", "error")
+            return redirect(url_for("forge_planner", off=request.args.get("off", 0)))
         action = request.form.get("action", "")
         if action == "add_worker":
             section = request.form.get("section", "")
