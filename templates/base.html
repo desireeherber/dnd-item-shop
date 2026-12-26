@@ -3,33 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Mithralschmiede Katalog{% endblock %}</title>
+  <title>{% block title %}Mithral Forge Catalog{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}">⚔️ Mithralschmiede Katalog</a>
+    <a class="brand" href="{{ url_for('index') }}">⚔️ Mithral Forge Catalog</a>
     <nav>
       <a href="{{ url_for('index') }}">Shop</a>
       <a href="{{ url_for('forge_benefits') }}">Forge Benefits</a>
-      <a href="{{ url_for('forge_planner') }}">NPC-Arbeits- und Zeitplan</a>
+      <a href="{{ url_for('forge_planner') }}">NPC Work & Time Planner</a>
       {% if user %}
-        <a href="{{ url_for('my_page') }}">Favoriten</a>
+        <a href="{{ url_for('my_page') }}">Favorites</a>
         {% if user['is_admin'] %}
           <details class="nav-dd">
-            <summary>Katalog verwalten ▾</summary>
+            <summary>Manage catalog ▾</summary>
             <div class="nav-dd-menu">
               <a href="{{ url_for('admin_item_new') }}">Create Item</a>
-              <a href="{{ url_for('admin_items') }}">Items verwalten</a>
-              <a href="{{ url_for('admin_materials') }}">Materialübersicht</a>
-              <a href="{{ url_for('admin_categories') }}">Kategorien verwalten</a>
+              <a href="{{ url_for('admin_items') }}">Manage items</a>
+              <a href="{{ url_for('admin_materials') }}">Material overview</a>
+              <a href="{{ url_for('admin_categories') }}">Categories verwalten</a>
             </div>
           </details>
           <details class="nav-dd">
             <summary>Administration ▾</summary>
             <div class="nav-dd-menu">
-              <a href="{{ url_for('admin_config') }}">Admin: Config</a>
-              <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
+              <a href="{{ url_for('admin_config') }}">Admin: Settings</a>
+              <a href="{{ url_for('admin_users') }}">Admin: User</a>
               <a href="{{ url_for('admin_export_xlsx') }}">Admin: Export (Excel)</a>
           <form method="post" action="{{ url_for('admin_import_xlsx') }}" enctype="multipart/form-data" class="inline-form" style="display:inline;">
             <input type="file" name="file" accept=".xlsx" required>
@@ -38,13 +38,13 @@
             </div>
           </details>
         {% elif user['is_manager'] %}
-          <a href="{{ url_for('admin_items') }}">Verwaltung: Items</a>
+          <a href="{{ url_for('admin_items') }}">Manager: Items</a>
         {% endif %}
         <span class="user-chip">{{ user['username'] }}</span>
         <a href="{{ url_for('logout') }}">Logout</a>
       {% else %}
         <a href="{{ url_for('login') }}">Login</a>
-        <a href="{{ url_for('register') }}">Registrieren</a>
+        <a href="{{ url_for('register') }}">Register</a>
       {% endif %}
     </nav>
   </header>
@@ -74,10 +74,10 @@ document.addEventListener("DOMContentLoaded", function () {
     var tryLock = function () {
       if (screen.orientation && screen.orientation.lock) {
         screen.orientation.lock("landscape").catch(function () {
-          alert("Bitte das Gerät manuell ins Querformat drehen.");
+          alert("Please rotate your device to landscape manually.");
         });
       } else {
-        alert("Bitte das Gerät manuell ins Querformat drehen.");
+        alert("Please rotate your device to landscape manually.");
       }
     };
     if (document.documentElement.requestFullscreen) {
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 <div id="img-overlay" class="img-overlay" hidden>
-  <button id="img-overlay-close" class="img-overlay-close" aria-label="Schließen">✕</button>
+  <button id="img-overlay-close" class="img-overlay-close" aria-label="Close">✕</button>
   <img id="img-overlay-img" src="" alt="">
 </div>
 <script>

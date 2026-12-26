@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% block title %}NPC-Arbeits- und Zeitplan{% endblock %}
+{% block title %}NPC Work & Time Planner{% endblock %}
 {% block content %}
-<h1>🔨 NPC-Arbeits- und Zeitplan</h1>
+<h1>🔨 NPC Work & Time Planner</h1>
 
 <div class="forge-date-bar">
-  <strong>Aktuelles Datum:</strong>
+  <strong>Aktuelles Date:</strong>
   {{ weekdays[(6 + (cur[0]-499)*360 + (cur[1]-1)*30 + (cur[2]-1)) % 7] }},
   {{ cur[2] }}. {{ months[cur[1]-1] }} {{ cur[0] }}
   {% if user and user['is_admin'] %}
     <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form" style="margin-left: 1rem;">
       <input type="hidden" name="action" value="set_date">
       <input type="hidden" name="off" value="{{ off }}">
-      <input type="number" name="d" min="1" max="30" value="{{ cur[2] }}" style="width: 3.5rem;" title="Tag">
+      <input type="number" name="d" min="1" max="30" value="{{ cur[2] }}" style="width: 3.5rem;" title="Day">
       <select name="m">
         {% for i in range(1, 13) %}<option value="{{ i }}" {% if i == cur[1] %}selected{% endif %}>{{ i }}. {{ months[i-1] }}</option>{% endfor %}
       </select>
-      <input type="number" name="y" min="499" value="{{ cur[0] }}" style="width: 4.5rem;" title="Jahr">
-      <button type="submit" class="btn small">Datum speichern</button>
+      <input type="number" name="y" min="499" value="{{ cur[0] }}" style="width: 4.5rem;" title="Year">
+      <button type="submit" class="btn small">Save date</button>
     </form>
   {% endif %}
 </div>
 
 <div class="forge-nav">
-  <span class="muted">Angezeigt ab {{ days[0][2] }}. {{ months[days[0][1]-1] }} {{ days[0][0] }} (pro Eintrag per Pfeil verschiebbar)</span>
+  <span class="muted">Shown from {{ days[0][2] }}. {{ months[days[0][1]-1] }} {{ days[0][0] }} (per entry, use arrows)</span>
 </div>
 
 {% for sec in sections %}
@@ -33,16 +33,16 @@
     <input type="hidden" name="section" value="{{ sec }}">
     <input type="hidden" name="off" value="{{ off }}">
     <input type="text" name="name" placeholder="Name" required>
-    <textarea name="description" placeholder="Kurzbeschreibung" rows="2" style="width: 16rem;"></textarea>
-    <button type="submit" class="btn small">+ Eintrag</button>
+    <textarea name="description" placeholder="Short description" rows="2" style="width: 16rem;"></textarea>
+    <button type="submit" class="btn small">+ Entry</button>
   </form>
   {% endif %}
 
   {% for w in workers[sec] %}
     <div class="forge-row">
-      <div class="forge-worker" data-worker-id="{{ w.id }}" data-tasks="{{ worker_tasknames.get(w.id, [])|join(' | ') }}" title="Klicken zeigt Tasks">
+      <div class="forge-worker" data-worker-id="{{ w.id }}" data-tasks="{{ worker_tasknames.get(w.id, [])|join(' | ') }}" title="Click to show tasks">
         <strong>{{ w.name }}</strong>
-        {% if user and (user['is_admin'] or user['is_manager']) %}<button type="button" class="btn small forge-edit-btn" data-wid="{{ w.id }}" title="Bearbeiten">✏️</button>{% endif %}
+        {% if user and (user['is_admin'] or user['is_manager']) %}<button type="button" class="btn small forge-edit-btn" data-wid="{{ w.id }}" title="Edit">✏️</button>{% endif %}
         <div class="muted forge-desc" style="font-size: 0.8rem;">{{ w.description }}</div>
         {% if user and (user['is_admin'] or user['is_manager']) %}<form method="post" action="{{ url_for('forge_planner') }}" class="inline-form forge-edit-form" id="edit-{{ w.id }}" style="display:none; margin-top: 0.3rem;">
           <input type="hidden" name="action" value="edit_worker">
@@ -50,7 +50,7 @@
           <input type="hidden" name="off" value="{{ off }}">
           <input type="text" name="name" value="{{ w.name }}" required style="width: 8rem;">
           <textarea name="description" rows="2" style="width: 8rem;">{{ w.description }}</textarea>
-          <button type="submit" class="btn small">Speichern</button>
+          <button type="submit" class="btn small">Save</button>
         </form>{% endif %}
         {% if user and (user['is_admin'] or user['is_manager']) %}<form method="post" action="{{ url_for('forge_planner') }}" class="inline-form">
           <input type="hidden" name="action" value="del_worker">
@@ -59,7 +59,7 @@
           <button type="submit" class="btn small danger">🗑</button>
         </form>{% endif %}
       </div>
-      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off-1) }}" title="1 Tag zurück">◀</a>
+      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off-1) }}" title="1 day back">◀</a>
       <div class="forge-days">
         {% for (y, m, d) in days %}
           {% set is_cur = (y, m, d) == cur %}
@@ -73,31 +73,31 @@
             <div class="forge-slots" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}">
               {% set dayrows = day_tasks[(y, m, d)]|selectattr('worker_id', 'equalto', w.id)|list %}
               {% for h in range(slots) %}
-                <div class="forge-slot" data-h="{{ h }}" title="Stunde {{ h+1 }} – klicken für Task"></div>
+                <div class="forge-slot" data-h="{{ h }}" title="Stunde {{ h+1 }} – click for task"></div>
               {% endfor %}
               {% for r in dayrows %}
-                <div class="forge-task{% set _c = loop.index0 %}{% if _c > 0 %} shade-{{ _c + 1 }}{% endif %}" style="top: {{ (r.start_hour / 12 * 100)|round(4) }}%; height: {{ (r.duration / 12 * 100)|round(4) }}%;" data-task="{{ r.id }}" title="{{ r.title }} ({{ r.start_hour+1 }}–{{ r.start_hour + r.duration }} h) – klicken zum Löschen">{{ r.title }}</div>
+                <div class="forge-task{% set _c = loop.index0 %}{% if _c > 0 %} shade-{{ _c + 1 }}{% endif %}" style="top: {{ (r.start_hour / 12 * 100)|round(4) }}%; height: {{ (r.duration / 12 * 100)|round(4) }}%;" data-task="{{ r.id }}" title="{{ r.title }} ({{ r.start_hour+1 }}–{{ r.start_hour + r.duration }} h) – click to delete">{{ r.title }}</div>
               {% endfor %}
             </div>
             </div>
           </div>
         {% endfor %}
       </div>
-      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off+1) }}" title="1 Tag vor">▶</a>
+      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off+1) }}" title="1 day forward">▶</a>
     </div>
   {% else %}
-    <p class="muted">Noch keine Einträge.</p>
+    <p class="muted">No entries yet.</p>
   {% endfor %}
 {% endfor %}
 
 <div id="slot-modal" class="slot-modal" style="display:none;">
   <div class="slot-modal-box">
-    <div class="slot-modal-title">Stunden markieren – <span id="sm-date"></span></div>
+    <div class="slot-modal-title">Select hours – <span id="sm-date"></span></div>
     <div id="sm-existing" class="sm-existing"></div>
     <div class="slot-modal-slots" id="sm-slots"></div>
     <div class="slot-modal-actions">
-      <button type="button" class="btn small" id="sm-ok">Bestätigen</button>
-      <button type="button" class="btn small" id="sm-cancel">Abbrechen</button>
+      <button type="button" class="btn small" id="sm-ok">Confirm</button>
+      <button type="button" class="btn small" id="sm-cancel">Cancel</button>
     </div>
   </div>
 </div>

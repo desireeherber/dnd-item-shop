@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Materialübersicht – Mithralschmiede Katalog{% endblock %}
+{% block title %}Material overview – Mithral Forge Catalog{% endblock %}
 {% block content %}
-<h1>🧪 Materialübersicht</h1>
-<p class="muted">Alle Materialien, gruppiert nach Seltenheit. Namen und Seltenheit lassen sich ändern – Namensänderungen gelten automatisch für alle Items mit diesem Material.</p>
+<h1>🧪 Material overview</h1>
+<p class="muted">All materials, grouped by Rarity. Namen und Rarity lassen sich ändern – Namensänderungen gelten automatisch für alle Items mit diesem Material.</p>
 
 <form method="post" action="{{ url_for('admin_materials') }}" class="inline-form" style="margin-bottom: 1rem;">
   <input type="hidden" name="action" value="add">
-  <input type="text" name="name" placeholder="Neues Material" required>
+  <input type="text" name="name" placeholder="New material" required>
   <select name="rarity">
     <option value="normal">Normal</option>
     <option value="rare">Rare</option>
@@ -15,7 +15,7 @@
     <option value="very_special">Very Special</option>
     <option value="consumable">Consumable</option>
   </select>
-  <button type="submit" class="btn small">+ Anlegen</button>
+  <button type="submit" class="btn small">+ Add</button>
 </form>
 
 <form method="post" action="{{ url_for('admin_materials') }}">
@@ -25,7 +25,7 @@
   <h2>{{ labels.get(rar, rar) }}</h2>
   <table class="req-table">
     <thead>
-      <tr><th>Material</th><th>Umbenennen in</th><th>Verwendet in</th><th>Seltenheit</th></tr>
+      <tr><th>Material</th><th>Rename to</th><th>Used in</th><th>Rarity</th></tr>
     </thead>
     <tbody>
       {% for m in items %}
@@ -42,17 +42,17 @@
               <option value="very_special" {% if m.rarity == 'very_special' %}selected{% endif %}>Very Special</option>
               <option value="consumable" {% if m.rarity == 'consumable' %}selected{% endif %}>Consumable</option>
             </select>
-            <button type="submit" class="btn small">Speichern</button>
+            <button type="submit" class="btn small">Save</button>
           </td>
         </tr>
       {% else %}
-        <tr><td colspan="4" class="muted">Keine Materialien in dieser Seltenheit.</td></tr>
+        <tr><td colspan="4" class="muted">Keine Materialien in dieser Rarity.</td></tr>
       {% endfor %}
     </tbody>
   </table>
 {% endfor %}
   <div class="filter-actions">
-    <button type="submit" class="btn">Änderungen speichern &amp; auf alle Items durchsetzen</button>
+    <button type="submit" class="btn">Save changes &amp; auf alle Items durchsetzen</button>
   </div>
 </form>
 {% endblock %}

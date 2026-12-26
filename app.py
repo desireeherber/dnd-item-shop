@@ -45,11 +45,11 @@ else:
     app.secret_key = key
 
 OFFICIAL_RARITIES = [
-    "Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Artifact",
+    "Common", "Uncommon", "Rare", "Very Rare", "Legendary",
 ]
 RARITY_MIGRATION = {
-    "Gewöhnlich": "Common", "Ungewöhnlich": "Uncommon", "Selten": "Rare",
-    "Sehr selten": "Very Rare", "Legendär": "Legendary", "Artefakt": "Artifact",
+    "Common": "Common", "Uncommon": "Uncommon", "Selten": "Rare",
+    "Sehr selten": "Very Rare", "Legendary": "Legendary", "Artefakt": "Artifact",
 }
 
 MAX_MATERIALS = 3
@@ -274,7 +274,7 @@ def init_db():
             db.execute("UPDATE items SET description = '', rarity_id = (SELECT id FROM rarities WHERE name = 'Uncommon') WHERE name = ?", (_n,))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('fix_newseed_desc_rarity_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'special_material_rarity_v1'"):
-        # explicit-change-ok: "Special Material" als Seltenheit 'special' markieren
+        # explicit-change-ok: "Special Material" als Rarity 'special' markieren
         db.execute("UPDATE materials SET rarity = 'very_special' WHERE name = 'Special Material' OR rarity = 'special'")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('special_material_rarity_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'split_special_rarity_v1'"):
@@ -293,7 +293,7 @@ def init_db():
             db.execute("DELETE FROM items WHERE name = ?", (_n,))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('tombstone_deleted_seeds_v1', '1')")
     if not query_one("SELECT value FROM settings WHERE key = 'explicit_delete_plus1waffe_v2'"):
-        # explicit-delete-ok: vom Nutzer explizit angefordert ("+1 Waffe" aus DB entfernen)
+        # explicit-delete-ok: vom User explizit angefordert ("+1 Waffe" aus DB entfernen)
         db.execute("DELETE FROM wishlist WHERE item_id IN (SELECT id FROM items WHERE name = '+1 Waffe')")
         db.execute("DELETE FROM item_materials WHERE item_id IN (SELECT id FROM items WHERE name = '+1 Waffe')")
         db.execute("DELETE FROM items WHERE name = '+1 Waffe'")
@@ -325,18 +325,7 @@ def init_db():
                      ("manager_see_hidden", "0"), ("manager_see_invisible", "0")):
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (key, val))
     uncommon = query_one("SELECT id FROM rarities WHERE name = 'Uncommon'")
-    seed_items = [
-        ("Bracers of Defense", "Sturdy bracers that grant a bonus to Armor Class while wearing no armor. (Placeholder text – edit in admin.)"),
-        ("Circlet of Blasting", "A silver circlet that can channel stored force into a blast of force damage. (Placeholder text – edit in admin.)"),
-        ("Gauntlets of Ogre Power", "Iron gauntlets that make the wearer's Strength score 19 while worn. (Placeholder text – edit in admin.)"),
-        ("Gem of Seeing", "A cut gemstone that lets the holder see invisible creatures and objects for a limited time per day. (Placeholder text – edit in admin.)"),
-        ("Gloves of Missile Snaring", "Gloves that catch and hold incoming ranged projectiles before they hit. (Placeholder text – edit in admin.)"),
-        ("Goggles of Night", "Goggles that grant darkvision to the wearer while they are on. (Placeholder text – edit in admin.)"),
-        ("Lantern of Revealing", "A hooded lantern whose light exposes invisible creatures and objects. (Placeholder text – edit in admin.)"),
-        ("Pearl of Power", "A milky pearl that restores a spellcaster's expended spell slot when crushed. (Placeholder text – edit in admin.)"),
-        ("Periapt of Health", "An amulet that makes the wearer immune to disease and poison. (Placeholder text – edit in admin.)"),
-        ("Stone of Good Luck", "A small agate that grants a small bonus to rolls while carried. (Placeholder text – edit in admin.)"),
-    ]
+    seed_items = []
     for name, desc in seed_items:
         if not query_one("SELECT id FROM items WHERE name = ?", (name,)):
             db.execute(
@@ -345,95 +334,7 @@ def init_db():
                 (name, desc, uncommon["id"] if uncommon else None),
             )
     # name, description, rarity name, category, attunement, invisible
-    seed_items_t1 = [
-        ("+1 Shield", "A sturdy shield with a +1 bonus to Armor Class. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
-        ("Ring of Protection", "A ring that grants a +1 bonus to Armor Class and saving throws. (Placeholder text – edit in admin.)", "Rare", "Ring", 0, 0),
-        ("Mithral Weapon", "A weapon forged from mithral: lightweight and never rusts. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
-        ("Boomerang Shield", "A light shield that returns to the thrower's hand. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
-        ("Bracers of Archery", "Bracers that add a bonus to damage with ranged weapon attacks. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Brooch of Shielding", "A brooch that can absorb a hit as a reaction, granting resistance. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 0, 0),
-        ("Deck of Illusions", "A deck whose cards create vivid illusions when drawn. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 0, 0),
-        ("Driftglobe", "A floating globe that sheds bright light and can be commanded to move. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Emerald Pen", "A pen that never runs dry and can sketch ideas into being. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Eyes of Charming", "Spectacles that let the wearer cast charm effects. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Eyes of Minute Seeing", "Spectacles that grant advantage on sight checks for tiny details. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Eyes of the Eagle", "Spectacles that grant keen vision over long distances. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Figurine of Wondrous Power (Silver Raven)", "A tiny silver raven that animates into a flying mount. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 0, 0),
-        ("Finder's Goggles", "Goggles that help spot hidden doors, traps and secret marks. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Guardian Emblem", "A holy symbol that channels protective divine power. Requires attunement by a cleric or paladin. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Helm of Awareness", "A helm that prevents the wearer from being surprised. (Placeholder text – edit in admin.)", "Uncommon", "Armor", 0, 0),
-        ("Helm of Telepathy", "A helm that allows telepathic communication. Requires attunement. (Placeholder text – edit in admin.)", "Rare", "Armor", 1, 1),
-        ("Javelin of Lightning", "A javelin that crackles with lightning and can be thrown for a bolt. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
-        ("Mind Sharpener", "A whetstone that keeps a spellcaster's focus razor-sharp. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 1, 0),
-        ("Quiver of Ehlonna", "An enchanted quiver holding many arrows in a small space. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Returning Weapon", "A thrown weapon that flies back to the wielder's hand. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
-        ("Ring of Jumping", "A ring that greatly enhances the wearer's leaps. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 1, 0),
-        ("Ring of Puzzler's Wit", "A ring that sharpens the wearer's mind for riddles and investigation. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 1, 0),
-        ("Ring of Swimming", "A ring that lets the wearer swim at double speed. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
-        ("Ring of Water Walking", "A ring that lets the wearer walk across water. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
-        ("Scaled Ornament (Slumbering)", "An ornate bauble containing a slumbering dragon spirit. Requires attunement when awakened. (Placeholder text – edit in admin.)", "Rare", "Wondrous Item", 1, 0),
-        ("Dragon's Wrath Weapon (Slumbering)", "A weapon bonded to a slumbering dragon's power. Requires attunement when awakened. (Placeholder text – edit in admin.)", "Legendary", "Weapon", 1, 0),
-        ("Sending Stones", "A pair of stones that let two holders whisper to each other. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Serpent Scale Armor", "Light armor crafted from serpent scales. (Placeholder text – edit in admin.)", "Uncommon", "Armor", 0, 0),
-        ("Spell Gem (Lapis Lazuli)", "A gem that can store a spell for later casting. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Spell-Refueling Ring", "A ring that restores expended spell slots. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Rare", "Ring", 1, 0),
-        ("Wand of Magic Detection", "A wand that senses magic in its area. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 1, 0),
-        ("Wand of Magic Missiles", "A wand that fires magic missiles without components. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 0, 0),
-        ("Wand of Secrets", "A wand that reveals hidden doors and traps. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 0, 0),
-        ("Wand of the War Mage", "A wand that bolsters the wielder's spell attacks. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 1, 0),
-        ("Wand of Web", "A wand that conjures thick webs. Requires attunement by a spellcaster. (Placeholder text – edit in admin.)", "Uncommon", "Wand", 1, 0),
-        ("Weapon of Warning", "A weapon that alerts its wielder to danger. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 1, 0),
-        ("Amulet of the Drunkard", "An amulet favored by hearty drinkers. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Brawler's Ring", "A ring that boosts unarmed strikes. (Placeholder text – edit in admin.)", "Uncommon", "Ring", 0, 0),
-        ("Clockwork Faefly", "A tiny clockwork creature that follows its owner. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Cooperative Blade", "A blade that rewards fighting alongside allies. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 1, 0),
-        ("Covolt Dagger", "A dagger tied to a raven's cunning. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
-        ("Earrings of Eclipse", "Earrings that dim the light around the wearer. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Echo Stone", "A stone that repeats spoken words. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Familiar's Collar", "A collar that binds a familiar to its master. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Felling Greataxe", "A greataxe that hacks through wood and bone alike. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 0, 0),
-        ("Feywatch Shield", "A shield painted with fey sigils of warding. (Placeholder text – edit in admin.)", "Uncommon", "Shield", 0, 0),
-        ("Fireweaver Gloves", "Gloves that weave fire into spells. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Focus Circlet", "A circlet that sharpens concentration. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Frozen Dagger", "A dagger of ever-cold ice. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 1, 0),
-        ("Gloves of Storing", "Gloves with a small extradimensional pouch. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Headband of Intellect", "A headband that raises the wearer's Intellect to 19. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 1, 0),
-        ("Instant Door", "A small door-shaped charm that opens a portal. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Life Tether Ankh", "An ankh that anchors the wearer's life force. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Locksmith's Bane", "A charm that frustrates lockpickers. (Placeholder text – edit in admin.)", "Uncommon", "Wondrous Item", 0, 0),
-        ("Mockingblade", "A blade that mocks its wielder's misses. Requires attunement. (Placeholder text – edit in admin.)", "Uncommon", "Weapon", 1, 0),
-        ("Pendant of Prismatic Protection", "", "Uncommon", "Wondrous Item", 0, 0),
-        ("Pendant of Thieves' Sight", "", "Uncommon", "Wondrous Item", 0, 0),
-        ("Pendants of Belonging", "", "Uncommon", "Wondrous Item", 0, 0),
-        ("Pisces Shield", "", "Uncommon", "Shield", 0, 0),
-        ("Reliquary of Holy Memories", "", "Uncommon", "Wondrous Item", 1, 0),
-        ("Relentless Bulwark", "", "Uncommon", "Shield", 1, 0),
-        ("Ring of Healer's Heroism", "", "Uncommon", "Ring", 1, 0),
-        ("Ring of Rituals", "", "Uncommon", "Ring", 0, 0),
-        ("Ring of Stolen Alacrity", "", "Uncommon", "Ring", 0, 0),
-        ("Ring of the Diving Bird", "", "Uncommon", "Ring", 0, 0),
-        ("Ring of the Orator", "", "Uncommon", "Ring", 1, 0),
-        ("Rod of Retribution", "", "Uncommon", "Rod", 1, 0),
-        ("Seeker's Compass", "", "Uncommon", "Wondrous Item", 0, 0),
-        ("Shadowed Thieves' Tools", "", "Uncommon", "Wondrous Item", 0, 0),
-        ("Shatterspike", "", "Uncommon", "Weapon", 1, 0),
-        ("Silver Eagle Studded Cuirass", "", "Uncommon", "Armor", 1, 0),
-        ("Sir Varion's Helm", "", "Uncommon", "Armor", 0, 0),
-        ("Sir Varion's Shield", "", "Uncommon", "Shield", 1, 0),
-        ("Skymetal Shield", "", "Uncommon", "Shield", 1, 0),
-        ("Songsteel Armor", "", "Uncommon", "Armor", 0, 0),
-        ("Songsteel Shield", "", "Uncommon", "Shield", 0, 0),
-        ("Songsteel Weapon", "", "Uncommon", "Weapon", 0, 0),
-        ("Spellpiercing Wand", "", "Uncommon", "Wand", 1, 0),
-        ("Spiked Shield", "", "Uncommon", "Shield", 1, 0),
-        ("Staff of the Dream Shepherd", "", "Uncommon", "Staff", 1, 0),
-        ("Talyard the Great's Wand of Power", "", "Uncommon", "Wand", 0, 0),
-        ("Tether Tearer", "", "Uncommon", "Weapon", 0, 0),
-        ("Time Splitter", "", "Uncommon", "Wondrous Item", 1, 0),
-        ("Wing Crest Shield", "", "Uncommon", "Shield", 1, 0),
-    ]
-    if not query_one("SELECT id FROM rarities WHERE name = 'Varies'"):
-        db.execute("INSERT INTO rarities (name, sort_order) VALUES ('Varies', 6)")
+    seed_items_t1 = []
     rarity_ids = {r["name"]: r["id"] for r in query("SELECT id, name FROM rarities")}
     for _c in OFFICIAL_CATEGORIES:
         db.execute("INSERT OR IGNORE INTO catalog_categories (name) VALUES (?)", (_c,))
@@ -469,125 +370,7 @@ def init_db():
     db.commit()
 
 
-seed_items_rare = [
-    # (name, description, rarity, category, attune, forge_tier) – add-only, empty desc
-    ("Amulet of Health", "", "Rare", "Wondrous Item", 1, 2),
-    ("Amulet of Incineration", "", "Rare", "Wondrous Item", 1, 2),
-    ("Amulet of Primal Wisdom", "", "Rare", "Wondrous Item", 1, 2),
-    ("Arcanist Gauntlets", "", "Rare", "Wondrous Item", 1, 2),
-    ("Armor, +1", "", "Rare", "Armor", 0, 2),
-    ("Arrow-Catching Shield", "", "Rare", "Shield", 1, 1),
-    ("Aurum and Argentum", "", "Rare", "Wondrous Item", 0, 1),
-    ("Band of Fruitfulness", "", "Rare", "Ring", 1, 2),
-    ("Bane Weapon", "", "Rare", "Weapon", 1, 1),
-    ("Basco's Handy Bangle", "", "Rare", "Wondrous Item", 0, 2),
-    ("Battering Shield", "", "Rare", "Shield", 1, 1),
-    ("Beads of Meditation", "", "Rare", "Wondrous Item", 1, 1),
-    ("Belt of Dwarvenkind", "", "Rare", "Wondrous Item", 1, 2),
-    ("Belt of the Berserker", "", "Rare", "Wondrous Item", 1, 1),
-    ("Bowl of Commanding Water Elementals", "", "Rare", "Wondrous Item", 0, 2),
-    ("Bracer of Flying Daggers", "", "Rare", "Wondrous Item", 1, 1),
-    ("Bracers of Celerity", "", "Rare", "Wondrous Item", 1, 1),
-    ("Brazier of Commanding Fire Elementals", "", "Rare", "Wondrous Item", 0, 2),
-    ("Breastplate of Balance", "", "Rare", "Armor", 1, 1),
-    # (name, desc, rarity, category, attune, forge_tier[, materials])
-    ("Censer of Controlling Air Elementals", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
-    ("Chime of Opening", "", "Rare", "Wondrous Item", 0, 2),
-    ("Chimeric Collar", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
-    ("Clockwork Healerbee", "", "Rare", "Wondrous Item", 1, 1, ["Soulgem"]),
-    ("Club of Unconsciousness", "", "Rare", "Weapon", 1, 1),
-    ("Coldsnap", "", "Rare", "Weapon", 1, 1),
-    ("Contingency Band", "", "Rare", "Ring", 0, 2),
-    ("Crest of the Sacred Flame", "", "Rare", "Wondrous Item", 1, 2),
-    ("Crown of the Wrath Bringer", "", "Rare", "Armor", 1, 2, ["Dreamshard"]),
-    ("Dagger of Blindsight", "", "Rare", "Weapon", 1, 2),
-    ("Dead Ringer", "", "Rare", "Ring", 0, 2),
-    ("Death Knell", "", "Rare", "Wondrous Item", 1, 2),
-    ("Devotee's Censer", "", "Rare", "Wondrous Item", 1, 1),
-    ("Dimensional Shackles", "", "Rare", "Wondrous Item", 0, 2, ["Spellfyre Crystal"]),
-    ("Diviner's Dice", "", "Rare", "Wondrous Item", 1, 2, ["Mithral", "Arcane Crystal"]),
-    ("Dragon Slayer", "", "Rare", "Weapon", 0, 2),
-    ("Dragon's Wrath Weapon", "", "Rare", "Weapon", 1, 2),
-    ("Dragon-Touched Focus", "", "Rare", "Wondrous Item", 1, 2),
-    ("Dream Saber", "", "Rare", "Weapon", 1, 2, ["Dreamshard"]),
-    ("Elven Chain", "", "Rare", "Armor", 0, 2, ["Mithral"]),
-    ("Faeflame Torch", "", "Rare", "Wondrous Item", 0, 2, ["Feygem"]),
-    ("Figurine of Wondrous Power (Bronze Griffon)", "", "Rare", "Wondrous Item", 0, 2, ["Soulgem"]),
-    ("Figurine of Wondrous Power (Golden Lions)", "", "Rare", "Wondrous Item", 0, 1, ["Soulgem"]),
-    ("Figurine of Wondrous Power (Marble Elephant)", "", "Rare", "Wondrous Item", 0, 1, ["Soulgem"]),
-    ("Figurine of Wondrous Power (Onyx Dog)", "", "Rare", "Wondrous Item", 0, 2, ["Soulgem"]),
-    ("Figurine of Wondrous Power (Serpentine Owl)", "", "Rare", "Wondrous Item", 0, 2, ["Soulgem", "Elemental Gem (Blue Sapphire)"]),
-    ("Flame Tongue", "", "Rare", "Weapon", 1, 2, ["Mithral", "Arcane Crystal"]),
-    ("Focus Breaker", "", "Rare", "Weapon", 1, 2, ["Mithral", "Arcane Crystal"]),
-    ("Folding Boat", "", "Rare", "Wondrous Item", 0, 2, ["Mithral"]),
-    ("Force Gauntlet", "", "Rare", "Wondrous Item", 1, 2, ["Mithral", "Arcane Crystal"]),
-    ("Galder's Bubble Pipe", "", "Rare", "Wondrous Item", 1, 1, ["Arcane Crystal"]),
-    ("Gambler's Coin", "", "Rare", "Wondrous Item", 1, 1, ["Mithral"]),
-    ("Ghost Armor", "", "Rare", "Armor", 1, 2, ["Mithral", "Dreamshard"],
-     "Wenn du deinen Zug in einem Objekt beendest, wirst du am nächsten freien Platz herausgeschleudert."),
-    ("Giant Slayer", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
-    ("Giantcraft Ambusher", "", "Rare", "Weapon", 1, 1),
-    ("Glimmering Moonbow", "", "Rare", "Weapon", 1, 2),
-    ("Heavenly Chalice", "", "Rare", "Wondrous Item", 0, 2, ["Mithral"]),
-    ("Helm of Heroes", "", "Rare", "Armor", 0, 2, ["Special Material", "Mithral"]),
-    ("Helmsman's Shelter", "", "Rare", "Wondrous Item", 1, 2),
-    ("Horn of Battle's Call", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
-    ("Horn of Blasting", "", "Rare", "Wondrous Item", 0, 2, ["Arcane Crystal"]),
-    ("Ioun Stone", "", "Rare", "Wondrous Item", 1, 2, ["Special Material"]),
-    ("Kempdomr Axe", "", "Rare", "Weapon", 1, 2),
-    ("Mace of Smiting", "", "Rare", "Weapon", 0, 2, ["Adamantine"]),
-    ("Mace of the Priest", "", "Rare", "Weapon", 1, 2, ["Mithral"],
-     "Attunement nur für Kleriker, Druiden oder Paladine."),
-    ("Mage Breaker", "", "Rare", "Weapon", 0, 2, ["Arcane Crystal", "Mithral"]),
-    ("Mageplate Ring", "", "Rare", "Ring", 1, 2, ["Arcane Crystal", "Mithral"]),
-    ("Masks of the Sacred Beasts (Hawk)", "", "Rare", "Wondrous Item", 1, 2),
-    ("Mithral Armor", "", "Uncommon", "Armor", 0, 1, [("Mithral", 2)]),
-    ("Mithral Armor +1", "", "Rare", "Armor", 0, 2, [("Mithral", 2), "Arcane Crystal"]),
-    ("Mizzium Armor", "", "Rare", "Armor", 0, 2, ["Mithral", "Adamantine"]),
-    ("Mosshide Troll Belt", "", "Rare", "Wondrous Item", 1, 2, ["Special Material"]),
-    ("Pariah's Shield", "", "Rare", "Shield", 1, 2, ["Aegis Rune"]),
-    ("Peregrine Spear", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
-    ("Phase Axe", "", "Rare", "Weapon", 1, 1, ["Arcane Crystal"]),
-    ("Prismatic Rune", "", "Rare", "Wondrous Item", 1, 2, ["Arcane Crystal"]),
-    ("Radiant Defender", "", "Rare", "Shield", 1, 2, ["Aegis Rune"]),
-    ("Reap and Sew", "", "Rare", "Weapon", 1, 2, ["Arcane Crystal"]),
-    ("Redeemer's Regards", "", "Rare", "Wondrous Item", 1, 2, ["Starry Shard"]),
-    ("Resistance Breaker", "", "Rare", "Weapon", 1, 2),
-    ("Ring of Evasion", "", "Rare", "Ring", 1, 2, ["Aegis Rune"]),
-    ("Ring of Feather Falling", "", "Rare", "Ring", 1, 1, ["Arcane Crystal"]),
-    ("Ring of Free Action", "", "Rare", "Ring", 1, 2, ["Aegis Rune"]),
-    ("Ring of Solar's Sight", "", "Rare", "Ring", 1, 1, ["Starry Shard"]),
-    ("Ring of Spell Storing", "", "Rare", "Ring", 1, 2, ["Spellfyre Crystal"]),
-    ("Ring of Temporal Salvation", "", "Rare", "Ring", 1, 2, ["Aegis Rune"]),
-    ("Ring of the Arcane Berserker", "", "Rare", "Ring", 1, 2, ["Spellfyre Crystal"]),
-    ("Ring of X-ray Vision", "", "Rare", "Ring", 1, 2, ["Arcane Crystal"]),
-    ("Rings of the True Companions", "", "Rare", "Ring", 1, 2, ["Mithral"]),
-    ("Salamander Flame Gauntlets", "", "Rare", "Wondrous Item", 1, 2, ["Elemental Gem (Red Corundum)"]),
-    ("Scaled Ornament (Stirring)", "", "Rare", "Wondrous Item", 1, 2),
-    ("Shadow Blade", "", "Rare", "Weapon", 1, 1, ["Dreamshard"]),
-    ("Shield of Marius Renathyr", "", "Rare", "Shield", 0, 2, ["Aegis Rune"]),
-    ("Shield +2", "", "Rare", "Shield", 0, 2, ["Mithral"]),
-    ("Sky Anchor", "", "Rare", "Wondrous Item", 0, 2, ["Mithral", "Arcane Crystal"]),
-    ("Spell Gem (Quartz)", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
-    ("Staff of Healing", "", "Rare", "Staff", 1, 2, ["Aegis Rune", "Mithral"]),
-    ("Staff of the Reverent Warrior", "", "Rare", "Staff", 1, 2, ["Spellfyre Crystal"]),
-    ("Starmetal Shard Spear", "", "Rare", "Weapon", 1, 2, ["Starry Shard"]),
-    ("Stone of Controlling Earth Elementals", "", "Rare", "Wondrous Item", 0, 2, ["Special Material"]),
-    ("Summer's Dance", "", "Rare", "Weapon", 1, 1, ["Arcane Crystal"]),
-    ("Sun Blade", "", "Rare", "Weapon", 1, 2, ["Starry Shard"]),
-    ("Reliquary of Holy Memories (Rare)", "", "Rare", "Wondrous Item", 1, 2),
-    ("Time Splitter (Rare)", "", "Rare", "Wondrous Item", 1, 2),
-    ("Two-Birds Sling", "", "Rare", "Weapon", 0, 2, ["Arcane Crystal"]),
-    ("Tyrannosaurus Rax", "", "Rare", "Weapon", 1, 2, ["Mithral"]),
-    ("Valhallan Armor", "", "Rare", "Armor", 1, 2, ["Mithral", "Aegis Rune"]),
-    ("Vicious Weapon", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
-    ("Wand of Fireballs", "", "Rare", "Wand", 1, 2, ["Mithral", "Arcane Crystal"]),
-    ("Wand of Lightning Bolts", "", "Rare", "Wand", 1, 2, ["Mithral", "Arcane Crystal"]),
-    ("Wand of Stars", "", "Rare", "Wand", 1, 2, ["Starry Shard"]),
-    ("Wand of Whispers", "", "Rare", "Wand", 1, 2, ["Dreamshard"]),
-    ("Wardancer's Spear", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
-    ("Weapon +2", "", "Rare", "Weapon", 0, 2, ["Mithral"]),
-]
+seed_items_rare = []
 
 
 def query(sql, args=()):
@@ -612,7 +395,7 @@ def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
         if current_user() is None:
-            flash("Bitte einloggen.", "error")
+            flash("Please log in.", "error")
             return redirect(url_for("login", next=request.full_path))
         return view(*args, **kwargs)
     return wrapped
@@ -623,7 +406,7 @@ def admin_required(view):
     def wrapped(*args, **kwargs):
         user = current_user()
         if user is None:
-            flash("Bitte einloggen.", "error")
+            flash("Please log in.", "error")
             return redirect(url_for("login", next=request.full_path))
         if not user["is_admin"]:
             abort(403)
@@ -636,7 +419,7 @@ def staff_required(view):
     def wrapped(*args, **kwargs):
         user = current_user()
         if user is None:
-            flash("Bitte einloggen.", "error")
+            flash("Please log in.", "error")
             return redirect(url_for("login", next=request.full_path))
         if not (user["is_admin"] or user["is_manager"]):
             abort(403)
@@ -686,7 +469,7 @@ def serve_upload(filename):
 
 
 PLACEHOLDER_ICONS = {
-    "waffe": "🗡️", "rüstung": "🛡️", "tamer": "🐾", "trank": "🧪",
+    "waffe": "🗡️", "armor": "🛡️", "tamer": "🐾", "trank": "🧪",
     "ring": "💍", "amulett": "📿", "stab": "🪄", "zauberstab": "🪄",
     "schriftrolle": "📜", "wunderliches objekt": "🏺", "kleinigkeit": "🎲",
 }
@@ -759,17 +542,17 @@ def materials_by_rarity():
 DND_CLASSES = ["Barbarian", "Bard", "Druid", "Warlock", "Fighter", "Cleric",
                "Wizard", "Monk", "Paladin", "Rogue", "Ranger", "Sorcerer", "Spellcaster"]
 CLASS_DE_EN = {"Barbar": "Barbarian", "Barde": "Bard", "Druide": "Druid", "Hexenmeister": "Warlock",
-               "Kämpfer": "Fighter", "Kleriker": "Cleric", "Magier": "Wizard", "Mönch": "Monk",
-               "Schurke": "Rogue", "Waldläufer": "Ranger", "Zauberer": "Sorcerer"}
+               "Fighter": "Fighter", "Kleriker": "Cleric", "Magier": "Wizard", "Monk": "Monk",
+               "Schurke": "Rogue", "Ranger": "Ranger", "Zauberer": "Sorcerer"}
 
 
-FORGE_MONTHS = ["Monat des Neubeginns", "Monat der Stille", "Monat der Winde", "Monat des Erwachens",
-                "Monat der Blueten", "Monat des Schaffens", "Monat der Festivitaeten",
-                "Monat der Goldenen Tage", "Monat der Allmutter", "Monat der Weinlese",
-                "Monat der Stuerme", "Monat der Heimkehr"]
-FORGE_WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+FORGE_MONTHS = ["Month of New Beginnings", "Month of Silence", "Month of Winds", "Month of Awakening",
+                "Month of Blossoms", "Month of Creation", "Month of Festivities",
+                "Monat der Goldenen Daye", "Month of the All-Mother", "Month of the Harvest",
+                "Month of Storms", "Month of Homecoming"]
+FORGE_WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 FORGE_DAYS_PER_MONTH = 30
-FORGE_EPOCH_WEEKDAY = 6  # 499-1-1 = Sonntag
+FORGE_EPOCH_WEEKDAY = 6  # 499-1-1 = Sunday
 FORGE_SLOTS = 12
 
 
@@ -846,7 +629,7 @@ def index():
         mat_logic = "or"
     min_cost = request.args.get("min_cost", type=int)
     max_cost = request.args.get("max_cost", type=int)
-    dur_days = request.args.get("duration_days", type=int)  # Dauer (weniger als) N Tage
+    dur_days = request.args.get("duration_days", type=int)  # Duration (less than) N Daye
     attune = request.args.get("attune", "any")
     only_wishlist = request.args.get("only_wishlist") == "1" and user is not None
     is_staff = bool(user and (user["is_admin"] or user["is_manager"]))
@@ -1062,10 +845,10 @@ def register():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
         if not username:
-            flash("Bitte einen Namen angeben.", "error")
+            flash("Please enter a name.", "error")
             return redirect(url_for("register"))
         if query_one("SELECT id FROM users WHERE username = ?", (username,)):
-            flash("Name bereits vergeben.", "error")
+            flash("Name already taken.", "error")
             return redirect(url_for("register"))
         db = get_db()
         db.execute(
@@ -1073,7 +856,7 @@ def register():
             (username, generate_password_hash(password) if password else "", password),
         )
         db.commit()
-        flash("Account erstellt – bitte einloggen.", "success")
+        flash("Account created – please log in.", "success")
         return redirect(url_for("login"))
     return render_template("register.html", user=current_user())
 
@@ -1094,7 +877,7 @@ def login():
             if nxt and nxt.startswith("/"):
                 return redirect(nxt)
             return redirect(url_for("index"))
-        flash("Login fehlgeschlagen.", "error")
+        flash("Login failed.", "error")
     return render_template("login.html", user=current_user())
 
 
@@ -1115,10 +898,10 @@ def toggle_wishlist(item_id):
     )
     if existing:
         db.execute("DELETE FROM wishlist WHERE user_id = ? AND item_id = ?", (user["id"], item_id))
-        flash("Von der Merkliste entfernt.", "success")
+        flash("Removed from favorites.", "success")
     else:
         db.execute("INSERT INTO wishlist (user_id, item_id) VALUES (?, ?)", (user["id"], item_id))
-        flash("Zur Merkliste hinzugefügt.", "success")
+        flash("Added to favorites.", "success")
     db.commit()
     return redirect(request.headers.get("Referer") or url_for("index"))
 
@@ -1197,7 +980,7 @@ def parse_item_form(form, files, existing_image_file="", actor_is_admin=True,
     hours_raw = form.get("craft_hours", "").strip().replace(",", ".")
     hours = float(hours_raw) if hours_raw else 0.0
     if days < 0 or hours < 0 or hours >= 12:
-        raise ValueError("Ungültige Herstellungsdauer (Stunden 0–11, Tage >= 0; 1 Arbeitstag = 12 h).")
+        raise ValueError("Invalid crafting duration (hours 0–11, days >= 0; 1 workday = 12 h).")
     materials_in = []
     seen = set()
     for i in range(MAX_MATERIALS):
@@ -1323,7 +1106,7 @@ def save_item(data, item_id=None):
     return item_id
 
 
-FORGE_SECTIONS = ("Schmiedemeister", "NPC-Specialist")
+FORGE_SECTIONS = ("Master Smith", "NPC Specialist")
 
 
 @app.route("/schmiede", methods=["GET", "POST"])
@@ -1332,7 +1115,7 @@ def forge_planner():
     user = current_user()
     if request.method == "POST":
         if not (user and (user["is_admin"] or user["is_manager"])):
-            flash("Bitte als Verwalter/Admin einloggen zum Bearbeiten.", "error")
+            flash("Please log in as manager/admin to edit.", "error")
             return redirect(url_for("forge_planner", off=request.args.get("off", 0)))
         action = request.form.get("action", "")
         if action == "add_worker":
@@ -1343,7 +1126,7 @@ def forge_planner():
                 db.execute("INSERT INTO forge_workers (section, name, description, sort_order) VALUES (?, ?, ?, ?)",
                            (section, name, request.form.get("description", "").strip(), mo + 1))
                 db.commit()
-                flash(f"Eintrag '{name}' angelegt.", "success")
+                flash(f"Entry '{name}' created.", "success")
         elif action == "edit_worker":
             wid = request.form.get("worker_id", type=int)
             name = request.form.get("name", "").strip()
@@ -1351,14 +1134,14 @@ def forge_planner():
                 db.execute("UPDATE forge_workers SET name = ?, description = ? WHERE id = ?",
                            (name, request.form.get("description", "").strip(), wid))
                 db.commit()
-                flash(f"Eintrag '{name}' aktualisiert.", "success")
+                flash(f"Entry '{name}' updated.", "success")
         elif action == "del_worker":
             wid = request.form.get("worker_id", type=int)
             if wid:
                 db.execute("DELETE FROM forge_tasks WHERE worker_id = ?", (wid,))
                 db.execute("DELETE FROM forge_workers WHERE id = ?", (wid,))
                 db.commit()
-                flash("Eintrag gelöscht.", "success")
+                flash("Entry deleted.", "success")
         elif action == "add_task":
             wid = request.form.get("worker_id", type=int)
             try:
@@ -1378,7 +1161,7 @@ def forge_planner():
                     names = ", ".join(f"'{c2['title']}' ({c2['start_hour']+1}–{c2['start_hour']+c2['duration']} h)"
                                       for c2 in query("SELECT title, start_hour, duration FROM forge_tasks WHERE id IN (%s)"
                                                      % ",".join("?" * len(clash)), [c["id"] for c in clash]))
-                    raise ValueError(f"Überlappung: Stunden {h+1}–{h+dur} sind bereits belegt ({names}). Bitte freie Zeitslots auswählen.")
+                    raise ValueError(f"Overlap: hours {h+1}–{h+dur} sind bereits belegt ({names}). Please select free time slots.")
                 secs = [x for x in request.form.getlist("sections") if x in FORGE_SECTIONS]
                 if not secs:
                     wsec = query_one("SELECT section FROM forge_workers WHERE id = ?", (wid,))
@@ -1386,20 +1169,20 @@ def forge_planner():
                 db.execute("INSERT INTO forge_tasks (worker_id, y, m, d, start_hour, duration, title, sections) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                            (wid, y, m, d, h, dur, title, ",".join(secs)))
                 db.commit()
-                flash("Task eingetragen.", "success")
+                flash("Task added.", "success")
             except ValueError as ve:
                 flash(str(ve), "error")
             except Exception:
-                flash("Ungültige Task (Titel fehlt oder Stunden außerhalb 1–12).", "error")
+                flash("Invalid task (title missing or hours outside 1–12).", "error")
         elif action == "del_task":
             tid = request.form.get("task_id", type=int)
             if tid:
                 db.execute("DELETE FROM forge_tasks WHERE id = ?", (tid,))
                 db.commit()
-                flash("Task gelöscht.", "success")
+                flash("Task deleted.", "success")
         elif action == "set_date":
             if not user["is_admin"]:
-                flash("Nur Admin darf das Datum ändern.", "error")
+                flash("Only admin may change the date.", "error")
             else:
                 try:
                     y = int(request.form.get("y")); m = int(request.form.get("m")); d = int(request.form.get("d"))
@@ -1407,9 +1190,9 @@ def forge_planner():
                     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('forge_current_date', ?)",
                                (f"{y}-{m}-{d}",))
                     db.commit()
-                    flash(f"Aktuelles Datum gesetzt: {forge_weekday(y, m, d)}, {d}. {FORGE_MONTHS[m-1]} {y}.", "success")
+                    flash(f"Current date set: {forge_weekday(y, m, d)}, {d}. {FORGE_MONTHS[m-1]} {y}.", "success")
                 except Exception:
-                    flash("Ungültiges Datum.", "error")
+                    flash("Invalid date.", "error")
         return redirect(url_for("forge_planner", off=request.form.get("off", 0)))
 
     off = request.args.get("off", 0, type=int) or 0
@@ -1478,7 +1261,7 @@ def forge_benefits():
                 db.execute("INSERT INTO forge_benefits (title, content, sort_order) VALUES (?, ?, ?)",
                            (title, content, max_order + 1))
                 db.commit()
-                flash("Textfeld hinzugefügt.", "success")
+                flash("Text field added.", "success")
         elif action == "edit":
             bid = request.form.get("benefit_id", type=int)
             row = query_one("SELECT id FROM forge_benefits WHERE id = ?", (bid,))
@@ -1487,7 +1270,7 @@ def forge_benefits():
                 content = request.form.get("content", "").strip()
                 db.execute("UPDATE forge_benefits SET title = ?, content = ? WHERE id = ?", (title, content, bid))
                 db.commit()
-                flash("Textfeld gespeichert.", "success")
+                flash("Text field saved.", "success")
         return redirect(url_for("forge_benefits"))
     sql = "SELECT * FROM forge_benefits"
     if not (user and user["is_admin"]):
@@ -1507,7 +1290,7 @@ def forge_benefit_toggle_hidden(bid):
     new = 0 if row["hidden"] else 1
     db.execute("UPDATE forge_benefits SET hidden = ? WHERE id = ?", (new, bid))
     db.commit()
-    flash(f"Eintrag ist jetzt {'unsichtbar (nur Admin)' if new else 'sichtbar'}.", "success")
+    flash(f"Eintrag ist jetzt {'invisible (nur Admin)' if new else 'sichtbar'}.", "success")
     return redirect(url_for("forge_benefits"))
 
 
@@ -1522,7 +1305,7 @@ def toggle_hidden(item_id):
     new = 0 if row["hidden"] else 1
     db.execute("UPDATE items SET hidden = ? WHERE id = ?", (new, item_id))
     db.commit()
-    flash(f"'{row['name']}' ist jetzt {'verdeckt' if new else 'sichtbar'}.", "success")
+    flash(f"'{row['name']}' ist jetzt {'hidden' if new else 'sichtbar'}.", "success")
     nxt = request.form.get("next", "")
     if nxt.startswith("/") and not nxt.startswith("//"):
         sep = "&" if "?" in nxt else "?"
@@ -1538,26 +1321,26 @@ def admin_bulk():
     action = request.form.get("action", "")
     nxt = request.form.get("next", "")
     if not ids:
-        flash("Keine Items ausgewählt.", "error")
+        flash("No items selected.", "error")
     elif action == "released":
         db = get_db()
         db.executemany("UPDATE items SET released = 1 WHERE id = ?", [(i,) for i in ids])
         db.commit()
-        flash(f"{len(ids)} Item(s) für Verwalter freigegeben.", "success")
+        flash(f"{len(ids)} item(s) released for managers.", "success")
     elif action == "rarity":
         rid = request.form.get("rarity_id", type=int)
         if rid:
             db = get_db()
             db.executemany("UPDATE items SET rarity_id = ? WHERE id = ?", [(rid, i) for i in ids])
             db.commit()
-            flash(f"Seltenheit für {len(ids)} Item(s) geändert.", "success")
+            flash(f"Rarity for {len(ids)} item(s) changed.", "success")
     elif action == "delete":
         if not user["is_admin"]:
-            flash("Nur Admin darf Items löschen.", "error")
+            flash("Only admin may delete items.", "error")
         else:
             confirm_count = request.form.get("confirm_count", type=int)
             if confirm_count != len(ids):
-                flash(f"Löschen abgebrochen: {len(ids)} Item(s) ausgewählt.", "error")
+                flash(f"Delete abgebrochen: {len(ids)} item(s) selected.", "error")
             else:
                 db = get_db()
                 db.executemany("DELETE FROM wishlist WHERE item_id = ?", [(i,) for i in ids])
@@ -1568,7 +1351,7 @@ def admin_bulk():
                         db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n["name"],))
                 db.executemany("DELETE FROM items WHERE id = ?", [(i,) for i in ids])
                 db.commit()
-                flash(f"{len(ids)} Item(s) gelöscht.", "success")
+                flash(f"{len(ids)} item(s) deleted.", "success")
     elif action == "duration":
         d_days = request.form.get("duration_days", type=int)
         d_hours = request.form.get("duration_hours", type=int)
@@ -1577,41 +1360,41 @@ def admin_bulk():
             db.executemany("UPDATE items SET craft_days = ?, craft_hours = ? WHERE id = ?",
                            [(d_days, d_hours, i) for i in ids])
             db.commit()
-            flash(f"Herstelldauer bei {len(ids)} Item(s) auf {d_days} T {d_hours} h gesetzt (Basis bleibt erhalten).", "success")
+            flash(f"Crafting duration set for {len(ids)} item(s) to {d_days} T {d_hours} h (base value kept).", "success")
         else:
-            flash("Ungültige Dauer (Tage >= 0, Stunden 0–11).", "error")
+            flash("Invalid duration (days >= 0, hours 0–11).", "error")
     elif action == "invisible_on":
         if not user["is_admin"]:
-            flash("Nur Admin darf 'unsichtbar' ändern.", "error")
+            flash("Only admin may change 'invisible'.", "error")
         else:
             db = get_db()
             db.executemany("UPDATE items SET invisible = 1 WHERE id = ?", [(i,) for i in ids])
             db.commit()
-            flash(f"{len(ids)} Item(s) unsichtbar gesetzt.", "success")
+            flash(f"{len(ids)} item(s) set invisible.", "success")
     elif action == "hidden_on":
         if not user["is_admin"]:
-            flash("Nur Admin darf 'verdeckt' ändern.", "error")
+            flash("Only admin may change 'hidden'.", "error")
         else:
             db = get_db()
             db.executemany("UPDATE items SET hidden = 1 WHERE id = ?", [(i,) for i in ids])
             db.commit()
-            flash(f"{len(ids)} Item(s) verdeckt gesetzt.", "success")
+            flash(f"{len(ids)} item(s) set hidden.", "success")
     elif action == "invisible_off":
         if not user["is_admin"]:
-            flash("Nur Admin darf 'unsichtbar' ändern.", "error")
+            flash("Only admin may change 'invisible'.", "error")
         else:
             db = get_db()
             db.executemany("UPDATE items SET invisible = 0 WHERE id = ?", [(i,) for i in ids])
             db.commit()
-            flash(f"Unsichtbarkeit bei {len(ids)} Item(s) aufgehoben.", "success")
+            flash(f"Invisiblekeit bei {len(ids)} item(s) restored.", "success")
     elif action == "hidden_off":
         if not user["is_admin"]:
-            flash("Nur Admin darf 'verdeckt' ändern.", "error")
+            flash("Only admin may change 'hidden'.", "error")
         else:
             db = get_db()
             db.executemany("UPDATE items SET hidden = 0 WHERE id = ?", [(i,) for i in ids])
             db.commit()
-            flash(f"Verdeckt-Status bei {len(ids)} Item(s) aufgehoben.", "success")
+            flash(f"Verdeckt-Status bei {len(ids)} item(s) restored.", "success")
     if nxt.startswith("/") and not nxt.startswith("//"):
         return redirect(nxt)
     return redirect(url_for("admin_items"))
@@ -1624,7 +1407,7 @@ def user_toggle_invisible(uid):
     val = 1 if request.form.get("see_invisible") else 0
     db.execute("UPDATE users SET see_invisible = ? WHERE id = ?", (val, uid))
     db.commit()
-    flash("Einstellung gespeichert.", "success")
+    flash("Setting saved.", "success")
     return redirect(url_for("admin_config"))
 
 
@@ -1725,7 +1508,7 @@ def admin_item_new():
             flash(f"Bestehendes Item '{data['name']}' wurde aktualisiert (keine Kopie, ID bleibt gleich).", "success")
         else:
             item_id = save_item(data)
-            flash("Item angelegt.", "success")
+            flash("Item created.", "success")
         nxt = request.form.get("next", "")
         if nxt.startswith("/") and not nxt.startswith("//"):
             sep = "&" if "?" in nxt else "?"
@@ -1764,7 +1547,7 @@ def admin_item_edit(item_id):
         if data.get("add_category") and data.get("category"):
             db.execute("INSERT OR IGNORE INTO catalog_categories (name) VALUES (?)", (data["category"],))
         save_item(data, item_id=item_id)
-        flash("Änderungen gespeichert.", "success")
+        flash("Changes saved.", "success")
         nxt = request.form.get("next", "")
         if nxt.startswith("/") and not nxt.startswith("//"):
             sep = "&" if "?" in nxt else "?"
@@ -1794,7 +1577,7 @@ def admin_item_delete(item_id):
         db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES (?)", (_n["name"],))
     db.execute("DELETE FROM items WHERE id = ?", (item_id,))
     db.commit()
-    flash("Item gelöscht.", "success")
+    flash("Item deleted.", "success")
     return redirect(url_for("admin_items"))
 
 
@@ -1821,7 +1604,7 @@ def admin_config():
             if inv_tier not in (1, 2, 3, 4):
                 raise ValueError
         except ValueError:
-            flash("Ungültiger Faktor – Nenner darf nicht 0 sein, Zähler >= 0.", "error")
+            flash("Invalid factor – denominator must not be 0, numerator >= 0.", "error")
             return redirect(url_for("admin_config"))
         db = get_db()
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('gold_pct', ?)", (str(gold_pct),))
@@ -1843,7 +1626,7 @@ def admin_config():
             n = db.execute(
                 f"UPDATE items SET invisible = 1 WHERE {_conds}", _keys).rowcount
             db.commit()
-            flash(f"Unsichtbarkeit durchgesetzt: {n} Item(s) mit fehlenden Forge-Upgrades unsichtbar gesetzt.", "success")
+            flash(f"Invisiblekeit durchgesetzt: {n} Item(s) with missing forge upgrades set invisible.", "success")
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('manager_see_hidden', ?)",
                    ("1" if request.form.get("manager_see_hidden") else "0",))
         db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('manager_see_invisible', ?)",
@@ -1851,10 +1634,10 @@ def admin_config():
         n_inv = enforce_invisible_tier(db)
         db.commit()
         if n_inv:
-            flash(f"{n_inv} Item(s) mit Forge-Tier über der Schwelle automatisch unsichtbar gesetzt.", "success")
+            flash(f"{n_inv} item(s) with forge tier above threshold automatically set invisible.", "success")
         db.commit()
-        flash(f"Prozentsätze gespeichert: Gold {gold_pct} %, Arbeitszeit {time_pct} % "
-              "(die Item-Werte in der Datenbank bleiben unverändert, nur die Anzeige wird skaliert).", "success")
+        flash(f"Percentages gespeichert: Gold {gold_pct} %, work time {time_pct} % "
+              "(item values in the database remain unchanged, only the display is scaled).", "success")
         return redirect(url_for("admin_config"))
     gold_pct = get_pct("gold_pct")
     time_pct = get_pct("time_pct")
@@ -1948,11 +1731,11 @@ def admin_export_xlsx():
     # Tab 1: Items (alle item-spezifischen Infos)
     ws = wb.active
     ws.title = "Items"
-    ws.append(["Name", "Beschreibung", "Kategorie", "Seltenheit", "Forge-Tier", "Materialien",
+    ws.append(["Name", "Description", "Category", "Rarity", "Forge tier", "Materialien",
                "Kosten (GP, original)", "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)",
-               "Attunement", "Gewicht", "Fey", "Fiend", "Celestial", "City-Underground",
+               "Attunement", "Weight", "Fey", "Fiend", "Celestial", "City-Underground",
                "Teleportation", "Communication", "Druidic Magic", "Dream Magic",
-               "Klassen", "Geprüft", "Verdeckt", "Unsichtbar", "Freigegeben", "Bild", "DM-Notiz"])
+               "Classes", "Checked", "Verdeckt", "Invisible", "Freigegeben", "Bild", "DM-Notiz"])
     for it in query("SELECT * FROM items ORDER BY name COLLATE NOCASE"):
         mats = materials_text(item_materials(it["id"]))
         base_cost = it["cost_gp_base"] if it["cost_gp_base"] is not None else it["cost_gp"]
@@ -1976,35 +1759,35 @@ def admin_export_xlsx():
 
     # Tab 2: Materialien
     ws2 = wb.create_sheet("Materialien")
-    ws2.append(["Name", "Seltenheit", "Verwendet in (Items)"])
+    ws2.append(["Name", "Rarity", "Used in (Items)"])
     for m in query("SELECT m.*, (SELECT COUNT(*) FROM item_materials im WHERE im.material_id = m.id) AS used FROM materials m ORDER BY m.rarity, m.name COLLATE NOCASE"):
         ws2.append([m["name"], m["rarity"], m["used"]])
 
-    # Tab 3: Forge-Info (Config + Forge Benefits)
+    # Tab 3: Forge-Info (Settings + Forge Benefits)
     ws3 = wb.create_sheet("Forge-Info")
     ws3.append(["Einstellung", "Wert"])
-    for k, label in [("gold_pct", "Gold-Faktor (%)"), ("time_pct", "Zeit-Faktor (%)"),
-                     ("invisible_min_tier", "Unsichtbar ab Tier"),
+    for k, label in [("gold_pct", "Gold factor (%)"), ("time_pct", "Time factor (%)"),
+                     ("invisible_min_tier", "Invisible ab Tier"),
                      ("show_celestial", "Celestial angezeigt"), ("show_fiend", "Fiend angezeigt"),
                      ("show_fey", "Fey angezeigt"), ("show_underworld", "City-Underground angezeigt"),
                      ("upgrade_teleportation", "Upgrade Teleportation"), ("upgrade_communication", "Upgrade Communication"),
                      ("upgrade_druidic_magic", "Upgrade Druidic Magic"), ("upgrade_dream_magic", "Upgrade Dream Magic"),
-                     ("forge_current_date", "Aktuelles Datum")]:
+                     ("forge_current_date", "Aktuelles Date")]:
         ws3.append([label, setting_on(k) if k.startswith(("show_", "upgrade_")) else (query_one("SELECT value FROM settings WHERE key = ?", (k,)) or {"value": ""})["value"]])
     ws3.append([])
     ws3.append(["Forge Benefit", "Inhalt"])
     for b in query("SELECT * FROM forge_benefits ORDER BY sort_order, id"):
         ws3.append([b["title"], b["content"]])
 
-    # Tab 4: Kategorien
-    ws4 = wb.create_sheet("Kategorien")
-    ws4.append(["Kategorie", "Anzahl Items"])
+    # Tab 4: Categories
+    ws4 = wb.create_sheet("Categories")
+    ws4.append(["Category", "Anzahl Items"])
     for c in query("SELECT category, COUNT(*) AS c FROM items GROUP BY category ORDER BY category COLLATE NOCASE"):
         ws4.append([c["category"], c["c"]])
 
-    # Tab 5: Seltenheitsstufen
-    ws5 = wb.create_sheet("Seltenheitsstufen")
-    ws5.append(["Seltenheit", "Reihenfolge", "Anzahl Items"])
+    # Tab 5: Raritysstufen
+    ws5 = wb.create_sheet("Raritysstufen")
+    ws5.append(["Rarity", "Order", "Anzahl Items"])
     for r in query("SELECT r.name, r.sort_order, (SELECT COUNT(*) FROM items i WHERE i.rarity_id = r.id) AS c FROM rarities r ORDER BY r.sort_order"):
         ws5.append([r["name"], r["sort_order"], r["c"]])
 
@@ -2024,12 +1807,12 @@ def admin_export_xlsx():
 def admin_import_xlsx():
     f = request.files.get("file")
     if not f or not f.filename.lower().endswith(".xlsx"):
-        flash("Bitte eine .xlsx-Datei hochladen.", "error")
+        flash("Please upload an .xlsx file.", "error")
         return redirect(url_for("admin_config"))
     try:
         wb = openpyxl.load_workbook(io.BytesIO(f.read()), data_only=True)
     except Exception:
-        flash("Excel-Datei konnte nicht gelesen werden.", "error")
+        flash("Excel file could not be read.", "error")
         return redirect(url_for("admin_config"))
     db = get_db()
     stats = {"items": 0, "materials": 0, "rarities": 0, "categories": 0, "forge": 0}
@@ -2049,12 +1832,12 @@ def admin_import_xlsx():
             out.append(dict(zip(header, r)))
         return out
 
-    # Seltenheitsstufen
-    for r in rows_of("Seltenheitsstufen"):
-        name = str(r.get("Seltenheit") or "").strip()
+    # Raritysstufen
+    for r in rows_of("Raritysstufen"):
+        name = str(r.get("Rarity") or "").strip()
         if not name:
             continue
-        order = int(r.get("Reihenfolge") or 0)
+        order = int(r.get("Order") or 0)
         db.execute("INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)", (name, order))
         db.execute("UPDATE rarities SET sort_order = ? WHERE name = ?", (order, name))
         stats["rarities"] += 1
@@ -2062,7 +1845,7 @@ def admin_import_xlsx():
     # Materialien
     for r in rows_of("Materialien"):
         name = str(r.get("Name") or "").strip()
-        rar = str(r.get("Seltenheit") or "normal").strip() or "normal"
+        rar = str(r.get("Rarity") or "normal").strip() or "normal"
         if name:
             db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES (?, ?)", (name, rar))
             db.execute("UPDATE materials SET rarity = ? WHERE name = ?", (rar, name))
@@ -2072,11 +1855,11 @@ def admin_import_xlsx():
     for r in rows_of("Forge-Info"):
         label = str(r.get("Einstellung") or "").strip()
         val = r.get("Wert")
-        keymap = {"Gold-Faktor (%)": "gold_pct", "Zeit-Faktor (%)": "time_pct", "Unsichtbar ab Tier": "invisible_min_tier",
+        keymap = {"Gold factor (%)": "gold_pct", "Time factor (%)": "time_pct", "Invisible ab Tier": "invisible_min_tier",
                   "Celestial angezeigt": "show_celestial", "Fiend angezeigt": "show_fiend", "Fey angezeigt": "show_fey",
                   "City-Underground angezeigt": "show_underworld", "Upgrade Teleportation": "upgrade_teleportation",
                   "Upgrade Communication": "upgrade_communication", "Upgrade Druidic Magic": "upgrade_druidic_magic",
-                  "Upgrade Dream Magic": "upgrade_dream_magic", "Aktuelles Datum": "forge_current_date"}
+                  "Upgrade Dream Magic": "upgrade_dream_magic", "Aktuelles Date": "forge_current_date"}
         if label in keymap and val not in (None, ""):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (keymap[label], str(val)))
             stats["forge"] += 1
@@ -2086,21 +1869,21 @@ def admin_import_xlsx():
         name = str(r.get("Name") or "").strip()
         if not name:
             continue
-        rar_name = str(r.get("Seltenheit") or "").strip()
+        rar_name = str(r.get("Rarity") or "").strip()
         rid = query_one("SELECT id FROM rarities WHERE name = ?", (rar_name,))["id"] if rar_name else None
-        tier = str(r.get("Forge-Tier") or "T1").lstrip("Tt") or "1"
+        tier = str(r.get("Forge tier") or "T1").lstrip("Tt") or "1"
         try:
             tier = int(tier)
         except ValueError:
             tier = 1
         existing = query_one("SELECT * FROM items WHERE name = ?", (name,))
         vals = {
-            "description": str(r.get("Beschreibung") or ""),
-            "category": str(r.get("Kategorie") or "Wondrous Item"),
+            "description": str(r.get("Description") or ""),
+            "category": str(r.get("Category") or "Wondrous Item"),
             "rarity_id": rid,
             "forge_tier": tier,
             "attune_required": 1 if str(r.get("Attunement") or "").strip().lower() in ("ja", "yes", "1") else 0,
-            "weight": r.get("Gewicht") or 0,
+            "weight": r.get("Weight") or 0,
             "fey": 1 if str(r.get("Fey") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "fiend": 1 if str(r.get("Fiend") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "celestial": 1 if str(r.get("Celestial") or "").strip().lower() in ("ja", "yes", "1") else 0,
@@ -2109,10 +1892,10 @@ def admin_import_xlsx():
             "communication": 1 if str(r.get("Communication") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "druidic_magic": 1 if str(r.get("Druidic Magic") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "dream_magic": 1 if str(r.get("Dream Magic") or "").strip().lower() in ("ja", "yes", "1") else 0,
-            "class_restrictions": str(r.get("Klassen") or ""),
-            "checked": 1 if str(r.get("Geprüft") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "class_restrictions": str(r.get("Classes") or ""),
+            "checked": 1 if str(r.get("Checked") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "hidden": 1 if str(r.get("Verdeckt") or "").strip().lower() in ("ja", "yes", "1") else 0,
-            "invisible": 1 if str(r.get("Unsichtbar") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "invisible": 1 if str(r.get("Invisible") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "released": 1 if str(r.get("Freigegeben") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "image_url": str(r.get("Bild") or ""),
             "dm_note": str(r.get("DM-Notiz") or ""),
@@ -2129,7 +1912,7 @@ def admin_import_xlsx():
         stats["items"] += 1
         stats["categories"] += 1 if vals["category"] else 0
     db.commit()
-    flash(f"Importiert: {stats['items']} Items, {stats['materials']} Materialien, {stats['rarities']} Seltenheiten, {stats['forge']} Forge-Werte.", "success")
+    flash(f"Imported: {stats['items']} items, {stats['materials']} materials, {stats['rarities']} rarities, {stats['forge']} forge values.", "success")
     return redirect(url_for("admin_config"))
 
 
@@ -2157,7 +1940,7 @@ def admin_categories():
                 if apply_all:
                     db.execute("UPDATE items SET category = ? WHERE category = ?", (new, old))
         db.commit()
-        flash("Kategorien gespeichert" + (" und auf alle Items durchgesetzt." if apply_all else "."), "success")
+        flash("Categories saved" + (" und auf alle Items durchgesetzt." if apply_all else "."), "success")
         return redirect(url_for("admin_categories"))
     cats = query(
         "SELECT c.name, COUNT(i.id) AS used_count FROM catalog_categories c "
@@ -2174,7 +1957,7 @@ def admin_materials():
     db = get_db()
     if request.method == "POST":
         if request.form.get("action") == "rename":
-            # Umbenennen wirkt über item_materials.material_id automatisch auf alle Items
+            # rename propagates via item_materials.material_id to all items
             for old in request.form.getlist("mat_old"):
                 new = request.form.get(f"mat_rename_{old}", "").strip()
                 rar = request.form.get(f"mat_rarity_{old}", "")
@@ -2183,7 +1966,7 @@ def admin_materials():
                 if new and new != old:
                     db.execute("UPDATE materials SET name = ? WHERE name = ?", (new, old))
             db.commit()
-            flash("Änderungen gespeichert – Namensänderungen gelten für alle Items mit diesem Material.", "success")
+            flash("Changes saved – name changes apply to all items with this material.", "success")
             return redirect(url_for("admin_materials"))
         if request.form.get("action") == "add":
             name = request.form.get("name", "").strip()
@@ -2201,9 +1984,9 @@ def admin_materials():
             rar = "normal"
         db.execute("UPDATE materials SET rarity = ? WHERE id = ?", (rar, mid))
         db.commit()
-        flash("Material-Seltenheit gespeichert.", "success")
+        flash("Material rarity saved.", "success")
         return redirect(url_for("admin_materials"))
-    # alle Materialien, gruppiert nach Seltenheit
+    # alle materials, grouped by Rarity
     mats = query(
         "SELECT m.id, m.name, m.rarity, COUNT(im.item_id) AS used_count "
         "FROM materials m LEFT JOIN item_materials im ON im.material_id = m.id "
@@ -2226,10 +2009,10 @@ def admin_users():
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
             if not username:
-                flash("Bitte einen Namen angeben.", "error")
+                flash("Please enter a name.", "error")
                 return redirect(url_for("admin_users"))
             if query_one("SELECT id FROM users WHERE username = ?", (username,)):
-                flash("Name bereits vergeben.", "error")
+                flash("Name already taken.", "error")
                 return redirect(url_for("admin_users"))
             db.execute(
                 "INSERT INTO users (username, password_hash, password_plain, is_manager) VALUES (?, ?, ?, ?)",
@@ -2237,7 +2020,7 @@ def admin_users():
                  1 if action == "create_manager" else 0),
             )
             db.commit()
-            flash(f"Account '{username}' angelegt.", "success")
+            flash(f"Account '{username}' created.", "success")
             return redirect(url_for("admin_users"))
         elif action == "delete":
             uid = request.form.get("user_id", type=int)
@@ -2245,18 +2028,18 @@ def admin_users():
             if row is None:
                 abort(404)
             if row["is_admin"]:
-                flash("Admin-Accounts können nicht gelöscht werden.", "error")
+                flash("Admin accounts cannot be deleted.", "error")
                 return redirect(url_for("admin_users"))
             if uid == session.get("user_id"):
-                flash("Eigenen Account kann nicht gelöscht werden.", "error")
+                flash("You cannot delete your own account.", "error")
                 return redirect(url_for("admin_users"))
             if request.form.get("confirm") != "1":
-                flash("Löschen nicht bestätigt.", "error")
+                flash("Deletion not confirmed.", "error")
                 return redirect(url_for("admin_users"))
             db.execute("DELETE FROM wishlist WHERE user_id = ?", (uid,))
             db.execute("DELETE FROM users WHERE id = ?", (uid,))
             db.commit()
-            flash(f"Account '{row['username']}' gelöscht.", "success")
+            flash(f"Account '{row['username']}' deleted.", "success")
             return redirect(url_for("admin_users"))
         elif action == "edit":
             uid = request.form.get("user_id", type=int)
@@ -2264,17 +2047,17 @@ def admin_users():
             if row is None:
                 abort(404)
             if uid == session.get("user_id"):
-                flash("Eigenen Account hier nicht bearbeiten.", "error")
+                flash("You cannot edit your own account here.", "error")
                 return redirect(url_for("admin_users"))
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
             if not username:
-                flash("Bitte einen Namen angeben.", "error")
+                flash("Please enter a name.", "error")
                 return redirect(url_for("admin_users"))
             if username != row["username"] and query_one(
                 "SELECT id FROM users WHERE username = ?", (username,)
             ):
-                flash("Name bereits vergeben.", "error")
+                flash("Name already taken.", "error")
                 return redirect(url_for("admin_users"))
             if password:
                 db.execute(
@@ -2284,7 +2067,7 @@ def admin_users():
             else:
                 db.execute("UPDATE users SET username = ? WHERE id = ?", (username, uid))
             db.commit()
-            flash(f"Account '{username}' aktualisiert.", "success")
+            flash(f"Account '{username}' updated.", "success")
             return redirect(url_for("admin_users"))
     users = query(
         "SELECT id, username, password_plain, is_admin, is_manager, see_invisible, created_at FROM users ORDER BY username"
@@ -2309,7 +2092,7 @@ def admin_rarities():
                     (name, max_order + 1),
                 )
                 db.commit()
-                flash("Rarity hinzugefügt.", "success")
+                flash("Rarity added.", "success")
         elif action == "delete":
             rid = request.form.get("rarity_id", type=int)
             row = query_one("SELECT custom FROM rarities WHERE id = ?", (rid,))
@@ -2317,9 +2100,9 @@ def admin_rarities():
                 db.execute("UPDATE items SET rarity_id = NULL WHERE rarity_id = ?", (rid,))
                 db.execute("DELETE FROM rarities WHERE id = ?", (rid,))
                 db.commit()
-                flash("Eigene Rarity entfernt.", "success")
+                flash("Custom rarity removed.", "success")
             else:
-                flash("Offizielle Rarities können nicht gelöscht werden.", "error")
+                flash("Official rarities cannot be deleted.", "error")
         return redirect(url_for("admin_rarities"))
     return render_template("admin_rarities.html", user=current_user(), rarities=all_rarities())
 
@@ -2327,7 +2110,7 @@ def admin_rarities():
 @app.errorhandler(403)
 def forbidden(e):
     return render_template("error.html", user=current_user(), code=403,
-                           message="Keine Berechtigung für diese Seite."), 403
+                           message="No permission for this page."), 403
 
 
 @app.errorhandler(404)
