@@ -573,7 +573,23 @@ def forge_add_days(y, m, d, n):
 
 
 def forge_weekday(y, m, d):
-    return FORGE_WEEKDAYS[(FORGE_EPOCH_WEEKDAY + forge_ord(y, m, d)) % 7]
+    return forge_weekdays()[(FORGE_EPOCH_WEEKDAY + forge_ord(y, m, d)) % 7]
+
+
+def forge_months():
+    out = []
+    for i in range(1, 13):
+        row = query_one("SELECT value FROM settings WHERE key = ?", (f"forge_month_{i}",))
+        out.append(row["value"] if row and row["value"] else FORGE_MONTHS[i - 1])
+    return out
+
+
+def forge_weekdays():
+    out = []
+    for i in range(7):
+        row = query_one("SELECT value FROM settings WHERE key = ?", (f"forge_weekday_{i}",))
+        out.append(row["value"] if row and row["value"] else FORGE_WEEKDAYS[i])
+    return out
 
 
 def forge_current_date():
@@ -1190,7 +1206,7 @@ def forge_planner():
                     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('forge_current_date', ?)",
                                (f"{y}-{m}-{d}",))
                     db.commit()
-                    flash(f"Current date set: {forge_weekday(y, m, d)}, {d}. {FORGE_MONTHS[m-1]} {y}.", "success")
+                    flash(f"Current date set: {forge_weekday(y, m, d)}, {d}. {forge_months()[m-1]} {y}.", "success")
                 except Exception:
                     flash("Invalid date.", "error")
         return redirect(url_for("forge_planner", off=request.form.get("off", 0)))
@@ -1221,7 +1237,7 @@ def forge_planner():
         worker_tasknames[w["id"]] = [r["title"] for r in query(
             "SELECT title FROM forge_tasks WHERE worker_id = ? ORDER BY y, m, d, start_hour", (w["id"],))]
     return render_template("forge.html", user=user, off=off, days=days, day_tasks=day_tasks,
-                           cur=(cy, cm, cd), months=FORGE_MONTHS, weekdays=FORGE_WEEKDAYS,
+                           cur=(cy, cm, cd), months=forge_months(), weekdays=forge_weekdays(),
                            slots=FORGE_SLOTS, sections=FORGE_SECTIONS, workers=workers,
                            worker_tasknames=worker_tasknames, day_tasks_js=day_tasks_js, day_tasks_raw=day_tasks_raw)
 
@@ -1617,6 +1633,14 @@ def admin_config():
         for kind in ("teleportation", "communication", "druidic_magic", "dream_magic"):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
                        (f"upgrade_{kind}", "1" if request.form.get(f"upgrade_{kind}") else "0"))
+        for i in range(1, 13):
+            v = request.form.get(f"forge_month_{i}", "").strip()
+            if v:
+                db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (f"forge_month_{i}", v))
+        for i in range(7):
+            v = request.form.get(f"forge_weekday_{i}", "").strip()
+            if v:
+                db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (f"forge_weekday_{i}", v))
         if request.form.get("enforce_missing_upgrades") == "1" or request.form.get("save_visibility") == "1":
             _conds = " OR ".join(
                 f"({k} = 1 AND (SELECT value FROM settings s WHERE s.key = ?) = '0')"
@@ -1702,6 +1726,7 @@ def admin_config():
         upgrade_communication=setting_on("upgrade_communication"),
         upgrade_druidic_magic=setting_on("upgrade_druidic_magic"),
         upgrade_dream_magic=setting_on("upgrade_dream_magic"),
+        forge_month_names=forge_months(), forge_weekday_names=forge_weekdays(),
         manager_see_hidden=setting_on("manager_see_hidden"),
         manager_see_invisible=setting_on("manager_see_invisible"),
         rarities=all_rarities(), items=enriched,
