@@ -31,6 +31,10 @@
               <a href="{{ url_for('admin_config') }}">Admin: Config</a>
               <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
               <a href="{{ url_for('admin_export_xlsx') }}">Admin: Export (Excel)</a>
+          <form method="post" action="{{ url_for('admin_import_xlsx') }}" enctype="multipart/form-data" class="inline-form" style="display:inline;">
+            <input type="file" name="file" accept=".xlsx" required>
+            <button type="submit" class="btn small">Admin: Import (Excel)</button>
+          </form>
             </div>
           </details>
         {% elif user['is_manager'] %}

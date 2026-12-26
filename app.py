@@ -17,6 +17,7 @@ from flask import (
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
+import openpyxl
 from openpyxl import Workbook
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -1943,33 +1944,69 @@ def admin_export_xlsx():
     time_pct = get_pct("time_pct")
 
     wb = Workbook()
+
+    # Tab 1: Items (alle item-spezifischen Infos)
     ws = wb.active
-    ws.title = "Übersicht"
-    ws.append(["Name", "Materialien", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked",
-               "Kosten (GP, original)", "Kosten (GP, angepasst)",
-               "Dauer (original)", "Dauer (angepasst)"])
+    ws.title = "Items"
+    ws.append(["Name", "Beschreibung", "Kategorie", "Seltenheit", "Forge-Tier", "Materialien",
+               "Kosten (GP, original)", "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)",
+               "Attunement", "Gewicht", "Fey", "Fiend", "Celestial", "City-Underground",
+               "Teleportation", "Communication", "Druidic Magic", "Dream Magic",
+               "Klassen", "Geprüft", "Verdeckt", "Unsichtbar", "Freigegeben", "Bild", "DM-Notiz"])
     for it in query("SELECT * FROM items ORDER BY name COLLATE NOCASE"):
         mats = materials_text(item_materials(it["id"]))
         base_cost = it["cost_gp_base"] if it["cost_gp_base"] is not None else it["cost_gp"]
-        base_hours = it["craft_hours_base"]
-        if base_hours is None:
-            base_hours = math.ceil((it["craft_days"] or 0) * 12 + (it["craft_hours"] or 0))
+        base_hours = it["craft_hours_base"] if it["craft_hours_base"] is not None else math.ceil((it["craft_days"] or 0) * 12 + (it["craft_hours"] or 0))
         adj_cost = math.ceil(base_cost * gold_pct / 100) if base_cost is not None else None
         adj_hours = math.ceil(base_hours * time_pct / 100)
         ws.append([
-            it["name"], mats, f"T{it['forge_tier']}",
-            "Ja" if it["fey"] else "", "Ja" if it["fiend"] else "", "Ja" if it["celestial"] else "",
-            base_cost if base_cost is not None else "",
-            adj_cost if adj_cost is not None else "",
+            it["name"], it["description"], it["category"],
+            (query_one("SELECT name FROM rarities WHERE id = ?", (it["rarity_id"],)) or {"name": ""})["name"],
+            f"T{it['forge_tier']}", mats,
+            base_cost if base_cost is not None else "", adj_cost if adj_cost is not None else "",
             hours_text(base_hours), hours_text(adj_hours),
+            "Ja" if it["attune_required"] else "", it["weight"] or "",
+            "Ja" if it["fey"] else "", "Ja" if it["fiend"] else "", "Ja" if it["celestial"] else "",
+            "Ja" if it["underworld"] else "", "Ja" if it["teleportation"] else "",
+            "Ja" if it["communication"] else "", "Ja" if it["druidic_magic"] else "", "Ja" if it["dream_magic"] else "",
+            it["class_restrictions"] or "",
+            "Ja" if it["checked"] else "", "Ja" if it["hidden"] else "", "Ja" if it["invisible"] else "",
+            "Ja" if it["released"] else "", it["image_url"] or it["image_file"] or "", it["dm_note"] or "",
         ])
 
-    ws2 = wb.create_sheet("Beschreibungen")
-    ws2.append(["Name", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked", "Beschreibung"])
-    for it in query("SELECT name, description, forge_tier, fey, fiend, celestial FROM items ORDER BY name COLLATE NOCASE"):
-        ws2.append([it["name"], f"T{it['forge_tier']}",
-                    "Ja" if it["fey"] else "", "Ja" if it["fiend"] else "", "Ja" if it["celestial"] else "",
-                    it["description"]])
+    # Tab 2: Materialien
+    ws2 = wb.create_sheet("Materialien")
+    ws2.append(["Name", "Seltenheit", "Verwendet in (Items)"])
+    for m in query("SELECT m.*, (SELECT COUNT(*) FROM item_materials im WHERE im.material_id = m.id) AS used FROM materials m ORDER BY m.rarity, m.name COLLATE NOCASE"):
+        ws2.append([m["name"], m["rarity"], m["used"]])
+
+    # Tab 3: Forge-Info (Config + Forge Benefits)
+    ws3 = wb.create_sheet("Forge-Info")
+    ws3.append(["Einstellung", "Wert"])
+    for k, label in [("gold_pct", "Gold-Faktor (%)"), ("time_pct", "Zeit-Faktor (%)"),
+                     ("invisible_min_tier", "Unsichtbar ab Tier"),
+                     ("show_celestial", "Celestial angezeigt"), ("show_fiend", "Fiend angezeigt"),
+                     ("show_fey", "Fey angezeigt"), ("show_underworld", "City-Underground angezeigt"),
+                     ("upgrade_teleportation", "Upgrade Teleportation"), ("upgrade_communication", "Upgrade Communication"),
+                     ("upgrade_druidic_magic", "Upgrade Druidic Magic"), ("upgrade_dream_magic", "Upgrade Dream Magic"),
+                     ("forge_current_date", "Aktuelles Datum")]:
+        ws3.append([label, setting_on(k) if k.startswith(("show_", "upgrade_")) else (query_one("SELECT value FROM settings WHERE key = ?", (k,)) or {"value": ""})["value"]])
+    ws3.append([])
+    ws3.append(["Forge Benefit", "Inhalt"])
+    for b in query("SELECT * FROM forge_benefits ORDER BY sort_order, id"):
+        ws3.append([b["title"], b["content"]])
+
+    # Tab 4: Kategorien
+    ws4 = wb.create_sheet("Kategorien")
+    ws4.append(["Kategorie", "Anzahl Items"])
+    for c in query("SELECT category, COUNT(*) AS c FROM items GROUP BY category ORDER BY category COLLATE NOCASE"):
+        ws4.append([c["category"], c["c"]])
+
+    # Tab 5: Seltenheitsstufen
+    ws5 = wb.create_sheet("Seltenheitsstufen")
+    ws5.append(["Seltenheit", "Reihenfolge", "Anzahl Items"])
+    for r in query("SELECT r.name, r.sort_order, (SELECT COUNT(*) FROM items i WHERE i.rarity_id = r.id) AS c FROM rarities r ORDER BY r.sort_order"):
+        ws5.append([r["name"], r["sort_order"], r["c"]])
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -1980,6 +2017,126 @@ def admin_export_xlsx():
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.route("/admin/import.xlsx", methods=["POST"])
+@admin_required
+def admin_import_xlsx():
+    f = request.files.get("file")
+    if not f or not f.filename.lower().endswith(".xlsx"):
+        flash("Bitte eine .xlsx-Datei hochladen.", "error")
+        return redirect(url_for("admin_config"))
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(f.read()), data_only=True)
+    except Exception:
+        flash("Excel-Datei konnte nicht gelesen werden.", "error")
+        return redirect(url_for("admin_config"))
+    db = get_db()
+    stats = {"items": 0, "materials": 0, "rarities": 0, "categories": 0, "forge": 0}
+
+    def rows_of(name):
+        if name not in wb.sheetnames:
+            return []
+        ws = wb[name]
+        rows = list(ws.iter_rows(values_only=True))
+        if not rows:
+            return []
+        header = [str(h).strip() if h else "" for h in rows[0]]
+        out = []
+        for r in rows[1:]:
+            if all(v is None or str(v).strip() == "" for v in r):
+                continue
+            out.append(dict(zip(header, r)))
+        return out
+
+    # Seltenheitsstufen
+    for r in rows_of("Seltenheitsstufen"):
+        name = str(r.get("Seltenheit") or "").strip()
+        if not name:
+            continue
+        order = int(r.get("Reihenfolge") or 0)
+        db.execute("INSERT OR IGNORE INTO rarities (name, sort_order, custom) VALUES (?, ?, 0)", (name, order))
+        db.execute("UPDATE rarities SET sort_order = ? WHERE name = ?", (order, name))
+        stats["rarities"] += 1
+
+    # Materialien
+    for r in rows_of("Materialien"):
+        name = str(r.get("Name") or "").strip()
+        rar = str(r.get("Seltenheit") or "normal").strip() or "normal"
+        if name:
+            db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES (?, ?)", (name, rar))
+            db.execute("UPDATE materials SET rarity = ? WHERE name = ?", (rar, name))
+            stats["materials"] += 1
+
+    # Forge-Info
+    for r in rows_of("Forge-Info"):
+        label = str(r.get("Einstellung") or "").strip()
+        val = r.get("Wert")
+        keymap = {"Gold-Faktor (%)": "gold_pct", "Zeit-Faktor (%)": "time_pct", "Unsichtbar ab Tier": "invisible_min_tier",
+                  "Celestial angezeigt": "show_celestial", "Fiend angezeigt": "show_fiend", "Fey angezeigt": "show_fey",
+                  "City-Underground angezeigt": "show_underworld", "Upgrade Teleportation": "upgrade_teleportation",
+                  "Upgrade Communication": "upgrade_communication", "Upgrade Druidic Magic": "upgrade_druidic_magic",
+                  "Upgrade Dream Magic": "upgrade_dream_magic", "Aktuelles Datum": "forge_current_date"}
+        if label in keymap and val not in (None, ""):
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (keymap[label], str(val)))
+            stats["forge"] += 1
+
+    # Items
+    for r in rows_of("Items"):
+        name = str(r.get("Name") or "").strip()
+        if not name:
+            continue
+        rar_name = str(r.get("Seltenheit") or "").strip()
+        rid = query_one("SELECT id FROM rarities WHERE name = ?", (rar_name,))["id"] if rar_name else None
+        tier = str(r.get("Forge-Tier") or "T1").lstrip("Tt") or "1"
+        try:
+            tier = int(tier)
+        except ValueError:
+            tier = 1
+        existing = query_one("SELECT * FROM items WHERE name = ?", (name,))
+        vals = {
+            "description": str(r.get("Beschreibung") or ""),
+            "category": str(r.get("Kategorie") or "Wondrous Item"),
+            "rarity_id": rid,
+            "forge_tier": tier,
+            "attune_required": 1 if str(r.get("Attunement") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "weight": r.get("Gewicht") or None,
+            "fey": 1 if str(r.get("Fey") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "fiend": 1 if str(r.get("Fiend") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "celestial": 1 if str(r.get("Celestial") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "underworld": 1 if str(r.get("City-Underground") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "teleportation": 1 if str(r.get("Teleportation") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "communication": 1 if str(r.get("Communication") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "druidic_magic": 1 if str(r.get("Druidic Magic") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "dream_magic": 1 if str(r.get("Dream Magic") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "class_restrictions": str(r.get("Klassen") or ""),
+            "checked": 1 if str(r.get("Geprüft") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "hidden": 1 if str(r.get("Verdeckt") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "invisible": 1 if str(r.get("Unsichtbar") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "released": 1 if str(r.get("Freigegeben") or "").strip().lower() in ("ja", "yes", "1") else 0,
+            "image_url": str(r.get("Bild") or ""),
+            "dm_note": str(r.get("DM-Notiz") or ""),
+        }
+        if existing:
+            cols = ", ".join(f"{k} = ?" for k in vals)
+            db.execute(f"UPDATE items SET {cols} WHERE id = ?", (*vals.values(), existing["id"]))
+        else:
+            base_hours = 0
+            db.execute(
+                "INSERT INTO items (name, description, rarity_id, category, forge_tier, attune_required, weight, "
+                "fey, fiend, celestial, underworld, teleportation, communication, druidic_magic, dream_magic, "
+                "class_restrictions, checked, hidden, invisible, released, image_url, dm_note, cost_gp, craft_days, craft_hours, "
+                "cost_gp_base, craft_hours_base) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,0,0)",
+                (name, vals["description"], rid, vals["category"], tier, vals["attune_required"], vals["weight"],
+                 vals["fey"], vals["fiend"], vals["celestial"], vals["underworld"], vals["teleportation"],
+                 vals["communication"], vals["druidic_magic"], vals["dream_magic"], vals["class_restrictions"],
+                 vals["checked"], vals["hidden"], vals["invisible"], vals["released"], vals["image_url"], vals["dm_note"]))
+        stats["items"] += 1
+        stats["categories"] += 1 if vals["category"] else 0
+    db.commit()
+    flash(f"Importiert: {stats['items']} Items, {stats['materials']} Materialien, {stats['rarities']} Seltenheiten, {stats['forge']} Forge-Werte.", "success")
+    return redirect(url_for("admin_config"))
+
 
 
 @app.route("/admin/categories", methods=["GET", "POST"])

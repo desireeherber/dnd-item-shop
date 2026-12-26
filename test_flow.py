@@ -399,23 +399,20 @@ check("export content-type xlsx", "spreadsheetml" in r.headers.get("Content-Type
 check("export dateiname", "dnd-items-" in r.headers.get("Content-Disposition", "") and ".xlsx" in r.headers.get("Content-Disposition", ""))
 from openpyxl import load_workbook
 wb = load_workbook(io.BytesIO(r.data))
-check("zwei blaetter", wb.sheetnames == ["Übersicht", "Beschreibungen"])
-ws = wb["Übersicht"]
+check("export tabs: 5 blätter", wb.sheetnames == ["Items", "Materialien", "Forge-Info", "Kategorien", "Seltenheitsstufen"])
+ws = wb["Items"]
 header = [c.value for c in ws[1]]
-check("uebersicht header", header == ["Name", "Materialien", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked",
-      "Kosten (GP, original)", "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)"])
+check("items header", header[:6] == ["Name", "Beschreibung", "Kategorie", "Seltenheit", "Forge-Tier", "Materialien"])
 rows = {row[0].value: [c.value for c in row] for row in ws.iter_rows(min_row=2)}
 check("seed in export", "+1 Waffe" in rows)
 seed_row = rows["+1 Waffe"]
-check("seed materialien leer", seed_row[1] in ("", None))
-check("seed forge-tier T1", seed_row[2] == "T1")
+check("seed materialien leer", seed_row[5] in ("", None))
+check("seed forge-tier T1", seed_row[4] == "T1")
 check("seed kosten original 300", seed_row[6] == 300)
 check("seed kosten angepasst 100% (300)", seed_row[7] == 300)
 check("seed dauer original 6h", seed_row[8] == "6 h")
 check("seed dauer angepasst 100% (6 h)", seed_row[9] == "6 h")
-ws2 = wb["Beschreibungen"]
-check("beschreibungs-blatt header", [c.value for c in ws2[1]] == ["Name", "Forge-Tier", "Fey-locked", "Fiend-locked", "Celestial-locked", "Beschreibung"])
-desc_rows = {row[0].value: row[5].value for row in ws2.iter_rows(min_row=2)}
+desc_rows = {row[0].value: row[1].value for row in ws.iter_rows(min_row=2)}
 check("seed beschreibung vollstaendig", "+1 auf Angriffs- und Schadenswürfe" in (desc_rows.get("+1 Waffe") or ""))
 
 # 44. Anfrage-Funktion entfernt: Routen liefern 404
@@ -845,8 +842,8 @@ check("formular zeigt mengen-felder", 'name="material_qty_0"' in r.data.decode()
 r = ca.get("/admin/export.xlsx")
 from openpyxl import load_workbook
 wb = load_workbook(io.BytesIO(r.data))
-ws = wb["Übersicht"]
-rows = {row[0].value: row[1].value for row in ws.iter_rows(min_row=2)}
+ws = wb["Items"]
+rows = {row[0].value: row[5].value for row in ws.iter_rows(min_row=2)}
 check("export mit mengen", "2× Mithril" in (rows.get("MengenItem") or ""))
 
 # 71. Celestial/Fiend/Fey: Item-Tags + globale Sichtbarkeit
@@ -1404,11 +1401,10 @@ check("materialien geseedet", mats["Censer of Controlling Air Elementals"] == ["
 r = ca.get("/admin/export.xlsx")
 import openpyxl, io as _io
 wb = openpyxl.load_workbook(_io.BytesIO(r.data))
-ws = wb["Übersicht"]
+ws = wb["Items"]
 hdr = [c.value for c in ws[1]]
-check("export header hat tier + locks", "Forge-Tier" in hdr and "Fey-locked" in hdr and "Fiend-locked" in hdr and "Celestial-locked" in hdr and "Materialien" in hdr)
-ws2 = wb["Beschreibungen"]
-check("beschreibungs-blatt hat tier + locks", "Forge-Tier" in [c.value for c in ws2[1]])
+check("export header hat tier + locks + materialien", "Forge-Tier" in hdr and "Fey" in hdr and "Materialien" in hdr)
+check("items-blatt hat beschreibung", "Beschreibung" in hdr)
 
 # 113. Neue Seeds: Elven Chain … Horn of Blasting (nur diese, nichts gelöscht)
 with app.app_context():
@@ -2204,6 +2200,36 @@ check("css: hover zeigt aktionen", "sm-existing-row:hover .sm-existing-actions" 
 with app.app_context():
     db = get_db()
     db.execute("DELETE FROM forge_tasks WHERE worker_id=?", (ew,)); db.execute("DELETE FROM forge_workers WHERE id=?", (ew,)); db.commit()
+
+# 156. Excel-Export mit 5 Tabs + Import aus Excel
+import io as _io
+from openpyxl import Workbook as _WB, load_workbook as _LW
+r = ca.get("/admin/export.xlsx")
+check("export ist xlsx", r.status_code == 200 and r.data[:2] == b"PK")
+wb156 = _LW(_io.BytesIO(r.data))
+ws156 = wb156["Items"]
+check("items-tab header", [c.value for c in ws156[1]][:6] == ["Name", "Beschreibung", "Kategorie", "Seltenheit", "Forge-Tier", "Materialien"])
+# Import: eigene Datei bauen und hochladen
+wb2 = _WB()
+w = wb2.active; w.title = "Items"
+w.append(["Name", "Beschreibung", "Kategorie", "Seltenheit", "Forge-Tier", "Fey", "Klassen"])
+w.append(["ImportItem", "beschr", "Weapon", "Rare", "T2", "Ja", "Wizard"])
+w2 = wb2.create_sheet("Materialien"); w2.append(["Name", "Seltenheit"]); w2.append(["ImportMat", "rare"])
+w3 = wb2.create_sheet("Seltenheitsstufen"); w3.append(["Seltenheit", "Reihenfolge"]); w3.append(["Rare", "2"])
+w4 = wb2.create_sheet("Forge-Info"); w4.append(["Einstellung", "Wert"]); w4.append(["Gold-Faktor (%)", "90"])
+buf = _io.BytesIO(); wb2.save(buf); buf.seek(0)
+r = ca.post("/admin/import.xlsx", data={"file": (buf, "import.xlsx")}, content_type="multipart/form-data", follow_redirects=True)
+with app.app_context():
+    row156 = query("SELECT * FROM items WHERE name = 'ImportItem'")
+    check("import: item angelegt", len(row156) == 1 and row156[0]["category"] == "Weapon" and row156[0]["forge_tier"] == 2 and row156[0]["fey"] == 1 and row156[0]["class_restrictions"] == "Wizard")
+    check("import: material", query("SELECT rarity FROM materials WHERE name = 'ImportMat'")[0]["rarity"] == "rare")
+    check("import: forge setting", query("SELECT value FROM settings WHERE key = 'gold_pct'")[0]["value"] == "90")
+    db = get_db()
+    db.execute("DELETE FROM items WHERE name = 'ImportItem'")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('ImportItem')")
+    db.execute("DELETE FROM materials WHERE name = 'ImportMat'")
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('gold_pct', '100')")
+    db.commit()
 
 print()
 if failures:
