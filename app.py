@@ -2100,7 +2100,7 @@ def admin_import_xlsx():
             "rarity_id": rid,
             "forge_tier": tier,
             "attune_required": 1 if str(r.get("Attunement") or "").strip().lower() in ("ja", "yes", "1") else 0,
-            "weight": r.get("Gewicht") or None,
+            "weight": r.get("Gewicht") or 0,
             "fey": 1 if str(r.get("Fey") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "fiend": 1 if str(r.get("Fiend") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "celestial": 1 if str(r.get("Celestial") or "").strip().lower() in ("ja", "yes", "1") else 0,
