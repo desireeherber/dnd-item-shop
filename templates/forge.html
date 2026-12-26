@@ -78,7 +78,7 @@
               {% set ns2 = namespace(idx=0) %}
               {% for r in dayrows %}
                 {% set ns2.idx = ns2.idx + 1 %}
-                <div class="forge-slot filled{% if ns2.idx > 1 %} shade-{{ ns2.idx }}{% endif %}" style="grid-row: {{ r.start_hour + 1 }} / span {{ r.duration }};" data-task="{{ r.id }}" title="{{ r.title }} ({{ r.start_hour+1 }}–{{ r.start_hour + r.duration }} h) – klicken zum Löschen">{{ r.title }}</div>
+                <div class="forge-slot filled{% if ns2.idx > 1 %} shade-{{ ns2.idx }}{% endif %}" style="top: {{ (r.start_hour / 12 * 100)|round(4) }}%; height: {{ (r.duration / 12 * 100)|round(4) }}%;" data-task="{{ r.id }}" title="{{ r.title }} ({{ r.start_hour+1 }}–{{ r.start_hour + r.duration }} h) – klicken zum Löschen">{{ r.title }}</div>
               {% endfor %}
             </div>
             </div>
