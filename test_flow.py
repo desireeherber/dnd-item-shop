@@ -1967,12 +1967,12 @@ with app.app_context():
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_fey', '1')")
     db.commit()
 r = c.get("/")
-check("shop: konkreter npc-tag sichtbar", "🧝 NPC: 🧚 Fey" in r.data.decode() and "NpcShopItem" in r.data.decode() and "🧝 Special-NPC" not in r.data.decode())
+check("shop: konkreter npc-tag sichtbar", "🧚 Fey" in r.data.decode() and "NpcShopItem" in r.data.decode() and "🧝" not in r.data.decode())
 r = c.get("/")
 import re as _r2
 body145 = r.data.decode()
 _i = body145.index("NpcShopItem")
-check("tag in derselben zeile wie item", "🧝 NPC: 🧚 Fey" in body145[_i:_i+400])
+check("tag in derselben zeile wie item", "🧚 Fey" in body145[_i:_i+400] and "🧝" not in body145[_i:_i+400])
 with app.app_context():
     db = get_db()
     db.execute("DELETE FROM items WHERE id = ?", (nid,))
