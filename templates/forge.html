@@ -80,7 +80,7 @@
                 {% endfor %}
                 {% if ns.task and ns.task.start_hour == h %}
                   {% set ns2.idx = ns2.idx + 1 %}
-                  <div class="forge-slot filled{% if ns2.idx > 1 %} shade-{{ ns2.idx }}{% endif %}" style="--span: {{ ns.task.duration }}" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
+                  <div class="forge-slot filled{% if ns2.idx > 1 %} shade-{{ ns2.idx }}{% endif %}" style="flex: {{ ns.task.duration }} 1 0;" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
                 {% elif ns.task %}
                   {# Slot von Task überdeckt – wird vom span abgedeckt #}
                 {% else %}

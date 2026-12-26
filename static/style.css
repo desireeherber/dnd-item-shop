@@ -434,7 +434,7 @@ td.missing { color: var(--danger); font-style: italic; }
 .forge-slot { flex: 1 1 0; min-height: 0.85rem; background: #f4f3f0; border-radius: 3px; cursor: pointer; font-size: 0.85rem; overflow: hidden; padding: 0 2px; }
 .forge-slot.filled { background: #4a4a4a; color: #fff; cursor: pointer; }
 .forge-day-cur .forge-slot { background: #faf9f6; }
-.forge-day-cur .forge-slot.filled, .forge-slot.filled { flex-grow: var(--span, 1); background: var(--accent-2) !important; color: #fff !important; }
+.forge-day-cur .forge-slot.filled, .forge-slot.filled { background: var(--accent-2) !important; color: #fff !important; }
 
 .forge-tile-edit { display: none; float: right; border: none; background: none; cursor: pointer; font-size: 0.7rem; }
 .forge-day:hover .forge-tile-edit { display: inline; }
