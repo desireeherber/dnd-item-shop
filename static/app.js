@@ -261,32 +261,46 @@ document.querySelectorAll(".forge-worker").forEach(function (el) {
 document.querySelectorAll(".forge-tile-edit").forEach(function (b) {
   b.addEventListener("click", function (e) {
     e.stopPropagation();
-    var title = prompt("Task-Name:");
-    if (!title) return;
-    var dur = parseInt(prompt("Dauer in Stunden (1-12):", "1"), 10);
-    if (!dur || dur < 1 || dur > 12) { alert("Ungültige Dauer."); return; }
-    var h = parseInt(prompt("Startstunde (0-11):", "0"), 10);
-    if (isNaN(h) || h < 0 || h > 11) { alert("Ungültige Stunde."); return; }
-    var secSel = prompt("Sektion(en): 'schmiedemeister', 'npc' oder 'beide'", "beide");
-    var secs = [];
-    if (secSel === "beide") secs = ["Schmiedemeister", "NPC-Specialist"];
-    else if (secSel === "schmiedemeister") secs = ["Schmiedemeister"];
-    else if (secSel === "npc") secs = ["NPC-Specialist"];
-    document.getElementById("tf-worker").value = b.dataset.worker;
-    document.getElementById("tf-y").value = b.dataset.y;
-    document.getElementById("tf-m").value = b.dataset.m;
-    document.getElementById("tf-d").value = b.dataset.d;
-    document.getElementById("tf-h").value = h;
-    document.getElementById("tf-dur").value = dur;
-    document.getElementById("tf-title").value = title;
-    var box = document.getElementById("tf-sections");
-    box.innerHTML = "";
-    secs.forEach(function (s) {
-      var i = document.createElement("input");
-      i.type = "hidden"; i.name = "sections"; i.value = s;
-      box.appendChild(i);
-    });
-    document.getElementById("task-form").submit();
+    var modal = document.getElementById("slot-modal");
+    var slotsBox = document.getElementById("sm-slots");
+    document.getElementById("sm-date").textContent = b.dataset.d + "." + b.dataset.m + "." + b.dataset.y;
+    modal.dataset.worker = b.dataset.worker;
+    modal.dataset.y = b.dataset.y; modal.dataset.m = b.dataset.m; modal.dataset.d = b.dataset.d;
+    slotsBox.innerHTML = "";
+    var selStart = null, selEnd = null, painting = false;
+    for (var h = 0; h < 12; h++) {
+      var c = document.createElement("div");
+      c.className = "slot-modal-cell"; c.dataset.h = h;
+      c.textContent = (h + 1) + " h";
+      c.addEventListener("mousedown", function (ev) { painting = true; selStart = +this.dataset.h; selEnd = selStart; paint(); ev.preventDefault(); });
+      c.addEventListener("mouseenter", function () { if (painting) { selEnd = +this.dataset.h; paint(); } });
+      slotsBox.appendChild(c);
+    }
+    document.addEventListener("mouseup", function () { painting = false; }, { once: true });
+    function paint() {
+      var lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+      slotsBox.querySelectorAll(".slot-modal-cell").forEach(function (c) {
+        var h = +c.dataset.h;
+        c.classList.toggle("sel", h >= lo && h <= hi);
+      });
+    }
+    document.getElementById("sm-ok").onclick = function () {
+      if (selStart === null) { modal.style.display = "none"; return; }
+      var lo = Math.min(selStart, selEnd), hi = Math.max(selStart, selEnd);
+      var title = prompt("Task-Name:");
+      if (!title) return;
+      document.getElementById("tf-worker").value = modal.dataset.worker;
+      document.getElementById("tf-y").value = modal.dataset.y;
+      document.getElementById("tf-m").value = modal.dataset.m;
+      document.getElementById("tf-d").value = modal.dataset.d;
+      document.getElementById("tf-h").value = lo;
+      document.getElementById("tf-dur").value = hi - lo + 1;
+      document.getElementById("tf-title").value = title;
+      document.getElementById("tf-sections").innerHTML = "";
+      document.getElementById("task-form").submit();
+    };
+    document.getElementById("sm-cancel").onclick = function () { modal.style.display = "none"; };
+    modal.style.display = "flex";
   });
 });
 document.querySelectorAll(".forge-slots").forEach(function (box) {

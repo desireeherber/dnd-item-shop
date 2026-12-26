@@ -2076,6 +2076,28 @@ with app.app_context():
     db.execute("DELETE FROM forge_workers WHERE id = ?", (wid149,))
     db.commit()
 
+# 150. Tile-Edit: Slot-Popup mit Maus-Markierung
+r = ca.get("/schmiede")
+b150 = r.data.decode()
+check("slot-modal vorhanden", 'id="slot-modal"' in b150 and "slot-modal-cell" in open("static/style.css").read())
+js150 = open("static/app.js").read()
+check("js: maus-markierung (mousedown/mouseenter/paint)", "selStart" in js150 and "mouseenter" in js150 and "paint()" in js150)
+# tasks pro NPC unabhaengig: zwei worker, gleiche stunde, verschiedene tasks
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO forge_workers (section, name, description, sort_order) VALUES ('Schmiedemeister', 'W1', '', 1)")
+    db.execute("INSERT INTO forge_workers (section, name, description, sort_order) VALUES ('NPC-Specialist', 'W2', '', 1)")
+    w1 = query("SELECT id FROM forge_workers WHERE name='W1'")[0]["id"]
+    w2 = query("SELECT id FROM forge_workers WHERE name='W2'")[0]["id"]
+    db.commit()
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(w1),"y":"499","m":"6","d":"3","start_hour":"0","duration":"3","title":"TaskA","off":"0"})
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(w2),"y":"499","m":"6","d":"3","start_hour":"0","duration":"3","title":"TaskB","off":"0"})
+with app.app_context():
+    check("verschiedene NPCs, gleiche Stunde, eigene Tasks", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE y=499 AND m=6 AND d=3 AND start_hour=0")[0]["c"] == 2)
+    db = get_db()
+    db.execute("DELETE FROM forge_tasks"); db.execute("DELETE FROM forge_workers")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

@@ -435,3 +435,11 @@ td.missing { color: var(--danger); font-style: italic; }
 .forge-tile-edit { display: none; float: right; border: none; background: none; cursor: pointer; font-size: 0.7rem; }
 .forge-day:hover .forge-tile-edit { display: inline; }
 .forge-arrow { flex: 0 0 auto; align-self: center; }
+
+.slot-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.slot-modal-box { background: var(--panel); border: 1px solid var(--panel-2); border-radius: 10px; padding: 1rem; min-width: 16rem; }
+.slot-modal-title { font-weight: 700; margin-bottom: 0.6rem; }
+.slot-modal-slots { display: grid; grid-template-rows: repeat(12, 1fr); gap: 2px; }
+.slot-modal-cell { padding: 0.25rem 0.5rem; background: #e8e6e1; border-radius: 4px; cursor: pointer; user-select: none; font-size: 0.8rem; }
+.slot-modal-cell.sel { background: var(--accent); color: #fff; }
+.slot-modal-actions { margin-top: 0.7rem; display: flex; gap: 0.5rem; }
