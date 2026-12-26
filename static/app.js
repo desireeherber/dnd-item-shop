@@ -233,6 +233,7 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     if (e.target.matches("input[type=checkbox], input[type=radio], select")) {
+      if (e.target.closest("details.filter-dd")) return;  // Mehrfachauswahl im Dropdown: nicht sofort absenden
       form.submit();
     }
   });

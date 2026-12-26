@@ -1997,6 +1997,10 @@ with app.app_context():
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_underworld', '0')")
     db.commit()
 
+# 147. NPC-Dropdown: Mehrfachauswahl ohne Auto-Submit (JS)
+js147 = open("static/app.js").read()
+check("js: filter-dd checkboxen ohne sofort-submit", 'e.target.closest("details.filter-dd")' in js147)
+
 print()
 if failures:
     print("FAILURES:", failures)
