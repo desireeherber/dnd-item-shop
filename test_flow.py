@@ -1959,6 +1959,27 @@ with app.app_context():
     db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('UWEnforceItem')")
     db.commit()
 
+# 145. Shop-Liste zeigt Special-NPC-Tag bei NPC-Erweiterung
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, hidden, fey) VALUES ('NpcShopItem', '', 1, 'Wondrous Item', 1, 0, 0, 1)")
+    nid = query("SELECT id FROM items WHERE name = 'NpcShopItem'")[0]["id"]
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_fey', '1')")
+    db.commit()
+r = c.get("/")
+check("shop: special-npc tag sichtbar", "🧝 Special-NPC" in r.data.decode() and "NpcShopItem" in r.data.decode())
+r = c.get("/")
+import re as _r2
+body145 = r.data.decode()
+_i = body145.index("NpcShopItem")
+check("tag in derselben zeile wie item", "🧝 Special-NPC" in body145[_i:_i+400])
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM items WHERE id = ?", (nid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('NpcShopItem')")
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_fey', '0')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

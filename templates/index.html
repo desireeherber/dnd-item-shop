@@ -172,6 +172,7 @@
             {% if is_admin and item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}
             {% if is_admin and item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
             {% if is_admin and item.underworld %}<span class="tag">🕳️ City-Underground</span>{% endif %}
+            {% if item.celestial or item.fiend or item.fey or item.underworld or item.teleportation or item.communication or item.druidic_magic or item.dream_magic %}<span class="tag">🧝 Special-NPC</span>{% endif %}
             {% if item.category %}<span class="tag">{{ item.category }}</span>{% endif %}
             {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
             {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.name or not (item.craft_days or item.craft_hours) or not item.description %}
