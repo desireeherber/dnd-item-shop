@@ -264,6 +264,9 @@ document.querySelectorAll(".forge-tile-edit").forEach(function (b) {
     var modal = document.getElementById("slot-modal");
     var slotsBox = document.getElementById("sm-slots");
     document.getElementById("sm-date").textContent = b.dataset.d + "." + b.dataset.m + "." + b.dataset.y;
+    var ex = document.getElementById("sm-existing");
+    var rows = (window.__dayTasks && window.__dayTasks[b.dataset.worker + "|" + b.dataset.y + "-" + b.dataset.m + "-" + b.dataset.d]) || [];
+    ex.textContent = rows.length ? "Bereits vorhanden: " + rows.join(", ") + " (Auswahl überschreibt)" : "Noch keine Einträge an diesem Tag.";
     modal.dataset.worker = b.dataset.worker;
     modal.dataset.y = b.dataset.y; modal.dataset.m = b.dataset.m; modal.dataset.d = b.dataset.d;
     slotsBox.innerHTML = "";
@@ -297,6 +300,9 @@ document.querySelectorAll(".forge-tile-edit").forEach(function (b) {
       document.getElementById("tf-dur").value = hi - lo + 1;
       document.getElementById("tf-title").value = title;
       document.getElementById("tf-sections").innerHTML = "";
+      var ow = document.createElement("input");
+      ow.type = "hidden"; ow.name = "overwrite"; ow.value = "1";
+      document.getElementById("task-form").appendChild(ow);
       document.getElementById("task-form").submit();
     };
     document.getElementById("sm-cancel").onclick = function () { modal.style.display = "none"; };

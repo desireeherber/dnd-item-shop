@@ -1,4 +1,5 @@
 import html as html_module
+import json
 import io
 import math
 import os
@@ -1365,10 +1366,13 @@ def forge_planner():
                 assert 1 <= m <= 12 and 1 <= d <= FORGE_DAYS_PER_MONTH and 0 <= h < FORGE_SLOTS and 1 <= dur <= FORGE_SLOTS - h
                 assert title
                 # keine Ueberlappung
-                clash = query_one("SELECT id FROM forge_tasks WHERE worker_id = ? AND y = ? AND m = ? AND d = ? "
-                                  "AND start_hour < ? AND start_hour + duration > ?",
-                                  (wid, y, m, d, h + dur, h))
-                assert clash is None
+                clash = query("SELECT id FROM forge_tasks WHERE worker_id = ? AND y = ? AND m = ? AND d = ? "
+                              "AND start_hour < ? AND start_hour + duration > ?",
+                              (wid, y, m, d, h + dur, h))
+                if clash and request.form.get("overwrite") == "1":
+                    db.executemany("DELETE FROM forge_tasks WHERE id = ?", [(c["id"],) for c in clash])
+                else:
+                    assert not clash
                 secs = [x for x in request.form.getlist("sections") if x in FORGE_SECTIONS]
                 if not secs:
                     wsec = query_one("SELECT section FROM forge_workers WHERE id = ?", (wid,))
@@ -1406,11 +1410,17 @@ def forge_planner():
     days = [forge_add_days(wy, wm, wd, i) for i in range(7)]
     day_tasks = {}
     for (y, m, d) in days:
-        rows = query("SELECT * FROM forge_tasks WHERE y = ? AND m = ? AND d = ?", (y, m, d))
+        rows = query("SELECT * FROM forge_tasks WHERE y = ? AND m = ? AND d = ? ORDER BY start_hour", (y, m, d))
         day_tasks[(y, m, d)] = rows
     workers = {}
     for sec in FORGE_SECTIONS:
         workers[sec] = query("SELECT * FROM forge_workers WHERE section = ? ORDER BY sort_order, id", (sec,))
+    day_tasks_js = {}
+    for (y, m, d), rows in day_tasks.items():
+        for r in rows:
+            day_tasks_js.setdefault(f"{r['worker_id']}|{y}-{m}-{d}", []).append(
+                f"{r['title']} ({r['start_hour']+1}–{r['start_hour']+r['duration']} h)")
+    day_tasks_js = json.dumps(day_tasks_js)
     worker_tasknames = {}
     for w in query("SELECT id FROM forge_workers"):
         worker_tasknames[w["id"]] = [r["title"] for r in query(
@@ -1418,7 +1428,7 @@ def forge_planner():
     return render_template("forge.html", user=user, off=off, days=days, day_tasks=day_tasks,
                            cur=(cy, cm, cd), months=FORGE_MONTHS, weekdays=FORGE_WEEKDAYS,
                            slots=FORGE_SLOTS, sections=FORGE_SECTIONS, workers=workers,
-                           worker_tasknames=worker_tasknames)
+                           worker_tasknames=worker_tasknames, day_tasks_js=day_tasks_js)
 
 
 @app.route("/admin/forge-benefits/<int:bid>/move", methods=["POST"])

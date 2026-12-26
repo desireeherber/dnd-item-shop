@@ -2133,14 +2133,34 @@ with app.app_context():
     db.execute("DELETE FROM forge_workers WHERE id=?", (mw,))
     db.commit()
 # spieler ohne staff-Rechte nicht
-c2 = app.test_client()
-c2.post("/login", data={"username":"spieler","password":"spieler123"}) if query("SELECT id FROM users WHERE username='spieler'") else None
 with app.app_context():
     if not query("SELECT id FROM users WHERE username='spieler'"):
         get_db().execute("INSERT INTO users (username, password_hash, password_plain, is_admin, is_manager) VALUES ('spieler2', 'x', 'x', 0, 0)")
         get_db().commit()
 c3 = app.test_client(); c3.post("/login", data={"username":"spieler2","password":"x"})
 check("spieler hat keinen zugriff auf zeitplan", c3.get("/schmiede").status_code in (302, 403))
+
+# 153. Slot-Popup zeigt vorhandene Tasks + Überschreiben möglich
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO forge_workers (section, name, description, sort_order) VALUES ('Schmiedemeister','OW', '', 1)")
+    ow = query("SELECT id FROM forge_workers WHERE name='OW'")[0]["id"]
+    db.commit()
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(ow),"y":"499","m":"6","d":"3","start_hour":"0","duration":"4","title":"AltTask","off":"0"})
+r = ca.get("/schmiede")
+check("popup-daten vorhanden (window.__dayTasks)", "__dayTasks" in r.data.decode() and "AltTask" in r.data.decode())
+check("sm-existing container", 'id="sm-existing"' in r.data.decode())
+# überschreiben: gleiche stunden mit overwrite=1
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(ow),"y":"499","m":"6","d":"3","start_hour":"2","duration":"4","title":"NeuTask","overwrite":"1","off":"0"})
+with app.app_context():
+    rows153 = query("SELECT title FROM forge_tasks WHERE worker_id=? ORDER BY start_hour", (ow,))
+    check("ueberschreiben ersetzt alt", [r["title"] for r in rows153] == ["NeuTask"])
+# ohne overwrite abgelehnt
+ca.post("/schmiede", data={"action":"add_task","worker_id":str(ow),"y":"499","m":"6","d":"3","start_hour":"3","duration":"2","title":"Clash","off":"0"})
+with app.app_context():
+    check("clash ohne overwrite abgelehnt", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE worker_id=? AND title='Clash'", (ow,))[0]["c"] == 0)
+    db = get_db()
+    db.execute("DELETE FROM forge_tasks WHERE worker_id=?", (ow,)); db.execute("DELETE FROM forge_workers WHERE id=?", (ow,)); db.commit()
 
 print()
 if failures:
