@@ -68,6 +68,7 @@
             </div>
             <div class="forge-slots" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}">
               {% set dayrows = day_tasks[(y, m, d)]|selectattr('worker_id', 'equalto', w.id)|list %}
+              {% set ns2 = namespace(idx=0) %}
               {% for h in range(slots) %}
                 {% set t = dayrows|selectattr('start_hour', 'le', h)|selectattr('start_hour', 'gt', h - 12)|list %}
                 {% set task = t|selectattr('start_hour', 'le', h)|selectattr('start_hour', 'gt', h - 99)|first if false else none %}
@@ -76,7 +77,8 @@
                   {% if r.start_hour <= h < r.start_hour + r.duration %}{% set ns.task = r %}{% endif %}
                 {% endfor %}
                 {% if ns.task and ns.task.start_hour == h %}
-                  <div class="forge-slot filled" style="--span: {{ ns.task.duration }}" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
+                  {% set ns2.idx = ns2.idx + 1 %}
+                  <div class="forge-slot filled{% if ns2.idx > 1 %} shade-{{ ns2.idx }}{% endif %}" style="--span: {{ ns.task.duration }}" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
                 {% elif ns.task %}
                   {# Slot von Task überdeckt – wird vom span abgedeckt #}
                 {% else %}

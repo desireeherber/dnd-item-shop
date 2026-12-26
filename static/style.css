@@ -445,3 +445,8 @@ td.missing { color: var(--danger); font-style: italic; }
 .slot-modal-cell.sel { background: var(--accent); color: #fff; }
 .slot-modal-actions { margin-top: 0.7rem; display: flex; gap: 0.5rem; }
 .forge-desc { white-space: pre-line; }
+
+.forge-slot.filled.shade-2 { background: #b5761f !important; }
+.forge-slot.filled.shade-3 { background: #a26619 !important; }
+.forge-slot.filled.shade-4 { background: #8f5814 !important; }
+.forge-slot.filled.shade-5, .forge-slot.filled.shade-6, .forge-slot.filled.shade-7, .forge-slot.filled.shade-8, .forge-slot.filled.shade-9, .forge-slot.filled.shade-10, .forge-slot.filled.shade-11, .forge-slot.filled.shade-12 { background: #7c4c10 !important; }
