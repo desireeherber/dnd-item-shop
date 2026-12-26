@@ -40,6 +40,18 @@
     <button type="submit" name="enforce_missing_upgrades" value="1" class="danger">Unsichtbarkeit bei fehlenden Upgrades durchsetzen</button>
   </div>
   <fieldset>
+    <legend>Kalender-Namen (Monate &amp; Wochentage)</legend>
+    <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.3rem;">
+      {% for i in range(1, 13) %}
+        <label>Monat {{ i }} <input type="text" name="forge_month_{{ i }}" value="{{ forge_month_names[i-1] }}" style="width: 9rem;"></label>
+      {% endfor %}
+      {% for i in range(7) %}
+        <label>Wochentag {{ i+1 }} <input type="text" name="forge_weekday_{{ i }}" value="{{ forge_weekday_names[i] }}" style="width: 9rem;"></label>
+      {% endfor %}
+    </div>
+    <p class="muted">Leer lassen = Standardname.</p>
+  </fieldset>
+  <fieldset>
     <legend>Sichtbarkeit &amp; Zugriff (global)</legend>
     <p class="muted">Items mit aktivem Typ-Tag (Celestial/Fiend/Fey) sind für Spieler unsichtbar, bis der jeweilige Schalter hier AN ist.</p>
     <label class="check"><input type="checkbox" name="show_celestial" value="1" {% if show_celestial %}checked{% endif %}> ✨ Celestial-Tag anzeigen</label>

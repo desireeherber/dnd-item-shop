@@ -1998,12 +1998,15 @@ js147 = open("static/app.js").read()
 check("js: filter-dd checkboxen ohne sofort-submit", 'e.target.closest("details.filter-dd")' in js147)
 
 # 148. Schmiede-Seite: Kalender (Freitag 3. Monat des Schaffens 499), Sektionen, Worker, Tasks, Datum ändern
-from app import forge_weekday, forge_add_days
-check("kalender: 499-6-3 ist Freitag", forge_weekday(499, 6, 3) == "Freitag")
+from app import forge_add_days
+with app.app_context():
+    from app import forge_weekday
+    check("kalender: 499-6-3 ist Freitag", forge_weekday(499, 6, 3) == "Freitag")
 with app.app_context():
     from app import forge_current_date as _fcd
     check("kalender: default-datum", _fcd() == (499, 6, 3))
-check("kalender: +1 tag = Samstag 4.", forge_add_days(499, 6, 3, 1) == (499, 6, 4) and forge_weekday(499, 6, 4) == "Samstag")
+with app.app_context():
+    check("kalender: +1 tag = Samstag 4.", forge_add_days(499, 6, 3, 1) == (499, 6, 4) and forge_weekday(499, 6, 4) == "Samstag")
 r = ca.get("/schmiede")
 body148 = r.data.decode()
 check("seite heisst NPC-Arbeits- und Zeitplan", "NPC-Arbeits- und Zeitplan" in ca.get("/schmiede").data.decode())
@@ -2229,6 +2232,22 @@ with app.app_context():
     db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('ImportItem')")
     db.execute("DELETE FROM materials WHERE name = 'ImportMat'")
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('gold_pct', '100')")
+    db.commit()
+
+# 157. Kalender-Namen anpassbar (Monate/Wochentage) in Config
+r = ca.get("/admin/config")
+check("config: kalender-namen felder", r.data.decode().count('name="forge_month_') == 12 and r.data.decode().count('name="forge_weekday_') == 7)
+ca.post("/admin/config", data={"gold_pct":"100","time_pct":"100","invisible_min_tier":"1","apply":"0",
+    "forge_month_6":"Monat des Testens", "forge_weekday_4":"Fredag"})
+with app.app_context():
+    from app import forge_months, forge_weekday
+    check("monatsname geaendert", forge_months()[5] == "Monat des Testens")
+    check("wochentag geaendert", forge_weekday(499, 6, 3) == "Fredag")
+r = ca.get("/schmiede")
+check("schmiede zeigt custom namen", "Monat des Testens" in r.data.decode() and "Fredag" in r.data.decode())
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM settings WHERE key LIKE 'forge_month_%' OR key LIKE 'forge_weekday_%'")
     db.commit()
 
 print()
