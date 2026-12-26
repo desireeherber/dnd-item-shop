@@ -32,7 +32,7 @@
     <input type="hidden" name="section" value="{{ sec }}">
     <input type="hidden" name="off" value="{{ off }}">
     <input type="text" name="name" placeholder="Name" required>
-    <input type="text" name="description" placeholder="Kurzbeschreibung" style="width: 16rem;">
+    <textarea name="description" placeholder="Kurzbeschreibung" rows="2" style="width: 16rem;"></textarea>
     <button type="submit" class="btn small">+ Eintrag</button>
   </form>
 
@@ -41,13 +41,13 @@
       <div class="forge-worker" data-worker-id="{{ w.id }}" data-tasks="{{ worker_tasknames.get(w.id, [])|join(' | ') }}" title="Klicken zeigt Tasks">
         <strong>{{ w.name }}</strong>
         <button type="button" class="btn small forge-edit-btn" data-wid="{{ w.id }}" title="Bearbeiten">✏️</button>
-        <div class="muted" style="font-size: 0.8rem;">{{ w.description }}</div>
+        <div class="muted forge-desc" style="font-size: 0.8rem;">{{ w.description }}</div>
         <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form forge-edit-form" id="edit-{{ w.id }}" style="display:none; margin-top: 0.3rem;">
           <input type="hidden" name="action" value="edit_worker">
           <input type="hidden" name="worker_id" value="{{ w.id }}">
           <input type="hidden" name="off" value="{{ off }}">
           <input type="text" name="name" value="{{ w.name }}" required style="width: 8rem;">
-          <input type="text" name="description" value="{{ w.description }}" style="width: 8rem;">
+          <textarea name="description" rows="2" style="width: 8rem;">{{ w.description }}</textarea>
           <button type="submit" class="btn small">Speichern</button>
         </form>
         <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form">

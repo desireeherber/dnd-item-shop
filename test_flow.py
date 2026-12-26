@@ -2098,6 +2098,20 @@ with app.app_context():
     db.execute("DELETE FROM forge_tasks"); db.execute("DELETE FROM forge_workers")
     db.commit()
 
+# 151. NPC-Beschreibung als Textarea mit Zeilenumbruechen
+r = ca.get("/schmiede")
+b151 = r.data.decode()
+check("add-form: description ist textarea", '<textarea name="description"' in b151)
+ca.post("/schmiede", data={"action":"add_worker","section":"Schmiedemeister","name":"MultiLine","description":"Zeile1\nZeile2","off":"0"})
+with app.app_context():
+    d151 = query("SELECT description FROM forge_workers WHERE name='MultiLine'")[0]["description"]
+    check("zeilenumbruch gespeichert", "Zeile1\nZeile2" in d151)
+r = ca.get("/schmiede")
+check("edit-form: description ist textarea", r.data.decode().count('<textarea name="description"') >= 1)
+check("css: pre-line fuer anzeige", "white-space: pre-line" in open("static/style.css").read())
+with app.app_context():
+    get_db().execute("DELETE FROM forge_workers WHERE name='MultiLine'"); get_db().commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

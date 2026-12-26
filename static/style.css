@@ -443,3 +443,4 @@ td.missing { color: var(--danger); font-style: italic; }
 .slot-modal-cell { padding: 0.25rem 0.5rem; background: #e8e6e1; border-radius: 4px; cursor: pointer; user-select: none; font-size: 0.8rem; }
 .slot-modal-cell.sel { background: var(--accent); color: #fff; }
 .slot-modal-actions { margin-top: 0.7rem; display: flex; gap: 0.5rem; }
+.forge-desc { white-space: pre-line; }
