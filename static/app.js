@@ -346,7 +346,7 @@ document.querySelectorAll(".forge-slots").forEach(function (box) {
   box.addEventListener("click", function (e) {
     var slot = e.target.closest(".forge-slot");
     if (!slot) return;
-    if (slot.classList.contains("filled")) {
+    if (slot.classList.contains("forge-task")) {
       if (confirm("Task wirklich löschen?")) {
         document.getElementById("df-id").value = slot.dataset.task;
         document.getElementById("del-form").submit();
