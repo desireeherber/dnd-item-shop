@@ -2115,6 +2115,33 @@ check("css: pre-line fuer anzeige", "white-space: pre-line" in open("static/styl
 with app.app_context():
     get_db().execute("DELETE FROM forge_workers WHERE name='MultiLine'"); get_db().commit()
 
+# 152. Verwalter darf Eintraege anlegen/ändern und Tasks belegen (staff_required)
+r = cm.get("/schmiede")
+check("verwalter sieht zeitplan", r.status_code == 200)
+cm.post("/schmiede", data={"action":"add_worker","section":"NPC-Specialist","name":"MgrNPC","description":"vom Verwalter","off":"0"})
+with app.app_context():
+    mw = query("SELECT id FROM forge_workers WHERE name='MgrNPC'")[0]["id"]
+    check("verwalter legt eintrag an", mw is not None)
+cm.post("/schmiede", data={"action":"edit_worker","worker_id":str(mw),"name":"MgrNPC2","description":"geändert","off":"0"})
+with app.app_context():
+    check("verwalter ändert eintrag", query("SELECT name FROM forge_workers WHERE id=?", (mw,))[0]["name"] == "MgrNPC2")
+cm.post("/schmiede", data={"action":"add_task","worker_id":str(mw),"y":"499","m":"6","d":"3","start_hour":"8","duration":"2","title":"MgrTask","off":"0"})
+with app.app_context():
+    check("verwalter belegt task-slot", query("SELECT COUNT(*) AS c FROM forge_tasks WHERE worker_id=? AND title='MgrTask'", (mw,))[0]["c"] == 1)
+    db = get_db()
+    db.execute("DELETE FROM forge_tasks WHERE worker_id=?", (mw,))
+    db.execute("DELETE FROM forge_workers WHERE id=?", (mw,))
+    db.commit()
+# spieler ohne staff-Rechte nicht
+c2 = app.test_client()
+c2.post("/login", data={"username":"spieler","password":"spieler123"}) if query("SELECT id FROM users WHERE username='spieler'") else None
+with app.app_context():
+    if not query("SELECT id FROM users WHERE username='spieler'"):
+        get_db().execute("INSERT INTO users (username, password_hash, password_plain, is_admin, is_manager) VALUES ('spieler2', 'x', 'x', 0, 0)")
+        get_db().commit()
+c3 = app.test_client(); c3.post("/login", data={"username":"spieler2","password":"x"})
+check("spieler hat keinen zugriff auf zeitplan", c3.get("/schmiede").status_code in (302, 403))
+
 print()
 if failures:
     print("FAILURES:", failures)
