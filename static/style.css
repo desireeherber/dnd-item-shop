@@ -421,8 +421,8 @@ td.missing { color: var(--danger); font-style: italic; }
 
 .forge-date-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem; font-size: 1.05rem; }
 .forge-nav { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
-.forge-row { display: flex; gap: 0.8rem; margin-bottom: 0.8rem; align-items: flex-start; }
-.forge-worker { flex: 0 0 12rem; background: var(--panel); border: 1px solid var(--panel-2); border-radius: 8px; padding: 0.5rem 0.6rem; }
+.forge-row { display: flex; gap: 0.8rem; margin-bottom: 0.8rem; align-items: stretch; }
+.forge-worker { flex: 0 0 12rem; background: var(--panel); border: 1px solid var(--panel-2); border-radius: 8px; padding: 0.5rem 0.6rem; display: flex; flex-direction: column; }
 .forge-days { display: flex; gap: 0.4rem; flex-wrap: nowrap; overflow: hidden; flex: 1 1 auto; min-width: 0; }
 .forge-day { border: 1px solid var(--panel-2); border-radius: 8px; background: var(--panel); flex: 0 1 7.5rem; min-width: 4.5rem; }
 .forge-day-cur { border-color: var(--accent); background: #f5e9c9; }
