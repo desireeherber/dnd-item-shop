@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Login – Mithralschmiede Katalog{% endblock %}
+{% block content %}
+<h1>Login</h1>
+<form class="auth-form" method="post">
+  <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+  <label>Spielername <input type="text" name="username" required autofocus></label>
+  <label>Passwort (leer lassen, wenn keines gesetzt)
+    <input type="password" name="password"></label>
+  <button type="submit">Einloggen</button>
+</form>
+<p>Noch kein Account? <a href="{{ url_for('register') }}">Registrieren</a></p>
+{% endblock %}

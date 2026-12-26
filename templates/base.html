@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Mithralschmiede Katalog{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">⚔️ Mithralschmiede Katalog</a>
+    <nav>
+      <a href="{{ url_for('index') }}">Shop</a>
+      <a href="{{ url_for('forge_benefits') }}">Forge Benefits</a>
+      {% if user and (user['is_admin'] or user['is_manager']) %}<a href="{{ url_for('forge_planner') }}">NPC-Arbeits- und Zeitplan</a>{% endif %}
+      {% if user %}
+        <a href="{{ url_for('my_page') }}">Favoriten</a>
+        {% if user['is_admin'] %}
+          <details class="nav-dd">
+            <summary>Katalog verwalten ▾</summary>
+            <div class="nav-dd-menu">
+              <a href="{{ url_for('admin_item_new') }}">Create Item</a>
+              <a href="{{ url_for('admin_items') }}">Items verwalten</a>
+              <a href="{{ url_for('admin_materials') }}">Materialübersicht</a>
+              <a href="{{ url_for('admin_categories') }}">Kategorien verwalten</a>
+            </div>
+          </details>
+          <details class="nav-dd">
+            <summary>Administration ▾</summary>
+            <div class="nav-dd-menu">
+              <a href="{{ url_for('admin_config') }}">Admin: Config</a>
+              <a href="{{ url_for('admin_users') }}">Admin: Nutzer</a>
+              <a href="{{ url_for('admin_export_xlsx') }}">Admin: Export (Excel)</a>
+            </div>
+          </details>
+        {% elif user['is_manager'] %}
+          <a href="{{ url_for('admin_items') }}">Verwaltung: Items</a>
+        {% endif %}
+        <span class="user-chip">{{ user['username'] }}</span>
+        <a href="{{ url_for('logout') }}">Logout</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Login</a>
+        <a href="{{ url_for('register') }}">Registrieren</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='app.js') }}?v=12"></script>
+<button id="rotate-btn" class="rotate-btn" title="Querformat" aria-label="Querformat">🔄</button>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var btn = document.getElementById("rotate-btn");
+  if (!btn) return;
+  if (!("orientation" in screen) && !window.matchMedia("(pointer: coarse)").matches) { btn.style.display = "none"; }
+  btn.addEventListener("click", function () {
+    var tryLock = function () {
+      if (screen.orientation && screen.orientation.lock) {
+        screen.orientation.lock("landscape").catch(function () {
+          alert("Bitte das Gerät manuell ins Querformat drehen.");
+        });
+      } else {
+        alert("Bitte das Gerät manuell ins Querformat drehen.");
+      }
+    };
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(function () {}).finally(tryLock);
+    } else {
+      tryLock();
+    }
+  });
+});
+</script>
+<div id="img-overlay" class="img-overlay" hidden>
+  <button id="img-overlay-close" class="img-overlay-close" aria-label="Schließen">✕</button>
+  <img id="img-overlay-img" src="" alt="">
+</div>
+<script>
+document.addEventListener("click", function (e) {
+  var btn = e.target.closest && e.target.closest(".show-img-btn");
+  var ov = document.getElementById("img-overlay");
+  if (btn && ov) {
+    document.getElementById("img-overlay-img").src = btn.getAttribute("data-src");
+    document.getElementById("img-overlay-img").alt = btn.getAttribute("data-alt") || "";
+    ov.hidden = false;
+  }
+  if (e.target.id === "img-overlay-close" || (e.target.id === "img-overlay")) {
+    ov.hidden = true;
+  }
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") { var ov = document.getElementById("img-overlay"); if (ov) ov.hidden = true; }
+});
+</script>
+</body>
+</html>

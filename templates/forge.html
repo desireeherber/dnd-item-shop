@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}NPC-Arbeits- und Zeitplan{% endblock %}
+{% block content %}
+<h1>🔨 NPC-Arbeits- und Zeitplan</h1>
+
+<div class="forge-date-bar">
+  <strong>Aktuelles Datum:</strong>
+  {{ weekdays[(6 + (cur[0]-499)*360 + (cur[1]-1)*30 + (cur[2]-1)) % 7] }},
+  {{ cur[2] }}. {{ months[cur[1]-1] }} {{ cur[0] }}
+  {% if user['is_admin'] %}
+    <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form" style="margin-left: 1rem;">
+      <input type="hidden" name="action" value="set_date">
+      <input type="hidden" name="off" value="{{ off }}">
+      <input type="number" name="d" min="1" max="30" value="{{ cur[2] }}" style="width: 3.5rem;" title="Tag">
+      <select name="m">
+        {% for i in range(1, 13) %}<option value="{{ i }}" {% if i == cur[1] %}selected{% endif %}>{{ i }}. {{ months[i-1] }}</option>{% endfor %}
+      </select>
+      <input type="number" name="y" min="499" value="{{ cur[0] }}" style="width: 4.5rem;" title="Jahr">
+      <button type="submit" class="btn small">Datum speichern</button>
+    </form>
+  {% endif %}
+</div>
+
+<div class="forge-nav">
+  <span class="muted">Angezeigt ab {{ days[0][2] }}. {{ months[days[0][1]-1] }} {{ days[0][0] }} (pro Eintrag per Pfeil verschiebbar)</span>
+</div>
+
+{% for sec in sections %}
+  <h2>{{ sec }}</h2>
+  <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form" style="margin-bottom: 0.6rem;">
+    <input type="hidden" name="action" value="add_worker">
+    <input type="hidden" name="section" value="{{ sec }}">
+    <input type="hidden" name="off" value="{{ off }}">
+    <input type="text" name="name" placeholder="Name" required>
+    <textarea name="description" placeholder="Kurzbeschreibung" rows="2" style="width: 16rem;"></textarea>
+    <button type="submit" class="btn small">+ Eintrag</button>
+  </form>
+
+  {% for w in workers[sec] %}
+    <div class="forge-row">
+      <div class="forge-worker" data-worker-id="{{ w.id }}" data-tasks="{{ worker_tasknames.get(w.id, [])|join(' | ') }}" title="Klicken zeigt Tasks">
+        <strong>{{ w.name }}</strong>
+        <button type="button" class="btn small forge-edit-btn" data-wid="{{ w.id }}" title="Bearbeiten">✏️</button>
+        <div class="muted forge-desc" style="font-size: 0.8rem;">{{ w.description }}</div>
+        <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form forge-edit-form" id="edit-{{ w.id }}" style="display:none; margin-top: 0.3rem;">
+          <input type="hidden" name="action" value="edit_worker">
+          <input type="hidden" name="worker_id" value="{{ w.id }}">
+          <input type="hidden" name="off" value="{{ off }}">
+          <input type="text" name="name" value="{{ w.name }}" required style="width: 8rem;">
+          <textarea name="description" rows="2" style="width: 8rem;">{{ w.description }}</textarea>
+          <button type="submit" class="btn small">Speichern</button>
+        </form>
+        <form method="post" action="{{ url_for('forge_planner') }}" class="inline-form">
+          <input type="hidden" name="action" value="del_worker">
+          <input type="hidden" name="worker_id" value="{{ w.id }}">
+          <input type="hidden" name="off" value="{{ off }}">
+          <button type="submit" class="btn small danger">🗑</button>
+        </form>
+      </div>
+      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off-1) }}" title="1 Tag zurück">◀</a>
+      <div class="forge-days">
+        {% for (y, m, d) in days %}
+          {% set is_cur = (y, m, d) == cur %}
+          <div class="forge-day {% if is_cur %}forge-day-cur{% endif %}">
+            <div class="forge-day-head">
+              {{ weekdays[(6 + (y-499)*360 + (m-1)*30 + (d-1)) % 7][:2] }} {{ d }}. {{ months[m-1]|replace('Monat der ','')|replace('Monat des ','')|replace('Schaffens','Schaffen') }}
+              <button type="button" class="forge-tile-edit" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}" title="Task zuweisen">✏️</button>
+            </div>
+            <div class="forge-slots" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}">
+              {% set dayrows = day_tasks[(y, m, d)]|selectattr('worker_id', 'equalto', w.id)|list %}
+              {% for h in range(slots) %}
+                {% set t = dayrows|selectattr('start_hour', 'le', h)|selectattr('start_hour', 'gt', h - 12)|list %}
+                {% set task = t|selectattr('start_hour', 'le', h)|selectattr('start_hour', 'gt', h - 99)|first if false else none %}
+                {% set ns = namespace(task=none) %}
+                {% for r in dayrows %}
+                  {% if r.start_hour <= h < r.start_hour + r.duration %}{% set ns.task = r %}{% endif %}
+                {% endfor %}
+                {% if ns.task and ns.task.start_hour == h %}
+                  <div class="forge-slot filled" style="grid-row: span {{ ns.task.duration }}" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
+                {% elif ns.task %}
+                  {# Slot von Task überdeckt – wird vom span abgedeckt #}
+                {% else %}
+                  <div class="forge-slot" data-h="{{ h }}" title="Stunde {{ h+1 }} – klicken für Task"></div>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <a class="btn small forge-arrow" href="{{ url_for('forge_planner', off=off+1) }}" title="1 Tag vor">▶</a>
+    </div>
+  {% else %}
+    <p class="muted">Noch keine Einträge.</p>
+  {% endfor %}
+{% endfor %}
+
+<div id="slot-modal" class="slot-modal" style="display:none;">
+  <div class="slot-modal-box">
+    <div class="slot-modal-title">Stunden markieren – <span id="sm-date"></span></div>
+    <div id="sm-existing" class="muted" style="font-size: 0.75rem; margin-bottom: 0.4rem;"></div>
+    <div class="slot-modal-slots" id="sm-slots"></div>
+    <div class="slot-modal-actions">
+      <button type="button" class="btn small" id="sm-ok">Bestätigen</button>
+      <button type="button" class="btn small" id="sm-cancel">Abbrechen</button>
+    </div>
+  </div>
+</div>
+<script>
+window.__dayTasks = {{ day_tasks_js|safe }};
+</script>
+<form id="task-form" method="post" action="{{ url_for('forge_planner') }}" style="display:none;">
+  <input type="hidden" name="action" value="add_task">
+  <input type="hidden" name="worker_id" id="tf-worker">
+  <input type="hidden" name="y" id="tf-y">
+  <input type="hidden" name="m" id="tf-m">
+  <input type="hidden" name="d" id="tf-d">
+  <input type="hidden" name="start_hour" id="tf-h">
+  <input type="hidden" name="duration" id="tf-dur">
+  <input type="hidden" name="title" id="tf-title">
+  <span id="tf-sections"></span>
+  <input type="hidden" name="off" value="{{ off }}">
+</form>
+<form id="del-form" method="post" action="{{ url_for('forge_planner') }}" style="display:none;">
+  <input type="hidden" name="action" value="del_task">
+  <input type="hidden" name="task_id" id="df-id">
+  <input type="hidden" name="off" value="{{ off }}">
+</form>
+
+{% endblock %}
