@@ -2122,15 +2122,10 @@ def admin_import_xlsx():
             db.execute(f"UPDATE items SET {cols} WHERE id = ?", (*vals.values(), existing["id"]))
         else:
             base_hours = 0
+            ins_cols = ["name"] + list(vals.keys()) + ["cost_gp", "craft_days", "craft_hours", "cost_gp_base", "craft_hours_base"]
             db.execute(
-                "INSERT INTO items (name, description, rarity_id, category, forge_tier, attune_required, weight, "
-                "fey, fiend, celestial, underworld, teleportation, communication, druidic_magic, dream_magic, "
-                "class_restrictions, checked, hidden, invisible, released, image_url, dm_note, cost_gp, craft_days, craft_hours, "
-                "cost_gp_base, craft_hours_base) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,0,0,0)",
-                (name, vals["description"], rid, vals["category"], tier, vals["attune_required"], vals["weight"],
-                 vals["fey"], vals["fiend"], vals["celestial"], vals["underworld"], vals["teleportation"],
-                 vals["communication"], vals["druidic_magic"], vals["dream_magic"], vals["class_restrictions"],
-                 vals["checked"], vals["hidden"], vals["invisible"], vals["released"], vals["image_url"], vals["dm_note"]))
+                f"INSERT INTO items ({', '.join(ins_cols)}) VALUES ({', '.join(['?'] * len(ins_cols))})",
+                (name, *vals.values(), 0, 0, 0, 0, 0))
         stats["items"] += 1
         stats["categories"] += 1 if vals["category"] else 0
     db.commit()
