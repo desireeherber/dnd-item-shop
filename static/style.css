@@ -440,7 +440,8 @@ td.missing { color: var(--danger); font-style: italic; }
 .forge-slot.filled { background: #4a4a4a; color: #fff; cursor: pointer; }
 .forge-day-cur .forge-slot { background: #faf9f6; }
 
-.forge-tile-edit { display: none; float: right; border: none; background: none; cursor: pointer; font-size: 0.7rem; }
+.forge-day { position: relative; }
+.forge-tile-edit { display: none; position: absolute; top: 1px; right: 2px; z-index: 3; border: none; background: rgba(255,255,255,0.75); border-radius: 4px; cursor: pointer; font-size: 0.7rem; padding: 0 2px; }
 .forge-day:hover .forge-tile-edit { display: inline; }
 .forge-arrow { flex: 0 0 auto; align-self: center; }
 
