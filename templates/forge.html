@@ -73,12 +73,17 @@
             <div class="forge-slots" data-worker="{{ w.id }}" data-y="{{ y }}" data-m="{{ m }}" data-d="{{ d }}">
               {% set dayrows = day_tasks[(y, m, d)]|selectattr('worker_id', 'equalto', w.id)|list %}
               {% for h in range(slots) %}
-                <div class="forge-slot" data-h="{{ h }}" title="Stunde {{ h+1 }} – klicken für Task"></div>
-              {% endfor %}
-              {% set ns2 = namespace(idx=0) %}
-              {% for r in dayrows %}
-                {% set ns2.idx = ns2.idx + 1 %}
-                <div class="forge-slot filled{% if ns2.idx > 1 %} shade-{{ ns2.idx }}{% endif %}" style="top: {{ (r.start_hour / 12 * 100)|round(4) }}%; height: {{ (r.duration / 12 * 100)|round(4) }}%;" data-task="{{ r.id }}" title="{{ r.title }} ({{ r.start_hour+1 }}–{{ r.start_hour + r.duration }} h) – klicken zum Löschen">{{ r.title }}</div>
+                {% set ns = namespace(task=none) %}
+                {% for r in dayrows %}
+                  {% if r.start_hour <= h < r.start_hour + r.duration %}{% set ns.task = r %}{% endif %}
+                {% endfor %}
+                {% if ns.task and ns.task.start_hour == h %}
+                  <div class="forge-slot filled{% set _c = dayrows.index(ns.task) %}{% if _c > 0 %} shade-{{ _c + 1 }}{% endif %}" style="grid-row: {{ h + 1 }} / span {{ ns.task.duration }};" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ h+1 }}–{{ h + ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
+                {% elif ns.task %}
+                  <div class="forge-slot covered"></div>
+                {% else %}
+                  <div class="forge-slot" data-h="{{ h }}" title="Stunde {{ h+1 }} – klicken für Task"></div>
+                {% endif %}
               {% endfor %}
             </div>
             </div>

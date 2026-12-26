@@ -430,11 +430,12 @@ td.missing { color: var(--danger); font-style: italic; }
 .forge-day-body { display: flex; }
 .forge-hours { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 2px 2px; flex: 0 0 1rem; }
 .forge-hours span { flex: 1 1 0; font-size: 0.55rem; color: #9a958c; text-align: right; padding-right: 2px; min-height: 0.85rem; }
-.forge-slots { position: relative; display: block; height: 100%; flex: 1 1 auto; padding: 2px; box-sizing: border-box; }
-.forge-slot { height: calc(100% / 12); box-sizing: border-box; margin-bottom: 1px; background: #f4f3f0; border-radius: 3px; cursor: pointer; font-size: 0.85rem; overflow: hidden; padding: 0 2px; }
+.forge-slots { display: grid; grid-template-rows: repeat(12, 1fr); gap: 1px; padding: 2px; height: 100%; flex: 1 1 auto; }
+.forge-slot { min-height: 0; background: #f4f3f0; border-radius: 3px; cursor: pointer; font-size: 0.85rem; overflow: hidden; padding: 0 2px; }
 .forge-slot.filled { background: #4a4a4a; color: #fff; cursor: pointer; }
 .forge-day-cur .forge-slot { background: #faf9f6; }
-.forge-day-cur .forge-slot.filled, .forge-slot.filled { position: absolute; left: 2px; right: 2px; background: var(--accent-2) !important; color: #fff !important; z-index: 2; }
+.forge-day-cur .forge-slot.filled, .forge-slot.filled { background: var(--accent-2) !important; color: #fff !important; z-index: 2; }
+.forge-slot.covered { visibility: hidden; }
 
 .forge-tile-edit { display: none; float: right; border: none; background: none; cursor: pointer; font-size: 0.7rem; }
 .forge-day:hover .forge-tile-edit { display: inline; }
