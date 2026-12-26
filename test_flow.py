@@ -2060,6 +2060,8 @@ r = ca.get("/schmiede")
 b149 = r.data.decode()
 check("edit-formular pro eintrag", f'id="edit-{wid149}"' in b149 and "forge-edit-btn" in b149)
 check("tile-edit-button pro tile (hover)", "forge-tile-edit" in b149)
+r149b = ca.get("/schmiede").data.decode()
+check("forge-js gerendert (kein scripts-block in base)", "forge-tile-edit" in r149b and "addEventListener" in r149b and "block scripts" not in r149b)
 # task beiden sektionen zuweisen -> block
 ca.post("/schmiede", data={"action": "add_task", "worker_id": str(wid149), "y": "499", "m": "6", "d": "3", "start_hour": "0", "duration": "4", "title": "BlockTask", "sections": ["Schmiedemeister", "NPC-Specialist"], "off": "0"})
 with app.app_context():
