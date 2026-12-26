@@ -76,7 +76,7 @@
                   {% if r.start_hour <= h < r.start_hour + r.duration %}{% set ns.task = r %}{% endif %}
                 {% endfor %}
                 {% if ns.task and ns.task.start_hour == h %}
-                  <div class="forge-slot filled" style="grid-row: span {{ ns.task.duration }}" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
+                  <div class="forge-slot filled" style="--span: {{ ns.task.duration }}" data-task="{{ ns.task.id }}" title="{{ ns.task.title }} ({{ ns.task.duration }} h) – klicken zum Löschen">{{ ns.task.title }}</div>
                 {% elif ns.task %}
                   {# Slot von Task überdeckt – wird vom span abgedeckt #}
                 {% else %}
