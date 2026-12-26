@@ -1980,6 +1980,23 @@ with app.app_context():
     db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_fey', '0')")
     db.commit()
 
+# 146. keine doppelten NPC-Tags in der shop-zeile
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, invisible, hidden, underworld) VALUES ('DupTagItem', '', 1, 'Wondrous Item', 1, 0, 0, 1)")
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_underworld', '1')")
+    db.commit()
+r = c.get("/")
+body146 = r.data.decode()
+_i146 = body146.index("DupTagItem")
+check("city-underground tag nur einmal pro zeile", body146[_i146:_i146+400].count("🕳️ City-Underground") == 1)
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM items WHERE name = 'DupTagItem'")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('DupTagItem')")
+    db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('show_underworld', '0')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

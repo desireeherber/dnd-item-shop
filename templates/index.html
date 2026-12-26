@@ -168,10 +168,6 @@
             {% if filters.is_staff and not item.checked %}
               <span class="tag missing-tag">✖ ungeprüft</span>
             {% endif %}
-            {% if is_admin and item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}
-            {% if is_admin and item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}
-            {% if is_admin and item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
-            {% if is_admin and item.underworld %}<span class="tag">🕳️ City-Underground</span>{% endif %}
             {% if item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}
             {% if item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}
             {% if item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
