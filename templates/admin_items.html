@@ -106,6 +106,7 @@
           {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
           {% if item.checked %}<span class="tag released-tag">✔ geprüft</span>{% else %}<span class="tag missing-tag">✖ ungeprüft</span>{% endif %}
           {% if item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}{% if item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}{% if item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
+          {% if item.underworld %}<span class="tag">🌑 City-Underground</span>{% endif %}{% if item.teleportation %}<span class="tag">🌀 Teleportation</span>{% endif %}{% if item.communication %}<span class="tag">📡 Communication</span>{% endif %}{% if item.druidic_magic %}<span class="tag">🌿 Druidic Magic</span>{% endif %}{% if item.dream_magic %}<span class="tag">💤 Dream Magic</span>{% endif %}
         </td>
         <td class="row-actions">
           {% if is_admin or item.released %}
