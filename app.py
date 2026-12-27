@@ -6,13 +6,14 @@ import os
 import re
 import secrets
 import sqlite3
+import zipfile
 import uuid
 from datetime import datetime
 from functools import wraps
 
 from flask import (
     Flask, Response, abort, flash, g, redirect, render_template, request,
-    send_from_directory, session, url_for,
+    send_file, send_from_directory, session, url_for,
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
@@ -1963,6 +1964,19 @@ def hours_text(total_hours):
     return " ".join(parts) if parts else "0 h"
 
 
+@app.route("/admin/export-images.zip")
+@admin_required
+def admin_export_images_zip():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for fn in sorted(os.listdir(UPLOAD_DIR)):
+            path = os.path.join(UPLOAD_DIR, fn)
+            if os.path.isfile(path):
+                zf.write(path, arcname=fn)
+    buf.seek(0)
+    return send_file(buf, mimetype="application/zip", as_attachment=True, download_name="item-images.zip")
+
+
 @app.route("/admin/export.xlsx")
 @admin_required
 def admin_export_xlsx():
@@ -2163,11 +2177,10 @@ def admin_import_xlsx():
             cols = ", ".join(f"{k} = ?" for k in vals)
             db.execute(f"UPDATE items SET {cols} WHERE id = ?", (*vals.values(), existing["id"]))
         else:
-            base_hours = 0
-            ins_cols = ["name"] + list(vals.keys()) + ["cost_gp", "craft_days", "craft_hours", "cost_gp_base", "craft_hours_base"]
+            ins_cols = ["name"] + list(vals.keys())
             db.execute(
                 f"INSERT INTO items ({', '.join(ins_cols)}) VALUES ({', '.join(['?'] * len(ins_cols))})",
-                (name, *vals.values(), 0, 0, 0, 0, 0))
+                (name, *vals.values()))
         stats["items"] += 1
         stats["categories"] += 1 if vals["category"] else 0
         # Materialien verknüpfen (Format: "2× Mithril, Stahl")

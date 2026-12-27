@@ -397,6 +397,20 @@ r = ca.get("/admin/export.xlsx")
 check("export 200", r.status_code == 200)
 check("export content-type xlsx", "spreadsheetml" in r.headers.get("Content-Type", ""))
 check("export dateiname", "dnd-items-" in r.headers.get("Content-Disposition", "") and ".xlsx" in r.headers.get("Content-Disposition", ""))
+
+# 43b. Bilder-Export (ZIP): nur Admin, enthaelt hochgeladene Bilder
+import zipfile as _zipfile
+os.makedirs(os.path.join("instance", "uploads"), exist_ok=True)
+with open(os.path.join("instance", "uploads", "testbild.png"), "wb") as f:
+    f.write(b"\x89PNG-test")
+rp = c.get("/admin/export-images.zip")
+check("spieler kein bilder-export (403)", rp.status_code == 403)
+rz = ca.get("/admin/export-images.zip")
+check("bilder-export 200", rz.status_code == 200)
+check("bilder-export content-type zip", "zip" in rz.headers.get("Content-Type", ""))
+_zf = _zipfile.ZipFile(io.BytesIO(rz.data))
+check("bilder-export enthaelt bild", "testbild.png" in _zf.namelist())
+os.remove(os.path.join("instance", "uploads", "testbild.png"))
 from openpyxl import load_workbook
 wb = load_workbook(io.BytesIO(r.data))
 check("export tabs: 5 blätter", wb.sheetnames == ["Items", "Materialien", "Forge-Info", "Kategorien", "Seltenheitsstufen"])
