@@ -161,8 +161,6 @@ button:hover, .btn:hover { background: var(--accent-2); }
   font-size: 0.9rem;
   background: #faf7f0;
   border-bottom: 1px solid var(--panel-2);
-  min-width: 36rem;
-  max-width: 100%;
 }
 .desc-panel a { color: var(--accent-2); overflow-wrap: anywhere; word-break: break-word; }
 
@@ -263,6 +261,15 @@ td.missing { color: var(--danger); font-style: italic; }
 .req-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .req-table th, .req-table td { border: 1px solid #d8d2c4; padding: 0.5rem 0.6rem; text-align: left; vertical-align: top; }
 .req-table th { background: var(--panel-2); }
+.req-table td { position: relative; }
+.req-table .desc-panel {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: min(72vw, 64rem);
+  z-index: 30;
+  box-shadow: 0 6px 18px #0003;
+}
 .row-actions { display: flex; gap: 0.4rem; }
 .inline-form { display: inline-flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 
@@ -322,8 +329,8 @@ td.missing { color: var(--danger); font-style: italic; }
   .filter-bar { flex-direction: row; flex-wrap: wrap; }
 }
 
-/* desc panel: image left, text right; together full table width */
-.desc-panel { display: flex; gap: 0.5cm; align-items: flex-start; width: 100%; }
+/* desc panel: image left, text right; together full table width (nur Shop-Ansicht) */
+.item-block .desc-panel { display: flex; gap: 0.5cm; align-items: flex-start; width: 100%; }
 .desc-img-wrap { flex: 0 1 auto; width: clamp(25%, 40%, 50%); max-width: 50%; min-width: 25%; }
 .desc-panel .item-img {
   width: 100%;
