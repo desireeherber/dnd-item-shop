@@ -2097,6 +2097,15 @@ def admin_import_forge_info_xlsx():
         if label in keymap and val not in (None, ""):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (keymap[label], str(val)))
             n += 1
+        elif label == "Forge Benefit":
+            continue
+        elif label and val not in (None, "") and label not in keymap and label != "Einstellung":
+            bt = label
+            bc = str(val)
+            if not query_one("SELECT id FROM forge_benefits WHERE title = ? AND content = ?", (bt, bc)):
+                mo = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM forge_benefits")["m"]
+                db.execute("INSERT INTO forge_benefits (title, content, sort_order) VALUES (?, ?, ?)", (bt, bc, mo + 1))
+                n += 1
     db.commit()
     flash(f"Forge-Info importiert ({n} Einstellungen aktualisiert).", "success")
     return redirect(url_for("forge_benefits"))
@@ -2163,6 +2172,15 @@ def admin_import_xlsx():
         if label in keymap and val not in (None, ""):
             db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (keymap[label], str(val)))
             stats["forge"] += 1
+        elif label == "Forge Benefit":
+            continue
+        elif label and val not in (None, "") and label not in keymap and label != "Einstellung":
+            bt = label
+            bc = str(val)
+            if not query_one("SELECT id FROM forge_benefits WHERE title = ? AND content = ?", (bt, bc)):
+                mo = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM forge_benefits")["m"]
+                db.execute("INSERT INTO forge_benefits (title, content, sort_order) VALUES (?, ?, ?)", (bt, bc, mo + 1))
+                stats["forge"] += 1
 
     # Items
     for r in rows_of("Items"):

@@ -2319,12 +2319,17 @@ import io as _io3
 from openpyxl import Workbook as _WB3
 _wb = _WB3(); _ws = _wb.active; _ws.title = "Forge-Info"
 _ws.append(["Einstellung", "Wert"]); _ws.append(["Gold-Faktor (%)", "80"])
+_ws.append([]); _ws.append(["Forge Benefit", "Inhalt"]); _ws.append(["TestBenefit", "BenefitInhalt123"])
 _b = _io3.BytesIO(); _wb.save(_b); _b.seek(0)
 r = ca.post("/admin/import-forge-info.xlsx", data={"file": (_b, "fi.xlsx")}, content_type="multipart/form-data", follow_redirects=True)
 check("forge-info import ok", "Forge-Info importiert" in r.data.decode())
 with app.app_context():
     check("forge-info setting gesetzt", query("SELECT value FROM settings WHERE key = 'gold_pct'")[0]["value"] == "80")
-    db = get_db(); db.execute("UPDATE settings SET value = '100' WHERE key = 'gold_pct'"); db.commit()
+    check("forge-info benefit importiert", query("SELECT id FROM forge_benefits WHERE title = 'TestBenefit' AND content = 'BenefitInhalt123'") != [])
+    db = get_db()
+    db.execute("UPDATE settings SET value = '100' WHERE key = 'gold_pct'")
+    db.execute("DELETE FROM forge_benefits WHERE title = 'TestBenefit'")
+    db.commit()
 
 print()
 if failures:
