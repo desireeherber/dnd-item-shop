@@ -57,11 +57,22 @@
         <option value="invisible_on">unsichtbar setzen</option>
         <option value="invisible_off">unsichtbar aufheben</option>
         <option value="hidden_on">verdeckt setzen</option>
+        <option value="npc">NPC-Erweiterung zuweisen …</option>
         <option value="hidden_off">verdeckt aufheben</option>
         <option value="delete">löschen</option>
       {% endif %}
     </select>
     <span id="bulk-duration" style="display:none;">Dauer: <input type="number" name="duration_days" min="0" value="0" style="width: 4rem;"> T <input type="number" name="duration_hours" min="0" max="11" value="0" style="width: 4rem;"> h</span>
+    <select name="npc_col" id="bulk-npc" style="display:none;">
+      <option value="fey">🧚 Fey</option>
+      <option value="fiend">😈 Fiend</option>
+      <option value="celestial">✨ Celestial</option>
+      <option value="underworld">🌑 City-Underground</option>
+      <option value="teleportation">🌀 Teleportation</option>
+      <option value="communication">📡 Communication</option>
+      <option value="druidic_magic">🌿 Druidic Magic</option>
+      <option value="dream_magic">💤 Dream Magic</option>
+    </select>
     <select name="rarity_id" id="bulk-rarity" style="display:none;">
       {% for r in rarities %}<option value="{{ r['id'] }}">{{ r['name'] }}</option>
       {% endfor %}

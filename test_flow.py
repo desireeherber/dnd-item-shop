@@ -2381,6 +2381,23 @@ with app.app_context():
     db.execute("UPDATE users SET password_hash = ?, password_plain = ? WHERE username = 'dm'", (generate_password_hash("dm12345"), "dm12345"))
     db.commit()
 
+# 161. Bulk: NPC-Erweiterung auf mehrere Items zuweisen
+with app.app_context():
+    _ids = [r["id"] for r in query("SELECT id FROM items ORDER BY id LIMIT 2")]
+r = ca.post("/admin/bulk", data={"action": "npc", "npc_col": "dream_magic", "sel": [str(i) for i in _ids]})
+check("bulk npc 302", r.status_code == 302)
+with app.app_context():
+    _n = query("SELECT COUNT(*) AS c FROM items WHERE id IN (?, ?) AND dream_magic = 1", (_ids[0], _ids[1]))[0]["c"]
+    check("bulk npc setzt dream_magic auf beide", _n == 2)
+    # non-admin darf nicht
+r = cm.post("/admin/bulk", data={"action": "npc", "npc_col": "fey", "sel": [str(_ids[0])]})
+with app.app_context():
+    _f = query("SELECT fey FROM items WHERE id = ?", (_ids[0],))[0]["fey"]
+    check("bulk npc nur admin", _f == 0)
+    db = get_db()
+    db.execute("UPDATE items SET dream_magic = 0 WHERE id IN (?, ?)", (_ids[0], _ids[1]))
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

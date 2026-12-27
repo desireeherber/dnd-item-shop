@@ -1603,6 +1603,19 @@ def admin_bulk():
             flash(f"Herstelldauer bei {len(ids)} Item(s) auf {d_days} T {d_hours} h gesetzt (Basis bleibt erhalten).", "success")
         else:
             flash("Ungültige Dauer (Tage >= 0, Stunden 0–11).", "error")
+    elif action == "npc":
+        if not user["is_admin"]:
+            flash("Nur Admin darf NPC-Erweiterungen ändern.", "error")
+        else:
+            npc_cols = {"fey", "fiend", "celestial", "underworld", "teleportation", "communication", "druidic_magic", "dream_magic"}
+            col = request.form.get("npc_col", "")
+            if col not in npc_cols:
+                flash("Unbekannte NPC-Erweiterung.", "error")
+            else:
+                db = get_db()
+                db.executemany(f"UPDATE items SET {col} = 1 WHERE id = ?", [(i,) for i in ids])
+                db.commit()
+                flash(f"NPC-Erweiterung '{col}' bei {len(ids)} Item(s) aktiviert.", "success")
     elif action == "invisible_on":
         if not user["is_admin"]:
             flash("Nur Admin darf 'unsichtbar' ändern.", "error")
