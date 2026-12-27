@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Shop – Mithralschmiede Katalog{% endblock %}
+{% block content %}
+<h1>Magische Items</h1>
+{% if not user %}
+  <p class="muted">Du stöberst anonym – Suche und Filter funktionieren ohne Anmeldung.
+  Zum <strong>Merken</strong> brauchst du nur einen Nutzernamen:
+  <a href="{{ url_for('register') }}">Registrieren</a> oder <a href="{{ url_for('login') }}">Login</a>.</p>
+{% endif %}
+
+<form class="filters" method="get" action="{{ url_for('index') }}" id="filter-form">
+  <div class="filter-row">
+    <label>Suche
+      <input type="search" name="q" value="{{ filters.q }}" placeholder="Name, Beschreibung, Material …">
+    </label>
+    <label>Sortieren
+      <select name="sort">
+        <option value="name_asc" {% if filters.sort == 'name' and filters.order == 'asc' %}selected{% endif %}>Alphabet aufsteigend (A–Z)</option>
+        <option value="name_desc" {% if filters.sort == 'name' and filters.order == 'desc' %}selected{% endif %}>Alphabet absteigend (Z–A)</option>
+        <option value="rarity_asc" {% if filters.sort == 'rarity' and filters.order == 'asc' %}selected{% endif %}>Seltenheit aufsteigend</option>
+        <option value="rarity_desc" {% if filters.sort == 'rarity' and filters.order == 'desc' %}selected{% endif %}>Seltenheit absteigend</option>
+        <option value="cost_asc" {% if filters.sort == 'cost' and filters.order == 'asc' %}selected{% endif %}>Kosten aufsteigend</option>
+        <option value="cost_desc" {% if filters.sort == 'cost' and filters.order == 'desc' %}selected{% endif %}>Kosten absteigend</option>
+        <option value="duration_asc" {% if filters.sort == 'duration' and filters.order == 'asc' %}selected{% endif %}>Dauer aufsteigend</option>
+        <option value="duration_desc" {% if filters.sort == 'duration' and filters.order == 'desc' %}selected{% endif %}>Dauer absteigend</option>
+      </select>
+    </label>
+    <label class="switch-label" title="Heritage Items immer ganz oben anzeigen">
+      <span class="switch">
+        <input type="checkbox" name="pin_heritage" value="1" {% if filters.pin_heritage %}checked{% endif %}>
+        <span class="slider"></span>
+      </span>
+      <input type="hidden" name="pin_heritage" value="0">
+      Heritage Items oben anpinnen
+    </label>
+  </div>
+
+  <details class="filter-advanced" {% if filters.rarity or filters.category or filters.material or filters.min_cost or filters.max_cost or filters.duration_days or filters.attune != 'any' or filters.only_wishlist or filters.visibility != 'all' or filters.material_1 or filters.material_2 or filters.material_3 %}open{% endif %}>
+    <summary>Erweiterte Filter</summary>
+    <div class="filter-grid">
+      <fieldset>
+        <legend>Seltenheit</legend>
+        {% for r in rarities %}
+          <label class="check"><input type="checkbox" name="rarity" value="{{ r['id'] }}" {% if r['id'] in filters.rarity %}checked{% endif %}> {{ r['name'] }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Material-Seltenheit</legend>
+        {% for r in ["normal", "rare", "very_rare", "bit_special", "very_special", "consumable"] %}
+          <label class="check"><input type="checkbox" name="mat_rarity" value="{{ r }}" {% if r in filters.mat_rarities %}checked{% endif %}> {{ {"normal": "Normal", "rare": "Rare", "very_rare": "Very Rare", "bit_special": "A bit Special", "very_special": "Very Special", "consumable": "Consumable"}[r] }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Materialien (max. 3)</legend>
+        <div class="mat-logic">
+          <label class="check"><input type="radio" name="mat_logic" value="or" {% if filters.mat_logic == 'or' %}checked{% endif %}> mind. eines (ODER)</label>
+          <label class="check"><input type="radio" name="mat_logic" value="and" {% if filters.mat_logic == 'and' %}checked{% endif %}> alle (UND)</label>
+        </div>
+        {% for i in [1, 2, 3] %}
+          <label class="mat-select">Material {{ i }}
+            <select name="material_{{ i }}">
+              <option value="">– egal –</option>
+              {% for m in all_materials_list %}
+                <option value="{{ m }}" {% if filters['material_' ~ i] == m %}selected{% endif %}>{{ m }}</option>
+              {% endfor %}
+            </select>
+          </label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+          <legend>Einschränkungen</legend>
+          <select name="forge_tier">
+            <option value="" {% if not filters.forge_tier %}selected{% endif %}>Alle Tiers</option>
+            {% for t in [1,2,3,4] %}<option value="{{ t }}" {% if filters.forge_tier == t|string %}selected{% endif %}>T{{ t }}</option>{% endfor %}
+          </select>
+          <details class="filter-dd" {% if filters.class_filter %}open{% endif %} style="margin-top: 0.4rem;">
+            <summary>Klassen{% if filters.class_filter %} ({{ filters.class_filter|length }}){% endif %} ▾</summary>
+            <select name="class_filter" multiple size="6" class="filter-dd-list" title="Klassen (Mehrfachauswahl mit Strg/Cmd)">
+              <option value="none" {% if 'none' in filters.class_filter %}selected{% endif %}>keine Klasseneinschränkung</option>
+              <option value="other" {% if 'other' in filters.class_filter %}selected{% endif %}>andere (frei)</option>
+              {% for c in filters.dnd_classes %}<option value="{{ c }}" {% if c in filters.class_filter %}selected{% endif %}>{{ c }}</option>{% endfor %}
+            </select>
+          </details>
+          <details class="filter-dd" {% if filters.npc_ext %}open{% endif %} style="margin-top: 0.4rem;">
+            <summary>NPC-Erweiterung{% if filters.npc_ext %} ({{ filters.npc_ext|length }}){% endif %} ▾</summary>
+            <select name="npc_ext" multiple size="8" class="filter-dd-list" title="NPC-Erweiterung (Mehrfachauswahl mit Strg/Cmd)">
+              {% for k, lbl in [("celestial", "✨ Celestial"), ("fiend", "😈 Fiend"), ("fey", "🧚 Fey"), ("underworld", "🕳️ City-Underground"), ("teleportation", "🌀 Teleportation"), ("communication", "📡 Communication"), ("druidic_magic", "🌿 Druidic Magic"), ("dream_magic", "💤 Dream Magic")] %}
+                <option value="{{ k }}" {% if k in filters.npc_ext %}selected{% endif %}>{{ lbl }}</option>
+              {% endfor %}
+            </select>
+          </details>
+          <div style="margin-top: 0.5rem;"><strong>Attunement:</strong></div>
+          <label class="check"><input type="radio" name="attune" value="any" {% if filters.attune == 'any' %}checked{% endif %}> egal</label>
+          <label class="check"><input type="radio" name="attune" value="yes" {% if filters.attune == 'yes' %}checked{% endif %}> nötig</label>
+          <label class="check"><input type="radio" name="attune" value="no" {% if filters.attune == 'no' %}checked{% endif %}> nicht nötig</label>
+          <div style="margin-top: 0.5rem;"><strong>Sichtbarkeit:</strong></div>
+          <label class="check"><input type="radio" name="visibility" value="all" {% if filters.visibility == 'all' %}checked{% endif %}> alle</label>
+          <label class="check"><input type="radio" name="visibility" value="visible" {% if filters.visibility == 'visible' %}checked{% endif %}> nur sichtbare</label>
+          <label class="check"><input type="radio" name="visibility" value="hidden" {% if filters.visibility == 'hidden' %}checked{% endif %}> nur verdeckte</label>
+        </fieldset>
+        <fieldset>
+        <legend>Kategorie</legend>
+        {% for c in categories %}
+          <label class="check"><input type="checkbox" name="category" value="{{ c }}" {% if c in filters.category %}checked{% endif %}> {{ c }}</label>
+        {% else %}
+          <p class="muted">Noch keine Kategorien vorhanden.</p>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Kosten (GP)</legend>
+        <label>min <input type="number" name="min_cost" min="0" value="{{ filters.min_cost }}"></label>
+        <label>max <input type="number" name="max_cost" min="0" value="{{ filters.max_cost }}"></label>
+        <label>Dauer (weniger als) <input type="number" name="duration_days" min="1" value="{{ filters.duration_days or '' }}"> Tage</label>
+      </fieldset>
+      {% if user %}
+        <fieldset>
+          <legend>Special</legend>
+          <label class="check"><input type="checkbox" name="only_wishlist" value="1" {% if filters.only_wishlist %}checked{% endif %}> nur meine Favoriten</label>
+          {% if filters.is_staff %}<label class="check"><input type="checkbox" name="placeholder" value="yes" {% if filters.placeholder %}checked{% endif %}> nur Platzhalter-Bilder</label>{% endif %}
+        </fieldset>
+      {% endif %}
+      {% if filters.is_staff %}
+        <fieldset>
+          <legend>Geprüft</legend>
+          <label class="check"><input type="radio" name="checked" value="all" {% if filters.checked == 'all' %}checked{% endif %}> alle</label>
+          <label class="check"><input type="radio" name="checked" value="yes" {% if filters.checked == 'yes' %}checked{% endif %}> nur geprüfte</label>
+          <label class="check"><input type="radio" name="checked" value="no" {% if filters.checked == 'no' %}checked{% endif %}> nur ungeprüfte</label>
+        </fieldset>
+      {% endif %}
+      {% if is_admin %}
+      <fieldset class="admin-only">
+          <legend>🔒 nur unsichtbare (nur DM)</legend>
+          <label class="check"><input type="radio" name="visibility" value="invisible" {% if filters.visibility == 'invisible' %}checked{% endif %}> nur unsichtbare</label>
+        </fieldset>
+      {% endif %}
+    </div>
+  </details>
+
+  <div class="filter-actions">
+    <button type="submit">Filter anwenden</button>
+    <a class="btn-link" href="{{ url_for('index') }}">Zurücksetzen</a>
+  </div>
+</form>
+
+<p class="muted">{{ items|length }} Item(s) gefunden.</p>
+
+<div class="item-list">
+  <div class="item-row item-head">
+    <div class="row-main">
+      <span class="col-name">Name</span>
+      <span class="col-tier">Tier</span>
+      <span class="col-cost">Kosten</span>
+      <span class="col-dur">Dauer</span>
+      <span class="col-mats">Materialien</span>
+      <span class="col-actions"></span>
+    </div>
+  </div>
+  {% for item in items %}
+    {% set masked = item.hidden and not filters.staff_sees_hidden %}
+    <div class="item-block {% if masked %}masked{% endif %}">
+      <div class="item-row{% if filters.sees_invisible and item.invisible %} row-invisible{% endif %}" id="item-{{ item.id }}">
+      <div class="row-main">
+        <span class="col-name">
+          {% if masked %}❓ Unbekanntes Item #{{ item.hidden_num }}{% else %}{{ item.name }}{% endif %}
+          <span class="tags">
+            {% if item.rarity_name %}<span class="tag rarity">{{ item.rarity_name }}</span>
+            {% elif not masked %}<span class="tag incomplete-tag">keine Seltenheit</span>{% endif %}
+            {% if filters.is_staff and not item.checked %}
+              <span class="tag missing-tag">✖ ungeprüft</span>
+            {% endif %}
+            {% if item.celestial %}<span class="tag">✨ Celestial</span>{% endif %}
+            {% if item.fiend %}<span class="tag">😈 Fiend</span>{% endif %}
+            {% if item.fey %}<span class="tag">🧚 Fey</span>{% endif %}
+            {% if item.underworld %}<span class="tag">🕳️ City-Underground</span>{% endif %}
+            {% if item.teleportation %}<span class="tag">🌀 Teleportation</span>{% endif %}
+            {% if item.communication %}<span class="tag">📡 Communication</span>{% endif %}
+            {% if item.druidic_magic %}<span class="tag">🌿 Druidic Magic</span>{% endif %}
+            {% if item.dream_magic %}<span class="tag">💤 Dream Magic</span>{% endif %}
+            {% if item.category %}<span class="tag">{{ item.category }}</span>{% endif %}
+            {% if item.attune_required %}<span class="tag attune">Attunement</span>{% endif %}
+            {% set incomplete = not item.rarity_name or item.cost_gp is none or not item.name or not (item.craft_days or item.craft_hours) or not item.description %}
+            {% if incomplete %}<span class="tag incomplete-tag">unvollständig</span>{% endif %}
+            {% if filters.is_staff and item.hidden %}<span class="tag hidden-tag">verdeckt #{{ item.hidden_num }}</span>{% endif %}
+            {% if filters.sees_invisible and item.invisible %}<span class="tag invisible-tag">unsichtbar</span>{% endif %}
+            {% if item.class_restrictions %}{% for c in item.class_restrictions.split(',') if c %}<span class="tag">🔒 {{ c }}</span>{% endfor %}{% endif %}
+
+          </span>
+        </span>
+        <span class="col-tier"><span class="tag">T{{ item.forge_tier }}</span></span>
+        <span class="col-cost {% if item.cost_gp is none %}missing{% endif %}">{% if item.cost_gp_adj is not none %}{{ item.cost_gp_adj }} GP{% else %}–{% endif %}</span>
+        <span class="col-dur {% if item.duration_text == '–' %}missing{% endif %}">{{ item.duration_text }}</span>
+        <span class="col-mats {% if not item.materials %}missing{% endif %}">{% if item.materials %}{% for m in item.materials %}<span class="mat-chip rar-{{ m.rarity or 'normal' }}">{% if m.quantity and m.quantity != 1 %}{{ m.quantity }}× {% endif %}{{ m.name }}</span>{% endfor %}{% else %}–{% endif %}</span>
+        <span class="col-actions">
+          {% if user %}
+            <form method="post" action="{{ url_for('toggle_wishlist', item_id=item.id) }}" class="inline-form">
+              <span class="wish-wrap">
+                <button type="submit" class="btn small wish-btn {% if item.id in wishlisted %}active{% endif %}"
+                        data-tip="{% if item.id in wishlisted %}Aus Favoriten entfernen{% else %}Zu Favoriten hinzufügen{% endif %}">{% if item.id in wishlisted %}★{% else %}☆{% endif %}</button>
+                <span class="wish-tip" aria-hidden="true"></span>
+              </span>
+            </form>
+          {% endif %}
+        </span>
+      </div>
+      </div>
+      {% if not masked %}
+        <details class="desc-strip">
+          <summary class="strip" title="Beschreibung ausklappen"><span class="arrow">▾</span></summary>
+          <div class="desc-panel">
+            <div class="desc-img-wrap">
+              <img class="item-img" src="{{ item.image_src }}" alt="{{ item.name }}" loading="lazy">
+              <button type="button" class="btn small show-img-btn" data-src="{{ item.image_src }}" data-alt="{{ item.name }}">🖼️ Show image</button>
+            </div>
+            <div class="desc-body">
+            <p class="orig-adj">Original: {% if item.cost_gp_orig is not none %}{{ item.cost_gp_orig }} GP{% else %}–{% endif %} · {{ item.duration_orig_text }} &nbsp;→&nbsp; Aktuell: {% if item.cost_gp_adj is not none %}{{ item.cost_gp_adj }} GP{% else %}–{% endif %} · {{ item.duration_text }}</p>
+            <p>{{ (item.description or 'Keine Beschreibung hinterlegt.')|desc_html|safe }}</p>
+            {% if is_admin and item.dm_note %}<p class="dm-note">🜏 DM-Notiz: {{ item.dm_note }}</p>{% endif %}
+            {% if user and (is_admin or user['is_manager']) %}
+              <div class="desc-actions">
+                {% if is_admin or item.released %}
+                  <a class="btn small" href="{{ url_for('admin_item_edit', item_id=item.id) }}?next={{ (request.full_path if request.args else url_for('index'))|urlencode }}">✏️ Bearbeiten</a>
+                {% endif %}
+                {% if is_admin or user['is_manager'] %}
+                  <form method="post" action="{{ url_for('toggle_hidden', item_id=item.id) }}" class="inline-form">
+                    <input type="hidden" name="next" value="{{ request.full_path if request.args else url_for('index') }}">
+                    <button type="submit" class="btn small">{% if item.hidden %}🔓 Sichtbar machen{% else %}🙈 Verdecken{% endif %}</button>
+                  </form>
+                {% endif %}
+                {% if is_admin %}
+                  <form method="post" action="{{ url_for('admin_item_delete', item_id=item.id) }}"
+                        onsubmit="return confirm('Item „{{ item.name }}“ wirklich löschen?');">
+                    <button type="submit" class="btn small danger">🗑 Löschen</button>
+                  </form>
+                {% endif %}
+              </div>
+            {% endif %}
+            </div>
+          </div>
+        </details>
+      {% endif %}
+    </div>
+  {% else %}
+    <p class="muted">Keine Items gefunden.</p>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,4 @@
+# Laufzeitdaten – bleiben bei Updates erhalten und werden nie committet
+instance/
+__pycache__/
+*.pyc

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Kategorien verwalten – Mithralschmiede Katalog{% endblock %}
+{% block content %}
+<h1>🏷️ Kategorien verwalten</h1>
+<p class="muted">Kategorien umbenennen oder löschen. „Speichern &amp; durchsetzen" ändert die Kategorie auch bei allen Items.</p>
+
+<form method="post" action="{{ url_for('admin_categories') }}">
+  <table class="req-table">
+    <thead><tr><th>Kategorie</th><th>Umbenennen in</th><th>Verwendet in</th><th>Löschen</th></tr></thead>
+    <tbody>
+      {% for c in categories %}
+        <tr>
+          <td>{{ c.name }}<input type="hidden" name="cat_old" value="{{ c.name }}"></td>
+          <td><input type="text" name="cat_rename_{{ c.name }}" value="{{ c.name }}"></td>
+          <td>{{ c.used_count }} Item(s)</td>
+          <td><label class="check"><input type="checkbox" name="cat_delete" value="{{ c.name }}"> 🗑</label></td>
+        </tr>
+      {% endfor %}
+      {% for u in extra_used %}
+        <tr>
+          <td>{{ u.category }} <span class="muted">(nur in Items)</span><input type="hidden" name="cat_old" value="{{ u.category }}"></td>
+          <td><input type="text" name="cat_rename_{{ u.category }}" value="{{ u.category }}"></td>
+          <td>{{ u.c }} Item(s)</td>
+          <td><label class="check"><input type="checkbox" name="cat_delete" value="{{ u.category }}"> 🗑</label></td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="filter-actions">
+    <button type="submit" name="apply_all" value="0">Änderungen speichern</button>
+    <button type="submit" name="apply_all" value="1" class="danger">Änderungen speichern &amp; durchsetzen</button>
+  </div>
+</form>
+{% endblock %}

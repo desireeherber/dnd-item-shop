@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="600" viewBox="0 0 1100 600" font-family="Segoe UI, sans-serif">
+  <rect width="1100" height="600" fill="#f2ede3"/>
+  <!-- Topbar -->
+  <rect width="1100" height="52" fill="#fbfaf7"/>
+  <rect y="50" width="1100" height="2" fill="#8c6a3f"/>
+  <text x="20" y="33" font-size="18" fill="#c8862a" font-weight="bold">⚔️ Mithralschmiede Katalog</text>
+  <text x="640" y="32" font-size="13" fill="#2e2a24">Shop</text>
+  <text x="690" y="32" font-size="13" fill="#2e2a24">Favoriten</text>
+  <text x="790" y="32" font-size="13" fill="#2e2a24">Admin: Items</text>
+  <text x="900" y="32" font-size="13" fill="#7d7466">aragorn</text>
+  <text x="980" y="32" font-size="13" fill="#2e2a24">Logout</text>
+
+  <text x="30" y="92" font-size="24" fill="#c8862a" font-weight="bold">Magische Items</text>
+
+  <!-- Filterleiste -->
+  <rect x="30" y="110" width="1040" height="56" rx="10" fill="#fbfaf7" stroke="#eae7df"/>
+  <rect x="45" y="122" width="260" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
+  <text x="55" y="142" font-size="12" fill="#7d7466">Name, Beschreibung, Material …</text>
+  <rect x="320" y="122" width="110" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
+  <text x="330" y="142" font-size="12" fill="#2e2a24">Sortieren: Name ▾</text>
+  <rect x="570" y="122" width="40" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
+  <rect x="574" y="128" width="32" height="18" rx="9" fill="#c8862a"/>
+  <circle cx="598" cy="137" r="7" fill="#ffffff"/>
+  <text x="620" y="142" font-size="12" fill="#7d7466">Heritage oben</text>
+  <rect x="770" y="122" width="140" height="30" rx="6" fill="#ffffff" stroke="#d8d2c4"/>
+  <text x="780" y="142" font-size="12" fill="#c8862a">▸ Erweiterte Filter</text>
+  <rect x="950" y="122" width="100" height="30" rx="6" fill="#8c6a3f"/>
+  <text x="965" y="142" font-size="12" fill="#ffffff" font-weight="bold">Anwenden</text>
+
+  <text x="30" y="195" font-size="12" fill="#7d7466">4 Item(s) gefunden.</text>
+
+  <!-- Listenansicht: Rechtecke stapeln lueckenlos von oben nach unten -->
+  <rect x="30" y="210" width="1040" height="360" rx="10" fill="#fbfaf7" stroke="#d8d2c4"/>
+
+  <!-- Kopfzeile 210-246 -->
+  <text x="45" y="232" font-size="11" fill="#7d7466">NAME</text>
+  <text x="560" y="232" font-size="11" fill="#7d7466">KOSTEN</text>
+  <text x="650" y="232" font-size="11" fill="#7d7466">DAUER</text>
+  <text x="740" y="232" font-size="11" fill="#7d7466">MATERIALIEN</text>
+  <line x1="30" y1="246" x2="1070" y2="246" stroke="#eae7df"/>
+
+  <!-- Zeile 1 (+1 Waffe): 246-286 -->
+  <text x="45" y="272" font-size="14" fill="#2e2a24" font-weight="bold">+1 Waffe</text>
+  <rect x="130" y="258" width="100" height="18" rx="9" fill="#f3e3c2"/>
+  <text x="140" y="271" font-size="10" fill="#8a5a13">Ungewöhnlich</text>
+  <rect x="238" y="258" width="55" height="18" rx="9" fill="#eae7df"/>
+  <text x="246" y="271" font-size="10" fill="#2e2a24">Waffe</text>
+  <rect x="300" y="258" width="100" height="18" rx="9" fill="#f5dede" stroke="#a83232" stroke-dasharray="3,2"/>
+  <text x="308" y="271" font-size="10" fill="#a83232">unvollständig</text>
+  <text x="560" y="272" font-size="12" fill="#7d7466">300 GP</text>
+  <text x="650" y="272" font-size="12" fill="#7d7466">6 h</text>
+  <text x="740" y="272" font-size="12" fill="#a83232" font-style="italic">–</text>
+  <rect x="1000" y="256" width="26" height="24" rx="6" fill="#8c6a3f"/>
+  <text x="1007" y="273" font-size="13" fill="#ffffff">☆</text>
+  <text x="1034" y="273" font-size="11" fill="#c8862a">Merken</text>
+
+  <!-- Streifen 1 (eingeklappt): 286-308, gehoert zu Zeile 1 -->
+  <rect x="30" y="286" width="1040" height="22" fill="#eae7df"/>
+  <text x="45" y="302" font-size="11" fill="#c8862a">▾</text>
+  <line x1="30" y1="308" x2="1070" y2="308" stroke="#eae7df"/>
+
+  <!-- Zeile 2 (Flammenschwert): 308-348 -->
+  <text x="45" y="334" font-size="14" fill="#2e2a24" font-weight="bold">Flammenschwert</text>
+  <rect x="175" y="320" width="70" height="18" rx="9" fill="#f3e3c2"/>
+  <text x="183" y="333" font-size="10" fill="#8a5a13">Legendär</text>
+  <rect x="252" y="320" width="55" height="18" rx="9" fill="#eae7df"/>
+  <text x="260" y="333" font-size="10" fill="#2e2a24">Waffe</text>
+  <rect x="315" y="320" width="105" height="18" rx="9" fill="#ead9c4"/>
+  <text x="322" y="333" font-size="10" fill="#8c6a3f">Einstimmung</text>
+  <text x="560" y="334" font-size="12" fill="#7d7466">550 GP</text>
+  <text x="650" y="334" font-size="12" fill="#7d7466">1 T 4 h</text>
+  <text x="740" y="334" font-size="12" fill="#7d7466">Mithril</text>
+  <rect x="1000" y="318" width="26" height="24" rx="6" fill="#c8862a"/>
+  <text x="1006" y="335" font-size="13" fill="#ffffff">★</text>
+
+  <!-- Streifen 2 (ausgeklappt): 348-370, Pfeil nach oben, gehoert zu Zeile 2 -->
+  <rect x="30" y="348" width="1040" height="22" fill="#efe9dc"/>
+  <text x="45" y="364" font-size="11" fill="#c8862a">▴</text>
+
+  <!-- Panel 2 (ausgeklappt): 370-500, schiebt alles Folgende nach unten -->
+  <rect x="30" y="370" width="1040" height="130" fill="#faf7f0"/>
+  <rect x="45" y="382" width="150" height="106" rx="6" fill="#e8dcc8"/>
+  <text x="120" y="435" font-size="28" text-anchor="middle">🗡️</text>
+  <text x="215" y="400" font-size="12" fill="#2e2a24">Eine Klinge aus lebendigem Feuer. +1 auf Angriff und Schaden.</text>
+  <text x="215" y="420" font-size="12" fill="#7d7466">Bild und Beschreibung erscheinen nur in der aufgeklappten Ansicht.</text>
+  <line x1="30" y1="500" x2="1070" y2="500" stroke="#eae7df"/>
+
+  <!-- Zeile 3 beginnt ERST unterhalb des Panels: 500-540 -->
+  <rect x="30" y="500" width="4" height="40" fill="#a83232"/>
+  <text x="45" y="526" font-size="14" fill="#2e2a24" font-weight="bold">❓ Unbekanntes Item</text>
+  <text x="560" y="526" font-size="12" fill="#7d7466">9999 GP</text>
+  <text x="650" y="526" font-size="12" fill="#7d7466">3 T</text>
+  <!-- Materialien brechen um -> Zeile waechst in die Hoehe, naechste Zeile rueckt mit -->
+  <text x="740" y="518" font-size="12" fill="#7d7466">Obsidian, Träne einer Göttin,</text>
+  <text x="740" y="534" font-size="12" fill="#7d7466">Essenz eines Lichs</text>
+  <rect x="1000" y="510" width="26" height="24" rx="6" fill="#8c6a3f"/>
+  <text x="1007" y="527" font-size="13" fill="#ffffff">☆</text>
+  <line x1="30" y1="556" x2="1070" y2="556" stroke="#eae7df"/>
+</svg>
