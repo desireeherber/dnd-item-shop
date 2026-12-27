@@ -6,7 +6,8 @@ import sys
 os.environ["SECRET_KEY"] = "test-secret"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from app import item_classes, app, query  # noqa: E402
+from app import item_classes, app, query, get_db  # noqa: E402
+from werkzeug.security import generate_password_hash  # noqa: E402
 
 app.config["TESTING"] = True
 c = app.test_client()
@@ -613,11 +614,17 @@ check("verwaltungs-account pw geaendert", b"verteiler" in r.data)
 cm2 = app.test_client()
 r = cm2.post("/login", data={"username": "verteiler", "password": "neu123"})
 check("verwalter login mit neuem pw", r.status_code == 302)
-# eigener account nicht bearbeitbar
+# eigener account ist bearbeitbar (Passwort ändern), aber Admin-Rolle bleibt
 with app.app_context():
     dmid = query("SELECT id FROM users WHERE username = 'dm'")[0]["id"]
-r = ca.post("/admin/users", data={"action": "edit", "user_id": str(dmid), "username": "hack", "password": "x"}, follow_redirects=True)
-check("eigener admin-account nicht bearbeitbar", b"Eigenen Account" in r.data)
+r = ca.post("/admin/users", data={"action": "edit", "user_id": str(dmid), "username": "dm", "password": "x"}, follow_redirects=True)
+check("eigener admin-account bearbeitbar", b"aktualisiert" in r.data)
+with app.app_context():
+    _dmrow = query("SELECT is_admin, password_plain FROM users WHERE username = 'dm'")[0]
+    check("admin bleibt admin trotz self-edit", _dmrow["is_admin"] == 1)
+    db = get_db()
+    db.execute("UPDATE users SET password_hash = ?, password_plain = ? WHERE username = 'dm'", (generate_password_hash("dm12345"), "dm12345"))
+    db.commit()
 
 # 54. Edit/Löschen-Buttons im aufgeklappten Panel (Admin + Verwalter)
 r = ca.get("/")
@@ -2354,6 +2361,24 @@ with app.app_context():
     db = get_db()
     db.execute("UPDATE settings SET value = '100' WHERE key = 'gold_pct'")
     db.execute("DELETE FROM forge_benefits WHERE title IN ('TestBenefit', 'Dritter Benefit')")
+    db.commit()
+
+# 160. Admin kann eigenes Passwort in Nutzerverwaltung ändern
+with app.app_context():
+    _dm = query("SELECT id FROM users WHERE username = 'dm'")[0]["id"]
+r = ca.post("/admin/users", data={"action": "edit", "user_id": str(_dm), "username": "dm", "password": "neu12345"})
+check("admin self-edit erlaubt", r.status_code == 302)
+with app.app_context():
+    _h = query("SELECT password_hash, password_plain FROM users WHERE username = 'dm'")[0]
+    check("admin passwort geändert", _h["password_plain"] == "neu12345")
+from werkzeug.security import check_password_hash as _cph
+check("admin neuer hash valide", _cph(_h["password_hash"], "neu12345"))
+c2 = app.test_client()
+r = c2.post("/login", data={"username": "dm", "password": "neu12345"})
+check("login mit neuem admin passwort", r.status_code == 302)
+with app.app_context():
+    db = get_db()
+    db.execute("UPDATE users SET password_hash = ?, password_plain = ? WHERE username = 'dm'", (generate_password_hash("dm12345"), "dm12345"))
     db.commit()
 
 print()

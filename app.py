@@ -2425,9 +2425,6 @@ def admin_users():
             row = query_one("SELECT * FROM users WHERE id = ?", (uid,))
             if row is None:
                 abort(404)
-            if uid == session.get("user_id"):
-                flash("Eigenen Account hier nicht bearbeiten.", "error")
-                return redirect(url_for("admin_users"))
             username = request.form.get("username", "").strip()
             password = request.form.get("password", "")
             if not username:

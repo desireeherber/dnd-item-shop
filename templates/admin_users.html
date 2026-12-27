@@ -46,15 +46,13 @@
               <button type="submit" class="btn small danger">🗑 löschen</button>
             </form>
           {% endif %}
-          {% if not u.is_admin or u.id != user['id'] %}
-            <form method="post" action="{{ url_for('admin_users') }}" class="inline-form">
-              <input type="hidden" name="action" value="edit">
+          <form method="post" action="{{ url_for('admin_users') }}" class="inline-form">
+            <input type="hidden" name="action" value="edit">
               <input type="hidden" name="user_id" value="{{ u.id }}">
               <input type="text" name="username" value="{{ u.username }}" required style="width: 9rem;">
               <input type="password" name="password" placeholder="neues Passwort (leer = bleibt)" style="width: 12rem;">
-              <button type="submit" class="btn small">Speichern</button>
-            </form>
-          {% endif %}
+            <button type="submit" class="btn small">Speichern</button>
+          </form>
         </td>
       </tr>
     {% else %}
