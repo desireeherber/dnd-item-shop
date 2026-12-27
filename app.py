@@ -1974,7 +1974,8 @@ def admin_export_xlsx():
     ws = wb.active
     ws.title = "Items"
     ws.append(["Name", "Beschreibung", "Kategorie", "Seltenheit", "Forge-Tier", "Materialien",
-               "Kosten (GP, original)", "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)",
+               "Kosten (GP, original)", "Kosten (GP, angepasst)",
+               "Dauer (h, original)", "Dauer (Tage)", "Dauer (Stunden)", "Dauer (angepasst)",
                "Attunement", "Gewicht", "Fey", "Fiend", "Celestial", "City-Underground",
                "Teleportation", "Communication", "Druidic Magic", "Dream Magic",
                "Klassen", "Geprüft", "Verdeckt", "Unsichtbar", "Freigegeben", "Bild", "DM-Notiz"])
@@ -1989,7 +1990,7 @@ def admin_export_xlsx():
             (query_one("SELECT name FROM rarities WHERE id = ?", (it["rarity_id"],)) or {"name": ""})["name"],
             f"T{it['forge_tier']}", mats,
             base_cost if base_cost is not None else "", adj_cost if adj_cost is not None else "",
-            hours_text(base_hours), hours_text(adj_hours),
+            base_hours, base_hours // 12, base_hours % 12, hours_text(adj_hours),
             "Ja" if it["attune_required"] else "", it["weight"] or "",
             "Ja" if it["fey"] else "", "Ja" if it["fiend"] else "", "Ja" if it["celestial"] else "",
             "Ja" if it["underworld"] else "", "Ja" if it["teleportation"] else "",
@@ -2119,7 +2120,22 @@ def admin_import_xlsx():
         except ValueError:
             tier = 1
         existing = query_one("SELECT * FROM items WHERE name = ?", (name,))
+        # Kosten/Dauer aus Export-Spalten
+        try:
+            cost = int(float(r.get("Kosten (GP, original)") or 0))
+        except (TypeError, ValueError):
+            cost = 0
+        try:
+            dh = int(float(r.get("Dauer (h, original)") or 0))
+        except (TypeError, ValueError):
+            try:
+                dt = int(float(r.get("Dauer (Tage)") or 0)); sh = int(float(r.get("Dauer (Stunden)") or 0))
+                dh = dt * 12 + sh
+            except (TypeError, ValueError):
+                dh = 0
         vals = {
+            "cost_gp": cost, "cost_gp_base": cost,
+            "craft_days": dh // 12, "craft_hours": dh % 12, "craft_hours_base": dh,
             "description": str(r.get("Beschreibung") or ""),
             "category": str(r.get("Kategorie") or "Wondrous Item"),
             "rarity_id": rid,
@@ -2153,6 +2169,26 @@ def admin_import_xlsx():
                 (name, *vals.values(), 0, 0, 0, 0, 0))
         stats["items"] += 1
         stats["categories"] += 1 if vals["category"] else 0
+        # Materialien verknüpfen (Format: "2× Mithril, Stahl")
+        iid = query_one("SELECT id FROM items WHERE name = ?", (name,))["id"]
+        db.execute("DELETE FROM item_materials WHERE item_id = ?", (iid,))
+        for part in str(r.get("Materialien") or "").split(","):
+            part = part.strip()
+            if not part:
+                continue
+            mq = 1
+            mname = part
+            if "×" in part:
+                q, mname = part.split("×", 1)
+                try:
+                    mq = int(q.strip())
+                except ValueError:
+                    mq = 1
+            mname = mname.strip()
+            if mname:
+                db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES (?, 'normal')", (mname,))
+                mid = query_one("SELECT id FROM materials WHERE name = ?", (mname,))["id"]
+                db.execute("INSERT OR IGNORE INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, ?)", (iid, mid, mq))
     db.commit()
     flash(f"Importiert: {stats['items']} Items, {stats['materials']} Materialien, {stats['rarities']} Seltenheiten, {stats['forge']} Forge-Werte.", "success")
     return redirect(url_for("admin_config"))

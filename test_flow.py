@@ -410,8 +410,8 @@ check("seed materialien leer", seed_row[5] in ("", None))
 check("seed forge-tier T1", seed_row[4] == "T1")
 check("seed kosten original 300", seed_row[6] == 300)
 check("seed kosten angepasst 100% (300)", seed_row[7] == 300)
-check("seed dauer original 6h", seed_row[8] == "6 h")
-check("seed dauer angepasst 100% (6 h)", seed_row[9] == "6 h")
+check("seed dauer original 6h", seed_row[8] == 6 and seed_row[10] == 6)
+check("seed dauer angepasst 100% (6 h)", seed_row[11] == "6 h")
 desc_rows = {row[0].value: row[1].value for row in ws.iter_rows(min_row=2)}
 check("seed beschreibung vollstaendig", "+1 auf Angriffs- und Schadenswürfe" in (desc_rows.get("+1 Waffe") or ""))
 
@@ -2248,6 +2248,48 @@ check("schmiede zeigt custom namen", "Monat des Testens" in r.data.decode() and 
 with app.app_context():
     db = get_db()
     db.execute("DELETE FROM settings WHERE key LIKE 'forge_month_%' OR key LIKE 'forge_weekday_%'")
+    db.commit()
+
+# 158. Export/Import Roundtrip: alle Item-Infos inkl. Materialien, Kosten, Dauer
+with app.app_context():
+    db = get_db()
+    db.execute("INSERT INTO items (name, description, rarity_id, category, forge_tier, attune_required, cost_gp, craft_days, craft_hours, cost_gp_base, craft_hours_base) VALUES ('RoundTrip', 'RT desc', 1, 'Weapon', 2, 1, 250, 1, 5, 250, 17)")
+    rid = query("SELECT id FROM items WHERE name='RoundTrip'")[0]["id"]
+    db.execute("INSERT OR IGNORE INTO materials (name, rarity) VALUES ('RTMat', 'rare')")
+    mid = query("SELECT id FROM materials WHERE name='RTMat'")[0]["id"]
+    db.execute("INSERT INTO item_materials (item_id, material_id, quantity) VALUES (?, ?, 2)", (rid, mid))
+    db.commit()
+import io as _io2
+from openpyxl import load_workbook as _LW2
+r = ca.get("/admin/export.xlsx")
+wb158 = _LW2(_io2.BytesIO(r.data))
+ws158 = wb158["Items"]
+hdr158 = [c.value for c in ws158[1]]
+row158 = None
+for row in ws158.iter_rows(min_row=2, values_only=True):
+    if row[0] == "RoundTrip":
+        row158 = dict(zip(hdr158, row)); break
+check("export: alle spalten", all(k in hdr158 for k in ["Name","Beschreibung","Kategorie","Seltenheit","Forge-Tier","Materialien","Kosten (GP, original)","Dauer (h, original)","Dauer (Tage)","Dauer (Stunden)","Attunement"]))
+check("export: werte stimmen", row158["Materialien"] == "2× RTMat" and row158["Kosten (GP, original)"] == 250 and row158["Dauer (h, original)"] == 17 and row158["Attunement"] == "Ja")
+# löschen und wieder importieren
+with app.app_context():
+    db = get_db()
+    db.execute("DELETE FROM item_materials WHERE item_id = ?", (rid,))
+    db.execute("DELETE FROM items WHERE id = ?", (rid,))
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('RoundTrip')")
+    db.execute("DELETE FROM materials WHERE name = 'RTMat'")
+    db.commit()
+buf2 = _io2.BytesIO(); wb158.save(buf2); buf2.seek(0)
+ca.post("/admin/import.xlsx", data={"file": (buf2, "rt.xlsx")}, content_type="multipart/form-data")
+with app.app_context():
+    rr = query("SELECT * FROM items WHERE name = 'RoundTrip'")
+    check("import: item wieder da mit allen werten", len(rr) == 1 and rr[0]["cost_gp"] == 250 and rr[0]["craft_days"] == 1 and rr[0]["craft_hours"] == 5 and rr[0]["attune_required"] == 1 and rr[0]["description"] == "RT desc")
+    check("import: materialien verknüpft", query("SELECT quantity FROM item_materials im JOIN materials m ON m.id = im.material_id JOIN items i ON i.id = im.item_id WHERE i.name = 'RoundTrip' AND m.name = 'RTMat'") != [])
+    db = get_db()
+    db.execute("DELETE FROM item_materials WHERE item_id IN (SELECT id FROM items WHERE name='RoundTrip')")
+    db.execute("DELETE FROM items WHERE name = 'RoundTrip'")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('RoundTrip')")
+    db.execute("DELETE FROM materials WHERE name = 'RTMat'")
     db.commit()
 
 print()
