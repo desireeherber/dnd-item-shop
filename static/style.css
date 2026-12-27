@@ -161,8 +161,10 @@ button:hover, .btn:hover { background: var(--accent-2); }
   font-size: 0.9rem;
   background: #faf7f0;
   border-bottom: 1px solid var(--panel-2);
+  min-width: 36rem;
+  max-width: 100%;
 }
-.desc-panel a { color: var(--accent-2); }
+.desc-panel a { color: var(--accent-2); overflow-wrap: anywhere; word-break: break-word; }
 
 dialog#table-dialog {
   border: 1px solid #d8d2c4;
