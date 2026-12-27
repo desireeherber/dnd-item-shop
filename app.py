@@ -1959,6 +1959,22 @@ def admin_config():
     )
 
 
+def parse_dauer_text(text):
+    """Parst Dauer-Text wie '1 T 4h', '6 h', '2 Tage', '1 Tag 5 Stunden' -> Stunden gesamt (1 Tag = 12 h)."""
+    if not text:
+        return 0
+    t = str(text).lower()
+    days = 0
+    hours = 0
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:t\b|tag|tage)", t)
+    if m:
+        days = int(float(m.group(1).replace(",", ".")))
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*h", t)
+    if m:
+        hours = int(float(m.group(1).replace(",", ".")))
+    return days * 12 + hours
+
+
 def hours_text(total_hours):
     days, hours = divmod(int(total_hours), 12)
     parts = []
@@ -2208,14 +2224,17 @@ def admin_import_xlsx():
             cost = int(float(r.get("Kosten (GP, original)") or 0))
         except (TypeError, ValueError):
             cost = 0
-        try:
-            dh = int(float(r.get("Dauer (h, original)") or 0))
-        except (TypeError, ValueError):
+        def _num(v):
             try:
-                dt = int(float(r.get("Dauer (Tage)") or 0)); sh = int(float(r.get("Dauer (Stunden)") or 0))
-                dh = dt * 12 + sh
+                return int(float(v))
             except (TypeError, ValueError):
-                dh = 0
+                return None
+        dh = _num(r.get("Dauer (h, original)"))
+        if dh is None:
+            dt = _num(r.get("Dauer (Tage)")); sh = _num(r.get("Dauer (Stunden)"))
+            dh = (dt or 0) * 12 + (sh or 0) if (dt is not None or sh is not None) else None
+        if dh is None:
+            dh = parse_dauer_text(r.get("Dauer (original)") or r.get("Dauer") or "")
         vals = {
             "cost_gp": cost, "cost_gp_base": cost,
             "craft_days": dh // 12, "craft_hours": dh % 12, "craft_hours_base": dh,

@@ -2306,6 +2306,27 @@ with app.app_context():
     db.execute("DELETE FROM materials WHERE name = 'RTMat'")
     db.commit()
 
+# 158b. Legacy-Import: Dauer als Text in Spalte "Dauer (original)" (alte Exports, I/J)
+import io as _io4
+from openpyxl import Workbook as _WB4
+_wb = _WB4(); _ws = _wb.active; _ws.title = "Items"
+_ws.append(["Name", "Beschreibung", "Kategorie", "Seltenheit", "Forge-Tier", "Materialien",
+            "Kosten (GP, original)", "Kosten (GP, angepasst)", "Dauer (original)", "Dauer (angepasst)", "Attunement"])
+_ws.append(["LegacyDauer", "d", "Weapon", "Uncommon", "T1", "", 300, 300, "1 T 5h", "1 T 5h", ""])
+_ws.append(["LegacyDauer2", "d", "Weapon", "Rare", "T1", "", 100, 100, "6 h", "6 h", "Ja"])
+_b = _io4.BytesIO(); _wb.save(_b); _b.seek(0)
+ca.post("/admin/import.xlsx", data={"file": (_b, "legacy.xlsx")}, content_type="multipart/form-data")
+with app.app_context():
+    _r1 = query("SELECT craft_days, craft_hours, craft_hours_base FROM items WHERE name = 'LegacyDauer'")
+    check("legacy dauer '1 T 5h' -> 1T 5h", _r1 and _r1[0]["craft_days"] == 1 and _r1[0]["craft_hours"] == 5 and _r1[0]["craft_hours_base"] == 17)
+    _r2 = query("SELECT craft_days, craft_hours FROM items WHERE name = 'LegacyDauer2'")
+    check("legacy dauer '6 h' -> 0T 6h", _r2 and _r2[0]["craft_days"] == 0 and _r2[0]["craft_hours"] == 6)
+    db = get_db()
+    db.execute("DELETE FROM items WHERE name IN ('LegacyDauer', 'LegacyDauer2')")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('LegacyDauer')")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('LegacyDauer2')")
+    db.commit()
+
 # 159. Forge-Benefit löschen + Forge-Info-Import
 r = ca.post("/forge-benefits", data={"action": "add", "title": "T", "content": "C"})
 with app.app_context():
