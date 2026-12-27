@@ -2065,6 +2065,56 @@ def admin_export_xlsx():
     )
 
 
+FORGE_INFO_KEYMAP = {"Gold-Faktor (%)": "gold_pct", "Zeit-Faktor (%)": "time_pct", "Unsichtbar ab Tier": "invisible_min_tier",
+              "Celestial angezeigt": "show_celestial", "Fiend angezeigt": "show_fiend", "Fey angezeigt": "show_fey",
+              "City-Underground angezeigt": "show_underworld", "Upgrade Teleportation": "upgrade_teleportation",
+              "Upgrade Communication": "upgrade_communication", "Upgrade Druidic Magic": "upgrade_druidic_magic",
+              "Upgrade Dream Magic": "upgrade_dream_magic", "Aktuelles Datum": "forge_current_date"}
+
+
+def import_forge_info_rows(rows, db):
+    """Importiert das Forge-Info-Blatt: Einstellungen + Forge-Benefit-Einträge.
+
+    rows: iterable of raw tuples. Zeilen vor der Kopfzeile 'Forge Benefit' sind
+    Einstellungen (Einstellung/Wert). Danach folgen Benefits; eine Zeile mit
+    Wert startet einen neuen Benefit, Zeilen nur mit Text in Spalte A werden
+    als weitere Inhaltszeilen an den letzten Benefit angehängt (Reassembly nach
+    Copy-Paste aus der gerenderten Seite)."""
+    n = 0
+    header = [str(h).strip() if h else "" for h in rows[0]] if rows else []
+    mode = "settings"
+    current = None  # (title, content_lines)
+    for r in rows[1:]:
+        d = dict(zip(header, r))
+        label = str(d.get("Einstellung") or d.get("Forge Benefit") or "").strip()
+        val = d.get("Wert")
+        if val is None:
+            val = d.get("Inhalt")
+        if label == "Forge Benefit" and val in (None, "", "Inhalt"):
+            mode = "benefits"
+            current = None
+            continue
+        if all(v is None or str(v).strip() == "" for v in r):
+            continue
+        if mode == "settings":
+            if label in FORGE_INFO_KEYMAP and val not in (None, ""):
+                db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (FORGE_INFO_KEYMAP[label], str(val)))
+                n += 1
+        else:
+            if val not in (None, ""):
+                current = [label, str(val)]
+                if not query_one("SELECT id FROM forge_benefits WHERE title = ? AND content = ?", (current[0], current[1])):
+                    mo = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM forge_benefits")["m"]
+                    db.execute("INSERT INTO forge_benefits (title, content, sort_order) VALUES (?, ?, ?)", (current[0], current[1], mo + 1))
+                    n += 1
+            elif label and current is not None:
+                current[1] += "\n" + label
+                db.execute("UPDATE forge_benefits SET content = ? WHERE title = ? AND content = ?",
+                           (current[1], current[0], current[1].rsplit("\n", 1)[0]))
+                n += 1
+    return n
+
+
 @app.route("/admin/import-forge-info.xlsx", methods=["POST"])
 @admin_required
 def admin_import_forge_info_xlsx():
@@ -2081,33 +2131,9 @@ def admin_import_forge_info_xlsx():
         flash("Kein Blatt 'Forge-Info' in der Datei gefunden.", "error")
         return redirect(url_for("forge_benefits"))
     db = get_db()
-    ws = wb["Forge-Info"]
-    rows = list(ws.iter_rows(values_only=True))
-    header = [str(h).strip() if h else "" for h in rows[0]] if rows else []
-    keymap = {"Gold-Faktor (%)": "gold_pct", "Zeit-Faktor (%)": "time_pct", "Unsichtbar ab Tier": "invisible_min_tier",
-              "Celestial angezeigt": "show_celestial", "Fiend angezeigt": "show_fiend", "Fey angezeigt": "show_fey",
-              "City-Underground angezeigt": "show_underworld", "Upgrade Teleportation": "upgrade_teleportation",
-              "Upgrade Communication": "upgrade_communication", "Upgrade Druidic Magic": "upgrade_druidic_magic",
-              "Upgrade Dream Magic": "upgrade_dream_magic", "Aktuelles Datum": "forge_current_date"}
-    n = 0
-    for r in rows[1:]:
-        d = dict(zip(header, r))
-        label = str(d.get("Einstellung") or "").strip()
-        val = d.get("Wert")
-        if label in keymap and val not in (None, ""):
-            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (keymap[label], str(val)))
-            n += 1
-        elif label == "Forge Benefit":
-            continue
-        elif label and val not in (None, "") and label not in keymap and label != "Einstellung":
-            bt = label
-            bc = str(val)
-            if not query_one("SELECT id FROM forge_benefits WHERE title = ? AND content = ?", (bt, bc)):
-                mo = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM forge_benefits")["m"]
-                db.execute("INSERT INTO forge_benefits (title, content, sort_order) VALUES (?, ?, ?)", (bt, bc, mo + 1))
-                n += 1
+    n = import_forge_info_rows(list(wb["Forge-Info"].iter_rows(values_only=True)), db)
     db.commit()
-    flash(f"Forge-Info importiert ({n} Einstellungen aktualisiert).", "success")
+    flash(f"Forge-Info importiert ({n} Einträge aktualisiert).", "success")
     return redirect(url_for("forge_benefits"))
 
 
@@ -2160,27 +2186,9 @@ def admin_import_xlsx():
             db.execute("UPDATE materials SET rarity = ? WHERE name = ?", (rar, name))
             stats["materials"] += 1
 
-    # Forge-Info
-    for r in rows_of("Forge-Info"):
-        label = str(r.get("Einstellung") or "").strip()
-        val = r.get("Wert")
-        keymap = {"Gold-Faktor (%)": "gold_pct", "Zeit-Faktor (%)": "time_pct", "Unsichtbar ab Tier": "invisible_min_tier",
-                  "Celestial angezeigt": "show_celestial", "Fiend angezeigt": "show_fiend", "Fey angezeigt": "show_fey",
-                  "City-Underground angezeigt": "show_underworld", "Upgrade Teleportation": "upgrade_teleportation",
-                  "Upgrade Communication": "upgrade_communication", "Upgrade Druidic Magic": "upgrade_druidic_magic",
-                  "Upgrade Dream Magic": "upgrade_dream_magic", "Aktuelles Datum": "forge_current_date"}
-        if label in keymap and val not in (None, ""):
-            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (keymap[label], str(val)))
-            stats["forge"] += 1
-        elif label == "Forge Benefit":
-            continue
-        elif label and val not in (None, "") and label not in keymap and label != "Einstellung":
-            bt = label
-            bc = str(val)
-            if not query_one("SELECT id FROM forge_benefits WHERE title = ? AND content = ?", (bt, bc)):
-                mo = query_one("SELECT COALESCE(MAX(sort_order), 0) AS m FROM forge_benefits")["m"]
-                db.execute("INSERT INTO forge_benefits (title, content, sort_order) VALUES (?, ?, ?)", (bt, bc, mo + 1))
-                stats["forge"] += 1
+    # Forge-Info (Einstellungen + Forge Benefits, inkl. Reassembly nach Copy-Paste)
+    if "Forge-Info" in wb.sheetnames:
+        stats["forge"] += import_forge_info_rows(list(wb["Forge-Info"].iter_rows(values_only=True)), db)
 
     # Items
     for r in rows_of("Items"):
