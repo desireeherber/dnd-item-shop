@@ -2398,6 +2398,26 @@ with app.app_context():
     db.execute("UPDATE items SET dream_magic = 0 WHERE id IN (?, ?)", (_ids[0], _ids[1]))
     db.commit()
 
+# 162. Import: Bild-Spalte mit Dateiname -> image_file, mit URL -> image_url
+import io as _io5
+from openpyxl import Workbook as _WB5
+_wb = _WB5(); _ws = _wb.active; _ws.title = "Items"
+_ws.append(["Name", "Bild"])
+_ws.append(["BildTest", "abc123.png"])
+_ws.append(["BildUrlTest", "https://example.com/x.png"])
+_b = _io5.BytesIO(); _wb.save(_b); _b.seek(0)
+ca.post("/admin/import.xlsx", data={"file": (_b, "bild.xlsx")}, content_type="multipart/form-data")
+with app.app_context():
+    _i1 = query("SELECT image_file, image_url FROM items WHERE name = 'BildTest'")
+    check("import bild dateiname -> image_file", _i1 and _i1[0]["image_file"] == "abc123.png" and _i1[0]["image_url"] == "")
+    _i2 = query("SELECT image_file, image_url FROM items WHERE name = 'BildUrlTest'")
+    check("import bild url -> image_url", _i2 and _i2[0]["image_url"] == "https://example.com/x.png" and _i2[0]["image_file"] == "")
+    db = get_db()
+    db.execute("DELETE FROM items WHERE name IN ('BildTest', 'BildUrlTest')")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('BildTest')")
+    db.execute("INSERT OR IGNORE INTO deleted_items (name) VALUES ('BildUrlTest')")
+    db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

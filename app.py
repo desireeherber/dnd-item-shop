@@ -2248,6 +2248,8 @@ def admin_import_xlsx():
             dh = (dt or 0) * 12 + (sh or 0) if (dt is not None or sh is not None) else None
         if dh is None:
             dh = parse_dauer_text(r.get("Dauer (original)") or r.get("Dauer") or "")
+        _bild = str(r.get("Bild") or "").strip()
+        _bild_url = _bild if _bild.lower().startswith(("http://", "https://", "/")) else ""
         vals = {
             "cost_gp": cost, "cost_gp_base": cost,
             "craft_days": dh // 12, "craft_hours": dh % 12, "craft_hours_base": dh,
@@ -2270,9 +2272,11 @@ def admin_import_xlsx():
             "hidden": 1 if str(r.get("Verdeckt") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "invisible": 1 if str(r.get("Unsichtbar") or "").strip().lower() in ("ja", "yes", "1") else 0,
             "released": 1 if str(r.get("Freigegeben") or "").strip().lower() in ("ja", "yes", "1") else 0,
-            "image_url": str(r.get("Bild") or ""),
+            "image_url": _bild_url,
             "dm_note": str(r.get("DM-Notiz") or ""),
         }
+        if _bild and not _bild_url:
+            vals["image_file"] = _bild
         if existing:
             cols = ", ".join(f"{k} = ?" for k in vals)
             db.execute(f"UPDATE items SET {cols} WHERE id = ?", (*vals.values(), existing["id"]))
