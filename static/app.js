@@ -188,6 +188,8 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   if (bulkForm) {
     bulkForm.addEventListener("submit", function (e) {
+      var sub = e.submitter;
+      if (sub && sub.getAttribute("formaction")) { return; }
       var n = document.querySelectorAll(".sel-box:checked").length;
       if (n === 0) { e.preventDefault(); return; }
       if (actionSel && actionSel.value === "delete") {
