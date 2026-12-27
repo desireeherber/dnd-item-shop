@@ -52,6 +52,11 @@
             <button type="submit" class="btn small">Speichern</button>
           </form>
         </details>
+        <form method="post" action="{{ url_for('forge_benefits') }}" class="inline-form" onsubmit="return confirm('Textfeld wirklich löschen?');">
+          <input type="hidden" name="action" value="delete">
+          <input type="hidden" name="benefit_id" value="{{ b.id }}">
+          <button type="submit" class="btn small danger">🗑 Löschen</button>
+        </form>
       {% endif %}
     </div>
   {% endfor %}
@@ -59,6 +64,12 @@
   <p class="muted">Noch keine Forge Benefits hinterlegt.</p>
 {% endif %}
 
+{% if is_admin %}
+  <form method="post" action="{{ url_for('admin_import_forge_info_xlsx') }}" enctype="multipart/form-data" class="inline-form" style="margin-bottom:1rem;">
+    <input type="file" name="file" accept=".xlsx" required>
+    <button type="submit" class="btn small">Forge-Info importieren (Excel)</button>
+  </form>
+{% endif %}
 {% if is_staff %}
   <h2>Neues Textfeld</h2>
   <form class="item-form" method="post" action="{{ url_for('forge_benefits') }}">

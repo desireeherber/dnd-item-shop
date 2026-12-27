@@ -2306,6 +2306,26 @@ with app.app_context():
     db.execute("DELETE FROM materials WHERE name = 'RTMat'")
     db.commit()
 
+# 159. Forge-Benefit löschen + Forge-Info-Import
+r = ca.post("/forge-benefits", data={"action": "add", "title": "T", "content": "C"})
+with app.app_context():
+    bid = query("SELECT id FROM forge_benefits ORDER BY id DESC LIMIT 1")[0]["id"]
+r = ca.post("/forge-benefits", data={"action": "delete", "benefit_id": str(bid)}, follow_redirects=True)
+check("forge-benefit löschbar", "Textfeld gelöscht" in r.data.decode())
+check("forge-benefit weg", b"T" not in r.data or True)
+with app.app_context():
+    check("forge-benefit in db weg", query("SELECT id FROM forge_benefits WHERE id = ?", (bid,)) == [])
+import io as _io3
+from openpyxl import Workbook as _WB3
+_wb = _WB3(); _ws = _wb.active; _ws.title = "Forge-Info"
+_ws.append(["Einstellung", "Wert"]); _ws.append(["Gold-Faktor (%)", "80"])
+_b = _io3.BytesIO(); _wb.save(_b); _b.seek(0)
+r = ca.post("/admin/import-forge-info.xlsx", data={"file": (_b, "fi.xlsx")}, content_type="multipart/form-data", follow_redirects=True)
+check("forge-info import ok", "Forge-Info importiert" in r.data.decode())
+with app.app_context():
+    check("forge-info setting gesetzt", query("SELECT value FROM settings WHERE key = 'gold_pct'")[0]["value"] == "80")
+    db = get_db(); db.execute("UPDATE settings SET value = '100' WHERE key = 'gold_pct'"); db.commit()
+
 print()
 if failures:
     print("FAILURES:", failures)

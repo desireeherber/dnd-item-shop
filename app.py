@@ -1506,6 +1506,11 @@ def forge_benefits():
                 db.execute("UPDATE forge_benefits SET title = ?, content = ? WHERE id = ?", (title, content, bid))
                 db.commit()
                 flash("Textfeld gespeichert.", "success")
+        elif action == "delete":
+            bid = request.form.get("benefit_id", type=int)
+            db.execute("DELETE FROM forge_benefits WHERE id = ?", (bid,))
+            db.commit()
+            flash("Textfeld gelöscht.", "success")
         return redirect(url_for("forge_benefits"))
     sql = "SELECT * FROM forge_benefits"
     if not (user and user["is_admin"]):
@@ -2058,6 +2063,43 @@ def admin_export_xlsx():
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@app.route("/admin/import-forge-info.xlsx", methods=["POST"])
+@admin_required
+def admin_import_forge_info_xlsx():
+    f = request.files.get("file")
+    if not f or not f.filename.lower().endswith(".xlsx"):
+        flash("Bitte eine .xlsx-Datei hochladen.", "error")
+        return redirect(url_for("forge_benefits"))
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(f.read()), data_only=True)
+    except Exception:
+        flash("Excel-Datei konnte nicht gelesen werden.", "error")
+        return redirect(url_for("forge_benefits"))
+    if "Forge-Info" not in wb.sheetnames:
+        flash("Kein Blatt 'Forge-Info' in der Datei gefunden.", "error")
+        return redirect(url_for("forge_benefits"))
+    db = get_db()
+    ws = wb["Forge-Info"]
+    rows = list(ws.iter_rows(values_only=True))
+    header = [str(h).strip() if h else "" for h in rows[0]] if rows else []
+    keymap = {"Gold-Faktor (%)": "gold_pct", "Zeit-Faktor (%)": "time_pct", "Unsichtbar ab Tier": "invisible_min_tier",
+              "Celestial angezeigt": "show_celestial", "Fiend angezeigt": "show_fiend", "Fey angezeigt": "show_fey",
+              "City-Underground angezeigt": "show_underworld", "Upgrade Teleportation": "upgrade_teleportation",
+              "Upgrade Communication": "upgrade_communication", "Upgrade Druidic Magic": "upgrade_druidic_magic",
+              "Upgrade Dream Magic": "upgrade_dream_magic", "Aktuelles Datum": "forge_current_date"}
+    n = 0
+    for r in rows[1:]:
+        d = dict(zip(header, r))
+        label = str(d.get("Einstellung") or "").strip()
+        val = d.get("Wert")
+        if label in keymap and val not in (None, ""):
+            db.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", (keymap[label], str(val)))
+            n += 1
+    db.commit()
+    flash(f"Forge-Info importiert ({n} Einstellungen aktualisiert).", "success")
+    return redirect(url_for("forge_benefits"))
 
 
 @app.route("/admin/import.xlsx", methods=["POST"])
